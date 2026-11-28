@@ -203,16 +203,19 @@ def _managed_unit(code):
 
 
 def _shared_window_context(request):
+    from .services.analytics import _eligible_faculty
     planning = planning_week()
-    planner_form = SharedWindowForm(request.GET if request.GET else None, week=planning)
+    faculty = list(_eligible_faculty(request.managed_scope).select_related('user').order_by('user__first_name', 'faculty_id'))
+    planner_form = SharedWindowForm(request.GET if request.GET else None, week=planning, faculty=faculty)
     planner_result = None
     if not request.GET:
-        day = planning['week_end'] if planning['ended'] else planning['today']
+        day = planner_form.fields['date'].initial
         planner_result = find_shared_windows(request.managed_scope, day, 120, now=planning['now'])
     elif planner_form.is_valid():
         planner_result = find_shared_windows(
             request.managed_scope, planner_form.cleaned_data['date'],
             planner_form.cleaned_data['duration'], now=planning['now'],
+            faculty_ids=planner_form.cleaned_data['faculty'],
         )
     return {'planning': planning, 'planner_form': planner_form, 'planner_result': planner_result}
 

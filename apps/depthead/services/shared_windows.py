@@ -1,4 +1,4 @@
-"""Read-only, college-scoped meeting planning for the current working week."""
+"""Read-only meeting planning within the administrator's authorized scope."""
 
 from apps.core.school_scope import school_service, current_school
 from datetime import datetime, timedelta
@@ -31,11 +31,10 @@ def planning_week(now=None):
 
 
 @school_service
-def find_shared_windows(college_code, day, duration_minutes, *, now=None):
+def find_shared_windows(college_code, day, duration_minutes, *, now=None, faculty_ids=None):
     week = planning_week(now)
-    if (not week['week_start'] <= day <= week['week_end']
-            or (not week['ended'] and day < week['today'])):
-        raise ValueError('Choose a remaining Monday–Friday date in the current week.')
+    if day < week['today'] or day.weekday() >= 5 or day.year >= 9999:
+        raise ValueError('Choose today or a future Monday–Friday date before the year 9999.')
     if duration_minutes not in dict(DURATION_CHOICES):
         raise ValueError('Choose a supported event duration.')
     result = dict(week, date=day, duration_minutes=duration_minutes,
@@ -47,7 +46,14 @@ def find_shared_windows(college_code, day, duration_minutes, *, now=None):
         date__in=[day - timedelta(days=1), day],
         status__in=['approved', 'cancellation_requested'],
     )
-    faculty = list(_eligible_faculty(college_code).select_related('user').order_by('faculty_id').prefetch_related(
+    eligible = _eligible_faculty(college_code)
+    if faculty_ids is not None:
+        selected = {str(value) for value in faculty_ids}
+        allowed = set(eligible.values_list('pk', flat=True))
+        if not selected or not selected.issubset(allowed):
+            raise ValueError('Select at least one faculty member from your authorized list.')
+        eligible = eligible.filter(pk__in=selected)
+    faculty = list(eligible.select_related('user').order_by('faculty_id').prefetch_related(
         Prefetch('schedule_events', queryset=eligible_schedule_events(), to_attr='planning_events'),
         Prefetch('consultation_requests', queryset=consultations, to_attr='planning_consultations'),
     ))
@@ -67,8 +73,7 @@ def find_shared_windows(college_code, day, duration_minutes, *, now=None):
     start = datetime.combine(day, WORK_START)
     work_end = datetime.combine(day, WORK_END)
     duration = timedelta(minutes=duration_minutes)
-    # Weekend searches review this week's recorded windows without locking the form.
-    local_now = start if week['ended'] else week['now'].replace(tzinfo=None)
+    local_now = week['now'].replace(tzinfo=None)
     candidates = []
     while start + duration <= work_end:
         end = start + duration
@@ -87,12 +92,13 @@ def find_shared_windows(college_code, day, duration_minutes, *, now=None):
         return result
     best = max(row['free_count'] for row in candidates)
     result['best_count'] = best
+    result['all_free'] = best == len(faculty)
     if not best:
         result['message'] = ('All faculty have unknown schedules for this date.'
                              if all(row['unknown_count'] == len(faculty) for row in candidates)
                              else 'No window has any faculty known to be free for the full duration.')
     elif best < len(faculty):
-        result['message'] = 'No window has all faculty known to be free. These windows have the highest free headcount.'
+        result['message'] = 'No common time was found for everyone selected. These alternatives have the most faculty with no recorded conflict. Try another date or a shorter duration.'
     # Preserve every tied candidate. Collapse only adjacent starts with exactly
     # the same membership, not just the same counts.
     for row in candidates:

@@ -42,23 +42,25 @@ class WeekDaySelect(forms.Select):
 class SharedWindowForm(forms.Form):
     date = forms.DateField()
     duration = forms.TypedChoiceField(choices=DURATION_CHOICES, coerce=int)
+    faculty = forms.MultipleChoiceField(label='Select faculty members',
+        widget=forms.CheckboxSelectMultiple, error_messages={'required': 'Select at least one faculty member.'})
 
-    def __init__(self, *args, week, **kwargs):
+    def __init__(self, *args, week, faculty=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.week = week
-        self.fields['date'].initial = week['today'] if not week['ended'] else week['week_end']
+        first_day = week['today'] + timedelta(days=7 - week['today'].weekday()) if week['ended'] else week['today']
+        self.fields['date'].initial = first_day
         self.fields['duration'].initial = 120
-        days = [week['week_start'] + timedelta(days=offset) for offset in range(5)]
-        self.fields['date'].widget = WeekDaySelect(
-            choices=[(day.isoformat(), f'{day:%a}, {day:%b} {day.day}') for day in days],
-            disabled_dates={day.isoformat() for day in days if day < week['today'] and not week['ended']},
-        )
+        self.fields['date'].widget = forms.DateInput(format='%Y-%m-%d', attrs={
+            'type': 'date', 'min': week['today'].isoformat(), 'max': '9998-12-31'})
+        self.fields['faculty'].choices = [(profile.pk, profile.user.get_full_name() or profile.user.username)
+                                          for profile in faculty]
+        self.fields['faculty'].initial = [value for value, _ in self.fields['faculty'].choices]
 
     def clean_date(self):
         day = self.cleaned_data['date']
-        if ((not self.week['ended'] and day < self.week['today'])
-                or not self.week['week_start'] <= day <= self.week['week_end']):
-            raise forms.ValidationError('Choose a remaining Monday–Friday date in the current week.')
+        if day < self.week['today'] or day.weekday() >= 5 or day.year >= 9999:
+            raise forms.ValidationError('Choose today or a future Monday–Friday date before the year 9999.')
         return day
 
 class FacultyInviteForm(SchoolBoundModelForm):

@@ -1,7 +1,32 @@
-<h2 id="shared-window-title">Best Shared Time Window</h2>
-<p class="period-label">{% if planning.ended %}Latest week{% else %}This week{% endif %}: {{ planning.week_start|date:"M j" }} &ndash; {{ planning.week_end|date:"M j, Y" }} &middot; Monday&ndash;Friday</p>
+<div class="shared-window-heading">
+    <h2 id="shared-window-title">Best Shared Time Window</h2>
+    <div class="shared-window-help">
+        <button type="button" class="shared-window-help-button" aria-label="How is this calculated?" aria-describedby="shared-window-help-text" aria-expanded="false">?</button>
+        <div id="shared-window-help-text" class="shared-window-tooltip" role="tooltip" hidden>
+            <strong>How is this calculated?</strong>
+            <p>We check 15-minute start times between 8 AM and 5 PM for your selected duration, using recorded schedules and approved consultations. Equally best windows appear earliest first.</p>
+            <p>Unknown means no schedule data exists for that day and no commitment conflicts with the window.</p>
+        </div>
+    </div>
+</div>
+<p class="period-label">Choose faculty members and a Monday&ndash;Friday date to find a shared time.</p>
 <p class="chart-caption">Working hours: 8 AM&ndash;5 PM &middot; {{ planning.timezone }}</p>
 <form method="get" class="shared-window-form">
+    <div class="shared-window-picker">
+        <label for="shared-window-picker-toggle">Faculty members</label>
+        <button id="shared-window-picker-toggle" class="shared-window-picker-trigger" type="button" aria-haspopup="dialog" aria-controls="shared-window-picker-dialog" aria-expanded="false">Select faculty <span data-faculty-selection-count></span><span aria-hidden="true">▾</span></button>
+        {{ planner_form.faculty.errors }}
+        <dialog id="shared-window-picker-dialog" class="shared-window-picker-dialog" aria-labelledby="shared-window-picker-title">
+            <div class="shared-window-heading"><h3 id="shared-window-picker-title">Select faculty members</h3><button class="shared-window-picker-close" type="button" data-close-faculty-picker aria-label="Close faculty selection">&times;</button></div>
+            <fieldset class="shared-window-selection">
+                <legend class="shared-window-picker-legend">Faculty in your authorized scope</legend>
+                <label class="shared-window-select-all"><input type="checkbox" data-select-all-faculty> Select all</label>
+                <div class="shared-window-roster">{{ planner_form.faculty }}</div>
+                {% if not planner_form.fields.faculty.choices %}<p class="chart-note">No active faculty in this scope.</p>{% endif %}
+            </fieldset>
+            <div class="shared-window-picker-footer"><span data-faculty-selection-count aria-live="polite"></span><button type="button" data-close-faculty-picker>Done</button></div>
+        </dialog>
+    </div>
     <div><label for="{{ planner_form.date.id_for_label }}">Day</label>{{ planner_form.date }}{{ planner_form.date.errors }}</div>
     <div><label for="{{ planner_form.duration.id_for_label }}">Duration</label>{{ planner_form.duration }}{{ planner_form.duration.errors }}</div>
     {{ planner_form.non_field_errors }}
@@ -11,7 +36,8 @@
 <p class="shared-window-error chart-note" role="alert" hidden></p>
 <div class="shared-window-output">
 {% if planner_result %}
-    <h3 class="shared-window-result-title">Best times for {{ planner_result.date|date:"l, M j" }}</h3>
+    <h3 class="shared-window-result-title">{% if planner_result.all_free %}Shared time found{% else %}Best matching times{% endif %} for {{ planner_result.date|date:"l, M j, Y" }}</h3>
+    {% if planner_result.all_free %}<p class="chart-note">All {{ planner_result.faculty_count }} selected faculty have no recorded conflict in the matching windows.</p>{% endif %}
     {% if planner_result.message %}<p class="chart-note" role="status">{{ planner_result.message }}</p>{% endif %}
     <div class="shared-window-results">
         <div class="shared-window-tabs" aria-label="Best time windows">
@@ -25,9 +51,4 @@
     </div>
 {% endif %}
 </div>
-<p class="chart-note">Based on recorded schedules; free means no recorded conflict, not confirmed attendance.</p>
-<div class="shared-window-help">
-    <h3>How is this calculated?</h3>
-    <p class="chart-note">We check 15-minute start times between 8 AM and 5 PM for your selected duration, using recorded schedules and approved consultations. Equally best windows appear earliest first.</p>
-    <p class="chart-note">Unknown means no schedule data exists for that day and no commitment conflicts with the window.</p>
-</div>
+<p class="chart-note">Based on recorded schedules and approved consultations. No recorded conflict does not guarantee attendance; confirm with the selected faculty.</p>

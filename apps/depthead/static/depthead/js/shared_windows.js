@@ -3,7 +3,61 @@
   const card = document.querySelector('.shared-window-card');
   if (!card || !window.fetch) return;
   let pending = false;
+  function updateSelection() {
+    const items = [...card.querySelectorAll('input[name="faculty"]')];
+    const all = card.querySelector('[data-select-all-faculty]');
+    if (!all) return;
+    const count = items.filter(item => item.checked).length;
+    all.checked = items.length > 0 && count === items.length;
+    all.indeterminate = count > 0 && count < items.length;
+    all.disabled = items.length === 0;
+    card.querySelectorAll('[data-faculty-selection-count]').forEach(item => { item.textContent = `${count} selected`; });
+  }
+  function initializePicker() {
+    card.querySelector('.shared-window-picker-dialog')?.addEventListener('close', () => {
+      card.querySelector('.shared-window-picker-trigger')?.setAttribute('aria-expanded', 'false');
+    });
+    updateSelection();
+  }
+  function showHelp(open) {
+    const tooltip = card.querySelector('.shared-window-tooltip');
+    if (tooltip) tooltip.hidden = !open;
+    card.querySelector('.shared-window-help-button')?.setAttribute('aria-expanded', String(open));
+  }
+  card.addEventListener('mouseover', event => { if (event.target.closest('.shared-window-help')) showHelp(true); });
+  card.addEventListener('mouseout', event => {
+    const help = event.target.closest('.shared-window-help');
+    if (help && !help.contains(event.relatedTarget) && !help.contains(document.activeElement)) showHelp(false);
+  });
+  card.addEventListener('focusin', event => { if (event.target.closest('.shared-window-help')) showHelp(true); });
+  card.addEventListener('focusout', event => {
+    const help = event.target.closest('.shared-window-help');
+    if (help && !help.contains(event.relatedTarget)) showHelp(false);
+  });
+  document.addEventListener('click', event => { if (!event.target.closest('.shared-window-help')) showHelp(false); });
+  card.addEventListener('keydown', event => { if (event.key === 'Escape') showHelp(false); });
+  card.addEventListener('change', event => {
+    if (event.target.matches('[data-select-all-faculty]')) {
+      card.querySelectorAll('input[name="faculty"]').forEach(item => { item.checked = event.target.checked; });
+    }
+    updateSelection();
+  });
+  initializePicker();
   card.addEventListener('click', event => {
+    const picker = card.querySelector('.shared-window-picker-dialog');
+    const trigger = event.target.closest('.shared-window-picker-trigger');
+    if (trigger) {
+      picker.showModal();
+      trigger.setAttribute('aria-expanded', 'true');
+      return;
+    }
+    if (event.target.closest('[data-close-faculty-picker]')) { picker.close(); return; }
+    if (event.target === picker) {
+      const bounds = picker.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) picker.close();
+      return;
+    }
+    if (event.target.closest('.shared-window-help-button')) { showHelp(true); return; }
     const button = event.target.closest('.shared-window-tabs button');
     if (!button || pending) return;
     card.querySelectorAll('.shared-window-tabs button').forEach(item => {
@@ -40,7 +94,8 @@
       if ((response.ok || response.status === 400) && typeof payload.html === 'string') {
         // HTML comes from our authenticated, autoescaped Django partial.
         card.innerHTML = payload.html;
-        card.querySelector('.shared-window-form button').focus();
+        initializePicker();
+        card.querySelector('.shared-window-form button[type="submit"]').focus();
       } else {
         throw new Error(payload.error || 'Unable to find best times. Please try again.');
       }
