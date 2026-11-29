@@ -7,10 +7,12 @@
     const items = [...card.querySelectorAll('input[name="faculty"]')];
     const all = card.querySelector('[data-select-all-faculty]');
     if (!all) return;
+    const visible = items.filter(item => !item.closest('label').hidden);
     const count = items.filter(item => item.checked).length;
-    all.checked = items.length > 0 && count === items.length;
-    all.indeterminate = count > 0 && count < items.length;
-    all.disabled = items.length === 0;
+    const visibleCount = visible.filter(item => item.checked).length;
+    all.checked = visible.length > 0 && visibleCount === visible.length;
+    all.indeterminate = visibleCount > 0 && visibleCount < visible.length;
+    all.disabled = visible.length === 0;
     card.querySelectorAll('[data-faculty-selection-count]').forEach(item => { item.textContent = `${count} selected`; });
   }
   function initializePicker() {
@@ -18,6 +20,7 @@
       card.querySelector('.shared-window-picker-trigger')?.setAttribute('aria-expanded', 'false');
     });
     updateSelection();
+    card.dispatchEvent(new Event('plannerupdated'));
   }
   function showHelp(open) {
     const tooltip = card.querySelector('.shared-window-tooltip');
@@ -37,13 +40,25 @@
   document.addEventListener('click', event => { if (!event.target.closest('.shared-window-help')) showHelp(false); });
   card.addEventListener('keydown', event => { if (event.key === 'Escape') showHelp(false); });
   card.addEventListener('change', event => {
+    if (event.target.matches('[data-roster-college], [data-roster-department]')) {
+      const college = card.querySelector('[data-roster-college]')?.value || '';
+      const department = card.querySelector('[data-roster-department]')?.value || '';
+      card.querySelectorAll('input[name="faculty"]').forEach(item => {
+        item.closest('label').hidden = Boolean((college && item.dataset.college !== college) || (department && item.dataset.department !== department));
+      });
+      card.querySelector('[data-select-all-label]').textContent = college || department ? 'Select all shown' : 'Select all';
+    }
     if (event.target.matches('[data-select-all-faculty]')) {
-      card.querySelectorAll('input[name="faculty"]').forEach(item => { item.checked = event.target.checked; });
+      card.querySelectorAll('input[name="faculty"]').forEach(item => { if (!item.closest('label').hidden) item.checked = event.target.checked; });
     }
     updateSelection();
   });
   initializePicker();
   card.addEventListener('click', event => {
+    if (event.target.closest('[data-clear-faculty]')) {
+      card.querySelectorAll('input[name="faculty"]').forEach(item => { item.checked = false; });
+      updateSelection(); return;
+    }
     const picker = card.querySelector('.shared-window-picker-dialog');
     const trigger = event.target.closest('.shared-window-picker-trigger');
     if (trigger) {

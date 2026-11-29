@@ -39,11 +39,18 @@ class WeekDaySelect(forms.Select):
         return option
 
 
+class PlannerFacultyChoices(forms.CheckboxSelectMultiple):
+    def create_option(self, *args, **kwargs):
+        option = super().create_option(*args, **kwargs)
+        option['attrs'].update(getattr(self, 'faculty_metadata', {}).get(str(option['value']), {}))
+        return option
+
+
 class SharedWindowForm(forms.Form):
     date = forms.DateField()
     duration = forms.TypedChoiceField(choices=DURATION_CHOICES, coerce=int)
     faculty = forms.MultipleChoiceField(label='Select faculty members',
-        widget=forms.CheckboxSelectMultiple, error_messages={'required': 'Select at least one faculty member.'})
+        widget=PlannerFacultyChoices, error_messages={'required': 'Select at least one faculty member.'})
 
     def __init__(self, *args, week, faculty=(), **kwargs):
         super().__init__(*args, **kwargs)
@@ -56,6 +63,10 @@ class SharedWindowForm(forms.Form):
         self.fields['faculty'].choices = [(profile.pk, profile.user.get_full_name() or profile.user.username)
                                           for profile in faculty]
         self.fields['faculty'].initial = [value for value, _ in self.fields['faculty'].choices]
+        self.fields['faculty'].widget.faculty_metadata = {
+            str(profile.pk): {'data-department': profile.user.department_id or '',
+                             'data-college': profile.user.department.college_id if profile.user.department_id else ''}
+            for profile in faculty}
 
     def clean_date(self):
         day = self.cleaned_data['date']

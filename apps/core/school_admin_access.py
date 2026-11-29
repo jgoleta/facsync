@@ -41,6 +41,8 @@ VIEW_FEATURES = {
     'school_settings': 'settings',
 }
 VIEW_FEATURES['manage_colleges'] = ('colleges', 'departments')
+VIEW_FEATURES.update({'faculty_schedule_matching': 'faculty', 'school_shared_windows': 'faculty',
+    'school_faculty_schedule': 'faculty'})
 
 
 def feature_access(user):

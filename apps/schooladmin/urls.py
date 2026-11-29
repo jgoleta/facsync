@@ -3,10 +3,14 @@ from . import views
 from . import department_views
 from . import schooladmin_views
 from . import directory_views
+from . import schedule_views
 
 app_name = 'superadmin'
 
 urlpatterns = [
+    path('faculty-schedule-matching/', schedule_views.faculty_schedule_matching, name='faculty_schedule_matching'),
+    path('api/shared-windows/', schedule_views.school_shared_windows, name='school_shared_windows'),
+    path('faculty/<str:faculty_id>/schedule/', schedule_views.school_faculty_schedule, name='school_faculty_schedule'),
     path('offices/<int:office_id>/edit/', directory_views.edit_office, name='edit_office'),
     path('offices/<int:office_id>/levels/', directory_views.edit_office_levels, name='edit_office_levels'),
     path('colleges/<int:college_id>/status/', directory_views.college_status, name='college_status'),

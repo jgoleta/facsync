@@ -205,7 +205,7 @@ def _managed_unit(code):
 def _shared_window_context(request):
     from .services.analytics import _eligible_faculty
     planning = planning_week()
-    faculty = list(_eligible_faculty(request.managed_scope).select_related('user').order_by('user__first_name', 'faculty_id'))
+    faculty = list(_eligible_faculty(request.managed_scope).select_related('user__department__college').order_by('user__first_name', 'faculty_id'))
     planner_form = SharedWindowForm(request.GET if request.GET else None, week=planning, faculty=faculty)
     planner_result = None
     if not request.GET:

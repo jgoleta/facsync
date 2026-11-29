@@ -1,0 +1,5 @@
+.faculty-trends .shared-window-roster-filters { display:grid; gap:10px; margin:16px 0; }
+.faculty-trends .shared-window-form .school-schedule-button { min-height:30px; margin-left:auto; padding:4px 8px; font-size:.75rem; background:var(--bg-main); color:var(--accent); border:1px solid var(--border-color); }
+.faculty-trends .shared-window-picker-dialog { width:min(560px, calc(100vw - 32px)); }
+#schoolFacultySchedule { max-height:85vh; overflow:auto; }
+#schoolFacultySchedule li { margin:12px 0; overflow-wrap:anywhere; }
