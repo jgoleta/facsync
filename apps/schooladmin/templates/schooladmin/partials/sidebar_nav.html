@@ -7,6 +7,7 @@
 {% if access.school_admins %}  <a href="{% url 'superadmin:manage_superadmins' %}" class="nav-item{% if request.resolver_match.url_name == 'manage_superadmins' %} active{% endif %}" {% if request.resolver_match.url_name == 'manage_superadmins' %}aria-current="page"{% endif %}>Manage School Admins</a>{% endif %}
 {% if access.faculty %}  <a href="{% url 'superadmin:manage_faculty' %}" class="nav-item{% if request.resolver_match.url_name == 'manage_faculty' %} active{% endif %}" {% if request.resolver_match.url_name == 'manage_faculty' %}aria-current="page"{% endif %}>Manage Faculty</a>{% endif %}
 {% if access.students %}  <a href="{% url 'superadmin:manage_students' %}" class="nav-item{% if request.resolver_match.url_name == 'manage_students' %} active{% endif %}">Manage Students</a>{% endif %}
+{% if access.faculty %}<a href="{% url 'superadmin:faculty_schedule_matching' %}" class="nav-item{% if request.resolver_match.url_name == 'faculty_schedule_matching' %} active{% endif %}">Faculty Schedule Matching</a>{% endif %}
 {% if access.settings %}  <a href="{% url 'superadmin:school_settings' %}" class="nav-item{% if request.resolver_match.url_name == 'school_settings' %} active{% endif %}" {% if request.resolver_match.url_name == 'school_settings' %}aria-current="page"{% endif %}>School Settings</a>{% endif %}
 </nav>
 {% endwith %}

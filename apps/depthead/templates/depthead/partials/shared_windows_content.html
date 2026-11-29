@@ -18,9 +18,14 @@
         {{ planner_form.faculty.errors }}
         <dialog id="shared-window-picker-dialog" class="shared-window-picker-dialog" aria-labelledby="shared-window-picker-title">
             <div class="shared-window-heading"><h3 id="shared-window-picker-title">Select faculty members</h3><button class="shared-window-picker-close" type="button" data-close-faculty-picker aria-label="Close faculty selection">&times;</button></div>
+            {% if school_planner %}<div class="shared-window-roster-filters">
+                {% if request.user.school.offers_college %}<label>College<select data-roster-college><option value="">All colleges</option>{% for college in roster_colleges %}<option value="{{ college.pk }}">{{ college.name }}</option>{% endfor %}</select></label>{% endif %}
+                <label>Department<select data-roster-department><option value="">All departments / offices</option>{% for department in roster_departments %}<option value="{{ department.pk }}">{{ department.name }}</option>{% endfor %}</select></label>
+                <button type="button" data-clear-faculty>Clear selection</button>
+            </div>{% endif %}
             <fieldset class="shared-window-selection">
                 <legend class="shared-window-picker-legend">Faculty in your authorized scope</legend>
-                <label class="shared-window-select-all"><input type="checkbox" data-select-all-faculty> Select all</label>
+                <label class="shared-window-select-all"><input type="checkbox" data-select-all-faculty> <span data-select-all-label>Select all</span></label>
                 <div class="shared-window-roster">{{ planner_form.faculty }}</div>
                 {% if not planner_form.fields.faculty.choices %}<p class="chart-note">No active faculty in this scope.</p>{% endif %}
             </fieldset>

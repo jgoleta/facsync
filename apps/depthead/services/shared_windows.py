@@ -31,7 +31,7 @@ def planning_week(now=None):
 
 
 @school_service
-def find_shared_windows(college_code, day, duration_minutes, *, now=None, faculty_ids=None):
+def find_shared_windows(college_code, day, duration_minutes, *, now=None, faculty_ids=None, faculty_queryset=None):
     week = planning_week(now)
     if day < week['today'] or day.weekday() >= 5 or day.year >= 9999:
         raise ValueError('Choose today or a future Monday–Friday date before the year 9999.')
@@ -46,7 +46,7 @@ def find_shared_windows(college_code, day, duration_minutes, *, now=None, facult
         date__in=[day - timedelta(days=1), day],
         status__in=['approved', 'cancellation_requested'],
     )
-    eligible = _eligible_faculty(college_code)
+    eligible = faculty_queryset if faculty_queryset is not None else _eligible_faculty(college_code)
     if faculty_ids is not None:
         selected = {str(value) for value in faculty_ids}
         allowed = set(eligible.values_list('pk', flat=True))
