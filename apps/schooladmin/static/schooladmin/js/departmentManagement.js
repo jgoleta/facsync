@@ -34,12 +34,6 @@
     group.addEventListener('change', () => validateDepartments(group.closest('form')));
   });
   function close(dialog) { if (!processing) { dialog.close(); triggers.get(dialog)?.focus(); } }
-  function toast(message, error = false) {
-    document.querySelector('.management-toast')?.remove();
-    const item = document.createElement('div'); item.className = `management-toast${error ? ' error' : ''}`;
-    item.setAttribute('role', error ? 'alert' : 'status'); item.textContent = message;
-    document.body.appendChild(item); setTimeout(() => item.remove(), 5000);
-  }
   function userFacingError(message) {
     if (['college_school_code_unique', 'college_school_name_unique'].some(constraint => message.includes(constraint)))
       return 'This College already exist';
@@ -49,7 +43,7 @@
   }
   try {
     const warning = sessionStorage.getItem('managementDeliveryWarning');
-    if (warning) { sessionStorage.removeItem('managementDeliveryWarning'); toast(warning, true); }
+    if (warning) { sessionStorage.removeItem('managementDeliveryWarning'); SchoolAdminManagement.showToast(warning, true); }
   } catch (_) { /* Feedback still works when browser storage is unavailable. */ }
   document.querySelectorAll('[data-open-modal]').forEach(button => button.addEventListener('click', () => {
     if (processing) return;
@@ -121,14 +115,14 @@
         headers:{'X-CSRFToken':data.get('csrfmiddlewaretoken'), 'X-Requested-With':'XMLHttpRequest'}, body:data });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.success) throw new Error(result.error || 'Unable to save. Your session may have expired; sign in again if needed.');
-      succeeded = true; toast(result.message || 'Changes saved.', result.email_sent === false || form.dataset.toastDanger === 'true');
+      succeeded = true; SchoolAdminManagement.showToast(result.message || 'Changes saved.', result.email_sent === false || form.dataset.toastDanger === 'true');
       if (result.email_sent === false) {
         try { sessionStorage.setItem('managementDeliveryWarning', result.message); } catch (_) { /* Keep the visible toast. */ }
       }
       setTimeout(() => window.location.reload(), 800);
     } catch (failure) {
       const message = userFacingError(failure instanceof TypeError ? 'The connection was interrupted. Check the list before retrying; the change may have been saved.' : failure.message);
-      if (error && form.dataset.toastErrors !== 'true') { error.textContent = message; error.hidden = false; } else toast(message, true);
+      if (error && form.dataset.toastErrors !== 'true') { error.textContent = message; error.hidden = false; } else SchoolAdminManagement.showToast(message, true);
     } finally {
       if (!succeeded) { processing = false; enabled.forEach(input => input.disabled = false); form.removeAttribute('aria-busy'); overlay?.classList.remove('show'); overlay?.setAttribute('aria-hidden','true'); }
     }

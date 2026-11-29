@@ -7,6 +7,7 @@ from . import directory_views
 app_name = 'superadmin'
 
 urlpatterns = [
+    path('offices/<int:office_id>/edit/', directory_views.edit_office, name='edit_office'),
     path('offices/<int:office_id>/levels/', directory_views.edit_office_levels, name='edit_office_levels'),
     path('colleges/<int:college_id>/status/', directory_views.college_status, name='college_status'),
     path('offices/<int:office_id>/status/', directory_views.office_status, name='office_status'),
@@ -30,7 +31,9 @@ urlpatterns = [
     path('offices/', views.manage_offices, name='manage_offices'),
     path('admins/', views.manage_admins, name='manage_admins'),
     path('faculty/', views.manage_faculty, name='manage_faculty'),
+    path('faculty/<int:user_id>/edit/', views.edit_faculty_superadmin, name='edit_faculty_superadmin'),
     path('students/', views.manage_students, name='manage_students'),
+    path('students/<int:user_id>/edit/', views.edit_student_superadmin, name='edit_student_superadmin'),
     path('invite-depthead/', views.invite_depthead, name='invite_depthead'),
     path('colleges/create/', views.create_college, name='create_college'),
     path('offices/create/', views.create_office, name='create_office'),

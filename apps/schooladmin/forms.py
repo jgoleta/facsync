@@ -4,6 +4,7 @@ from apps.core.colleges import get_college_choices, get_unit_choices
 from apps.core.models import College, Department, DeptHeadInvite, FacultyInvite, Office, OfficeAdminInvite, User
 from apps.core.invitations import unique_registered_user, validate_invite_identity
 from apps.core.school_forms import SchoolBoundModelForm, UnitStudentLevelsMixin
+from apps.core.forms import OfficeForm, StudentProfileForm
 from apps.core.education import LEVEL_CHOICES
 from apps.core.role_access import has_role
 from apps.core.school_models import SchoolDomain, validate_school_domain
@@ -29,6 +30,15 @@ class SchoolDetailsForm(forms.Form):
 class SchoolEducationForm(forms.Form):
     educational_levels = forms.MultipleChoiceField(choices=LEVEL_CHOICES, widget=forms.CheckboxSelectMultiple,
         label='Educational levels offered', error_messages={'required': 'Select at least one educational level.'})
+
+
+class SchoolIdentifierLengthForm(forms.Form):
+    student_id_length = forms.IntegerField(
+        min_value=1, max_value=20, label='Required Student ID characters',
+    )
+    faculty_id_length = forms.IntegerField(
+        min_value=1, max_value=64, label='Required Faculty ID characters',
+    )
 
 def resolve_head_departments(form, data):
     if data.get('title') == 'dean':
@@ -225,6 +235,85 @@ class OfficeStudentLevelsForm(UnitStudentLevelsMixin, SchoolBoundModelForm):
     class Meta:
         model = Office
         fields = ['student_levels']
+
+
+class OfficeEditForm(OfficeForm):
+    """Edit an office without allowing its code to change."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields['code'].disabled = True
+
+
+class StudentAdminForm(StudentProfileForm):
+    """School-scoped student profile editor for School Admins."""
+
+    class Meta(StudentProfileForm.Meta):
+        fields = ['first_name', 'last_name', 'email', 'student_id',
+                  'educational_level', 'year_level', 'department']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Keep the student's current department selectable while editing. The
+        # clean() method below still rejects an incompatible new assignment.
+        current_department_id = self.instance.department_id
+        departments = Department.objects.filter(
+            school=self.instance.school,
+        ).filter(Q(is_active=True) | Q(pk=current_department_id)).select_related('college')
+        level = self.data.get('educational_level') if self.is_bound else self.instance.educational_level
+        matching_ids = [department.pk for department in departments
+                        if not level or level in (department.student_levels or [])]
+        department_required = bool(matching_ids)
+        if current_department_id:
+            matching_ids.append(current_department_id)
+        self.fields['department'].queryset = departments.filter(pk__in=matching_ids)
+        self.fields['department'].required = department_required
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email', '').strip().lower()
+        if email and User._base_manager.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('This email address is already in use.')
+        return email
+
+    def clean_student_id(self):
+        # School Admins may need to save legacy IDs such as ``STU-001``.
+        # The alphanumeric-only rule applies to new profile setup entries.
+        value = self.cleaned_data['student_id'].strip()
+        if not value:
+            raise forms.ValidationError('Enter your Student ID.')
+        return value
+
+    def clean(self):
+        data = super().clean()
+        level = data.get('educational_level')
+        department = data.get('department')
+        if level and department and level not in (department.student_levels or []):
+            self.add_error('department', 'Choose a department that serves the selected educational level.')
+        return data
+
+
+class FacultyAdminForm(forms.Form):
+    first_name = forms.CharField(max_length=150, required=False)
+    last_name = forms.CharField(max_length=150, required=False)
+    email = forms.EmailField(required=False)
+    faculty_id = forms.CharField(disabled=True)
+
+    def __init__(self, *args, faculty, **kwargs):
+        self.faculty = faculty
+        super().__init__(*args, **kwargs)
+        self.initial.update({
+            'first_name': faculty.user.first_name,
+            'last_name': faculty.user.last_name,
+            'email': faculty.user.email,
+            'faculty_id': faculty.faculty_id,
+        })
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email', '').strip().lower()
+        if email and User._base_manager.filter(email__iexact=email).exclude(pk=self.faculty.user_id).exists():
+            raise forms.ValidationError('This email address is already in use.')
+        return email
 
 
 class HeadAssignmentForm(forms.Form):

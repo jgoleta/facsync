@@ -1,0 +1,18 @@
+<section class="management-table-wrapper faculty-invitations-wrapper">
+    <div class="management-table-header">
+        <h2>Faculty Invitations</h2>
+        <div class="management-table-header-actions"><button class="btn-primary header-action" type="button" data-open-modal="facultyInviteModal">Invite Faculty</button></div>
+    </div>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Email</th><th>Department / Office</th>{% if request.user.school.offers_college %}<th>College label</th>{% endif %}<th>Status</th><th>Actions</th></tr></thead>
+            <tbody>{% for invite in faculty_invites %}<tr>
+                <td>{{ invite.email }}</td><td>{{ invite.unit_label }}</td>{% if request.user.school.offers_college %}<td>{{ invite.department.college.name|default:'No college' }}</td>{% endif %}<td><span class="status-tag pending">Invited</span></td>
+                <td><button type="button" class="btn-secondary" data-open-modal="facultyInviteModal" data-edit-url="{% url 'superadmin:edit_faculty_invite' invite.pk %}" data-email="{{ invite.email }}" data-unit="{{ invite.unit_value }}">Edit Invitation</button></td>
+            </tr>{% empty %}<tr><td colspan="{% if request.user.school.offers_college %}5{% else %}4{% endif %}" class="empty-state">No pending faculty invitations.</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    <nav class="management-pagination" aria-label="Faculty invitations pagination"><span>Page {{ faculty_invites.number }} of {{ faculty_invites.paginator.num_pages }}</span>
+        <div>{% if faculty_invites.has_previous %}<a class="btn-secondary" href="?{{ filter_query }}&amp;faculty_invites_page={{ faculty_invites.previous_page_number }}&amp;faculty_page={{ request.GET.faculty_page|default:1 }}" aria-label="Previous faculty invitations page">&lt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&lt;</span>{% endif %}{% if faculty_invites.has_next %}<a class="btn-secondary" href="?{{ filter_query }}&amp;faculty_invites_page={{ faculty_invites.next_page_number }}&amp;faculty_page={{ request.GET.faculty_page|default:1 }}" aria-label="Next faculty invitations page">&gt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&gt;</span>{% endif %}</div>
+    </nav>
+</section>

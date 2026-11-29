@@ -92,6 +92,25 @@ class RegistrationTests(TestCase):
         self.assertIn('faculty_id', form.errors)
         self.assertIn('office_location', form.errors)
 
+    def test_profile_setup_identifiers_reject_symbols(self):
+        operator = User.objects.create_user(username='identifier-test-operator', role='systemadmin')
+        school = School(code='IDENTIFIER_TEST', name='Identifier Test School', educational_levels=['college'])
+        school.save(actor=operator)
+        student = User.objects.create_user(username='identifier-test-student', role='student', school=school)
+
+        student_form = StudentProfileForm(data={
+            'student_id': 'STU-001', 'educational_level': 'college',
+            'year_level': '1', 'department': '',
+        }, instance=student, school=school)
+        faculty_form = FacultyProfileSetupForm(data={
+            'faculty_id': 'FAC_001', 'office_location': 'Room 1',
+        })
+
+        self.assertFalse(student_form.is_valid())
+        self.assertIn('letters and numbers only', student_form.errors['student_id'][0])
+        self.assertFalse(faculty_form.is_valid())
+        self.assertIn('letters and numbers only', faculty_form.errors['faculty_id'][0])
+
     def test_completed_or_direct_student_profile_setup_is_blocked(self):
         operator = User.objects.create_user(username='profile-guard-operator', role='systemadmin')
         school = School(code='PROFILE_GUARD', name='Profile Guard School', educational_levels=['college'])

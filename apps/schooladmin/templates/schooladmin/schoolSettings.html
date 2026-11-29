@@ -78,5 +78,25 @@ Settings{% endblock %} {% block content %}
       </div>
     </form>
   </section>
+  <section class="management-table-wrapper">
+    <div class="management-table-header">
+      <div>
+        <h2>Profile ID requirements</h2>
+        <p>Set the exact number of letters and numbers required for new Student IDs and Faculty IDs.</p>
+      </div>
+    </div>
+    <form method="post" class="settings-form education-settings-form identifier-settings-form" action="{% url 'superadmin:school_settings' %}" data-managed-form data-toast-errors="true">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="identifier_lengths" />
+      {% for field in identifier_form %}
+      <div class="school-settings-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+      </div>
+      {% endfor %}
+      <p class="assignment-muted">Only letters and numbers are allowed, and new IDs must match the exact lengths above. Existing IDs are not changed.</p>
+      <p data-form-error class="assignment-error" role="alert" hidden></p>
+      <div class="school-settings-actions"><button type="submit" class="btn-primary">Save ID Requirements</button></div>
+    </form>
+  </section>
 </div>
 {% endblock %}

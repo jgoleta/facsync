@@ -32,7 +32,7 @@
                     <td>{{ invite.email }}</td>
                     <td>{{ invite.school_admin_access_label }}</td>
                     <td>{{ invite.created_at|date:'M j, Y' }}</td>
-                    <td><span class="assignment-pill">{% if invite.is_active %}Invited{% else %}Cancelled{% endif %}</span></td>
+                    <td><span class="status-tag {% if invite.is_active %}pending{% else %}declined{% endif %}">{% if invite.is_active %}Invited{% else %}Cancelled{% endif %}</span></td>
                     <td class="actions">{% if invite.is_active %}
                         <button type="button" class="btn-secondary" data-open-modal="schoolAdminPermissionsModal"
                             data-edit-url="{% url 'superadmin:edit_school_admin_invite_permissions' invite.pk %}"
@@ -83,10 +83,10 @@
             </thead>
             <tbody>
                 {% for admin in superadmin_accounts %}<tr>
-                    <td>{% include 'components/_avatar.html' with photo_url=admin.avatar_url initials=admin.avatar_initials avatar_class='fs-avatar-table' %} {{ admin.get_full_name|default:admin.username }}{% if admin.pk == request.user.pk %} <span class="assignment-pill">You</span>{% endif %}</td>
+                    <td>{{ admin.get_full_name|default:admin.username }}{% if admin.pk == request.user.pk %} <span class="assignment-pill">You</span>{% endif %}</td>
                     <td>{{ admin.email|default:'No email address' }}</td>
                     <td>{{ admin.school_admin_access_label }}</td>
-                    <td><span class="assignment-pill">{% if admin.is_active and admin.account_status == 'active' %}Active{% else %}Deactivated{% endif %}</span></td>
+                    <td><span class="status-tag {% if admin.is_active and admin.account_status == 'active' %}active{% else %}deactivated{% endif %}">{% if admin.is_active and admin.account_status == 'active' %}Active{% else %}Deactivated{% endif %}</span></td>
                     <td>{% if admin.pk != request.user.pk %}<button type="button" class="btn-secondary" data-open-modal="schoolAdminPermissionsModal" data-edit-url="{% url 'superadmin:edit_school_admin_permissions' admin.pk %}" data-permissions="{% if admin.school_admin_full_access %}overview,colleges,departments,offices,admins,faculty,students,settings{% else %}{{ admin.school_admin_permissions|join:',' }}{% endif %}">Edit permissions</button>{% else %}<span class="chart-caption">Your full-access account</span>{% endif %}</td>
                 </tr>
                 {% empty %}<tr>

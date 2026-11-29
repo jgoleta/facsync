@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.decorators import role_required
 from apps.core.models import College, Department, DeptHeadInvite, FacultyInvite, Office, OfficeAdminInvite, School, User
-from .forms import OfficeStudentLevelsForm
+from .forms import OfficeEditForm, OfficeStudentLevelsForm
 from .department_views import form_error
 
 
@@ -62,12 +62,16 @@ def office_status(request, office_id):
 @login_required
 @role_required('superadmin')
 @require_POST
-def edit_office_levels(request, office_id):
+def edit_office(request, office_id):
     with transaction.atomic():
         get_object_or_404(School.objects.select_for_update(), pk=request.user.school_id, is_active=True)
         office = get_object_or_404(Office.objects.select_for_update(), pk=office_id)
-        form = OfficeStudentLevelsForm(request.POST, instance=office)
+        form = OfficeEditForm(request.POST, instance=office)
         if not form.is_valid():
             return form_error(form)
         form.save()
-    return JsonResponse({'success': True, 'message': 'Educational levels updated. Existing appointments and history are preserved.'})
+    return JsonResponse({'success': True, 'message': 'Office details updated. Existing appointments and history are preserved.'})
+
+
+# Keep the old endpoint available for bookmarks and older rendered pages.
+edit_office_levels = edit_office

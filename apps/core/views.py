@@ -193,7 +193,7 @@ def faculty_profile_setup(request):
     if FacultyProfile.objects.filter(user=request.user).exists():
         return redirect(destination)
     if request.method == 'POST':
-        form = FacultyProfileSetupForm(request.POST)
+        form = FacultyProfileSetupForm(request.POST, school=request.user.school)
         if form.is_valid():
             from django.db import IntegrityError, transaction
             try:
@@ -214,7 +214,7 @@ def faculty_profile_setup(request):
                 # validation. Never expose its identity or return a server error.
                 form.add_error('faculty_id', 'This faculty identifier is unavailable. Please choose another.')
     else:
-        form = FacultyProfileSetupForm()
+        form = FacultyProfileSetupForm(school=request.user.school)
 
     return render(request, 'core/facultyProfileSetup.html', {'form': form})
 

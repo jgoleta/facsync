@@ -13,7 +13,10 @@ class SchoolScopeMiddleware:
         with school_scope(None):
             user = request.user
             if not user.is_authenticated:
-                return self.get_response(request)
+                response = self.get_response(request)
+                if request.path.startswith('/schooladmin/'):
+                    response['Cache-Control'] = 'private, no-store'
+                return response
             system_admin = user.role == 'systemadmin' and user.school_id is None
             message = None
             if not user.is_active or user.account_status != 'active':

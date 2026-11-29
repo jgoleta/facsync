@@ -89,8 +89,12 @@ def validate_department_links(instance):
             raise ValidationError('Choose an educational level offered by your school.')
         if instance.year_level and instance.year_level not in dict(YEAR_CHOICES[instance.educational_level]):
             raise ValidationError('Choose a valid grade or year for your educational level.')
-        if instance.educational_level != 'college' and (instance.department_id or instance.college):
-            raise ValidationError('Basic-education students do not have a college or department assignment.')
+        if instance.educational_level != 'college' and instance.college:
+            raise ValidationError('Basic-education students do not have a college assignment.')
+        if instance.department_id:
+            department = Department._base_manager.filter(pk=instance.department_id).first()
+            if not department or instance.educational_level not in (department.student_levels or []):
+                raise ValidationError('Choose a department that serves the student\'s educational level.')
     if label in {'faculty.consultationrequest', 'faculty.walkinqueue'} and instance._state.adding:
         faculty_model = instance._meta.get_field('faculty').remote_field.model
         assigned = faculty_model._base_manager.filter(pk=instance.faculty_id).values_list('user__department_id', flat=True).first()
