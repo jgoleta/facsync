@@ -3,7 +3,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.core.models import College, Department, School, User, UserRole
+from apps.core.models import College, Department, DeptHeadInvite, School, User, UserRole
 from apps.core.role_access import has_role
 from apps.faculty.models import FacultyProfile
 
@@ -85,6 +85,49 @@ class ExistingFacultyHeadAccessTests(TestCase):
         )
         self.assertEqual(self.faculty.department_id, self.department.pk)
         self.assertEqual(FacultyProfile.objects.get(user=self.faculty).pk, self.profile.pk)
+
+    @patch('apps.schooladmin.views.send_head_role_added_email', return_value=True)
+    def test_college_cannot_have_two_active_college_heads(self, send_email):
+        first = self.client.post(
+            reverse('superadmin:invite_depthead'),
+            self.payload(title='dean', assigned_college=self.college.pk, departments=[]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(first.status_code, 200, first.content)
+
+        second = User.objects.create_user(
+            username='second-college-head', email='second-college-head@example.com',
+            role='faculty', school=self.school, department=self.second_department,
+            college=self.college.code, profile_completed=True,
+        )
+        response = self.client.post(
+            reverse('superadmin:invite_depthead'),
+            self.payload(email=second.email, title='dean', assigned_college=self.college.pk, departments=[]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('already has an active College Head', response.json()['error'])
+        second.refresh_from_db()
+        self.assertEqual(second.role, 'faculty')
+        self.assertFalse(UserRole.objects.filter(user=second, role='depthead').exists())
+
+    def test_college_cannot_have_two_pending_college_head_invitations(self):
+        invite = DeptHeadInvite.objects.create(
+            school=self.school, email='pending-college-head@example.com',
+            college=self.college.code, title='dean', invited_by=self.admin,
+        )
+        invite.departments.add(self.department, self.second_department)
+
+        response = self.client.post(
+            reverse('superadmin:invite_depthead'),
+            self.payload(email='another-pending-head@example.com', title='dean',
+                         assigned_college=self.college.pk, departments=[]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('already has a pending College Head invitation', response.json()['error'])
 
     @patch('apps.schooladmin.views.send_head_role_added_email', return_value=True)
     def test_removing_head_access_preserves_the_faculty_account(self, send_email):
