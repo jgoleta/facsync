@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.core.models import College, Department, DeptHeadInvite, Office, OfficeAdminInvite, School
+from apps.core.models import College, Department, DeptHeadInvite, FacultyInvite, Office, OfficeAdminInvite, School
 
 
 class AdminInvitationRemovalTests(TestCase):
@@ -42,6 +42,13 @@ class AdminInvitationRemovalTests(TestCase):
             office='REG',
             invited_by=self.admin,
         )
+        self.faculty_invite = FacultyInvite.objects.create(
+            school=self.school,
+            email='pending-faculty@example.com',
+            college=college.code,
+            department=self.department,
+            invited_by=self.admin,
+        )
         self.client.force_login(self.admin)
 
     def removal_url(self, invite_type, invite):
@@ -72,6 +79,41 @@ class AdminInvitationRemovalTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertFalse(OfficeAdminInvite.objects.filter(pk=self.office_invite.pk).exists())
+
+    def test_pending_faculty_invitation_can_be_removed(self):
+        url = reverse('superadmin:remove_faculty_invite', args=[self.faculty_invite.pk])
+
+        response = self.client.post(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'success': True, 'message': 'Faculty invitation removed.'})
+        self.assertFalse(FacultyInvite.objects.filter(pk=self.faculty_invite.pk).exists())
+
+    @patch('apps.schooladmin.views.send_faculty_invite_email', return_value=True)
+    def test_pending_faculty_invitation_can_be_resent(self, send_email):
+        url = reverse('superadmin:resend_faculty_invite', args=[self.faculty_invite.pk])
+
+        response = self.client.post(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            'success': True,
+            'email_sent': True,
+            'message': 'Invitation emailed.',
+        })
+        self.assertTrue(FacultyInvite.objects.filter(pk=self.faculty_invite.pk, used=False).exists())
+        send_email.assert_called_once_with(self.faculty_invite.email, self.department.name)
+
+    def test_faculty_invitation_removal_requires_post_and_pending_state(self):
+        url = reverse('superadmin:remove_faculty_invite', args=[self.faculty_invite.pk])
+
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertTrue(FacultyInvite.objects.filter(pk=self.faculty_invite.pk).exists())
+
+        self.faculty_invite.used = True
+        self.faculty_invite.save(update_fields=['used'])
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.assertTrue(FacultyInvite.objects.filter(pk=self.faculty_invite.pk).exists())
 
     def test_removal_requires_post(self):
         response = self.client.get(self.removal_url('head', self.head_invite))

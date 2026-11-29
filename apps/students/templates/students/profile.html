@@ -45,6 +45,13 @@
                 </div>
             </section>
             <aside class="side-column">
+                {% if not request.user.profile_completed %}
+                <section class="profile-card" aria-labelledby="resume-profile-title">
+                    <div class="card-heading compact-heading"><div><span class="section-label">Action needed</span><h2 id="resume-profile-title">Complete your profile</h2></div></div>
+                    <p>Please finish your profile setup before using the student dashboard.</p>
+                    <a href="{% url 'core:student_profile_setup' %}" class="profile-link"><span>Resume profile setup</span><span aria-hidden="true">&rarr;</span></a>
+                </section>
+                {% endif %}
                 <section class="profile-card quick-links-card" aria-labelledby="student-tools-title">
                     <div class="card-heading compact-heading"><div><span class="section-label">Shortcuts</span><h2 id="student-tools-title">Student tools</h2></div></div>
                     <nav class="card-actions-vertical" aria-label="Student tools">

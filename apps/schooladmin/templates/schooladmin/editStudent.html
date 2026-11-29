@@ -14,14 +14,6 @@
   <div class="management-table-header"><h2 id="edit-student-heading">Student profile</h2></div>
   <form method="post" class="modal-form" novalidate>
     {% csrf_token %}
-    {% if review %}
-    <h2>Review Student Changes</h2>
-    {% if active_walk_ins %}<p class="assignment-muted" role="status">This student has {{ active_walk_ins }} active walk-in entr{{ active_walk_ins|pluralize:'y,ies' }}. Updating academic information will preserve {{ active_walk_ins|pluralize:'it,them' }}. The student can finish the walk-in or leave the queue.</p>{% endif %}
-    <div class="student-edit-review">{% for label, old, new in changes %}<article><strong>{{ label }}</strong><p>Current: {{ old|default:'Not provided' }}</p><p>Updated: {{ new|default:'Not provided' }}</p></article>{% endfor %}</div>
-    <p>Existing consultations and ratings are preserved. New booking access follows the updated educational level. Notifications for faculty no longer accessible will be removed.</p>
-    <input type="hidden" name="review_token" value="{{ review_token }}">
-    <div class="modal-actions"><button class="btn-secondary" type="submit" name="back" value="yes">Back</button><button class="btn-primary" type="submit">Confirm Update</button></div>
-    {% else %}
     <input type="hidden" name="snapshot" value="{{ snapshot }}">
     {% if form.non_field_errors %}<div class="assignment-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
     <div class="modal-form-group"><label for="{{ form.first_name.id_for_label }}">First name</label>{{ form.first_name }}{{ form.first_name.errors }}</div>
@@ -36,9 +28,8 @@
     <p>College (automatic): <strong id="studentEditCollege">{{ college_label }}</strong></p>
     <div class="modal-actions">
       <a class="btn-secondary" href="{% url 'superadmin:manage_students' %}">Cancel</a>
-      <button class="btn-primary" type="submit">Review Changes</button>
+      <button class="btn-primary" type="submit" data-confirm="Save these student account changes?">Save changes</button>
     </div>
-    {% endif %}
   </form>
 </section>
 {{ year_choices|json_script:'student-profile-year-choices' }}

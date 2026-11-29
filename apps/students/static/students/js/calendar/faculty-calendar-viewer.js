@@ -16,8 +16,8 @@ const queuePosition = document.getElementById("queue-position");
 const walkInNote = document.getElementById("walk-in-note");
 const queueMessage = document.getElementById("queue-message");
 const studentFeedback = window.studentFeedback;
-const isCollegeClosed = document.body.dataset.collegeClosed === "true";
-const closureReason =
+let isCollegeClosed = document.body.dataset.collegeClosed === "true";
+let closureReason =
   document.body.dataset.closureReason || "This college is currently closed.";
 const closureNotice = document.getElementById("collegeClosureNotice");
 let facultyStatus = document.body.dataset.facultyStatus || "";
@@ -90,6 +90,20 @@ function updateFacultyStatusSubscriptionButton(subscribed) {
   if (label) label.textContent = subscribed ? "Notifications on" : "Notify me";
 }
 
+async function loadSubscriptionState() {
+  if (!facultyStatusNotify || !facultyId) return;
+  try {
+    const response = await fetch(
+      `/student/api/faculty/${encodeURIComponent(facultyId)}/notification-subscription/`,
+      { cache: "no-store" },
+    );
+    const data = await readApiResponse(response, "Unable to load notification preference.");
+    if (response.ok) updateFacultyStatusSubscriptionButton(Boolean(data.subscribed));
+  } catch (error) {
+    // The default server-rendered button remains usable if this request fails.
+  }
+}
+
 if (facultyStatusNotify) {
   facultyStatusNotify.addEventListener("click", async () => {
     const subscribed = facultyStatusNotify.dataset.subscribed === "true";
@@ -132,6 +146,12 @@ function ordinal(value) {
 }
 
 function renderWalkInState(data) {
+  if (data.college_closed) {
+    isCollegeClosed = true;
+    closureReason = data.closure_reason || "This college is currently closed.";
+    applyClosureLockdown();
+    updateConsultationBookingAvailability();
+  }
   activeQueue = data.queue;
   facultyStatus = data.faculty_status || "";
   updateConsultationBookingAvailability();
@@ -755,12 +775,13 @@ if (viewControls) {
 
 renderCalendar();
 loadFacultySchedule();
+loadSubscriptionState();
 if (facultyId) {
   window.setInterval(loadFacultySchedule, 10000);
 }
 applyClosureLockdown();
 updateConsultationBookingAvailability();
-if (!isCollegeClosed) {
+if (facultyId) {
   loadWalkInStatus();
   window.setInterval(loadWalkInStatus, 10000);
 }

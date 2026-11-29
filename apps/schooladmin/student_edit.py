@@ -9,7 +9,6 @@ from apps.core.education import YEAR_CHOICES
 from apps.core.models import Department, School, User
 from apps.core.student_access import StudentEligibility
 from apps.students.models import FacultyStatusSubscription
-from apps.faculty.models import WalkInQueue
 from .forms import StudentAdminForm
 
 EDITABLE = ('first_name', 'last_name', 'student_id', 'educational_level', 'year_level', 'department')
@@ -82,7 +81,7 @@ def edit_student_profile(request, user_id):
             return render(request, 'schooladmin/editStudent.html', context, status=409)
         if data is not None:
             if form.is_valid():
-                if confirmation and not request.POST.get('back'):
+                if confirmation:
                     if payload.get('placement') != placement(form.cleaned_data['department']):
                         message = 'The selected department or college changed. Reopen Edit Student and review the update again.'
                         if ajax:
@@ -97,19 +96,14 @@ def edit_student_profile(request, user_id):
                         return JsonResponse({'success': True, 'message': 'Student account updated.'})
                     messages.success(request, 'Student account updated.')
                     return redirect('superadmin:manage_students')
-                department = form.cleaned_data['department']
-                changes = {key: form.cleaned_data[key] for key in EDITABLE}
-                changes['department'] = str(department.pk) if department else ''
-                review_token = signing.dumps({'user': student.pk, 'school': school.pk, 'state': original, 'changes': changes,
-                                              'placement': placement(department)}, salt=SALT)
-                labels = [form[key].label for key in EDITABLE] + ['College (automatic)']
-                rows = list(zip(labels, old_display, display(student)))
-                active_walk_ins = WalkInQueue.objects.filter(user=student, status__in=['waiting', 'called']).count()
+                saved = form.save(commit=False)
+                saved.save(update_fields=[*EDITABLE, 'college'])
+                FacultyStatusSubscription.objects.filter(student=saved).exclude(
+                    faculty__in=StudentEligibility(saved).faculty()).delete()
                 if ajax:
-                    return JsonResponse({'success': True, 'review_required': True, 'review_token': review_token,
-                                         'changes': rows, 'active_walk_ins': active_walk_ins})
-                context.update(review=request.POST.get('back') != 'yes', review_token=review_token, changes=rows,
-                               college_label=display(student)[-1], active_walk_ins=active_walk_ins)
+                    return JsonResponse({'success': True, 'message': 'Student account updated.'})
+                messages.success(request, 'Student account updated.')
+                return redirect('superadmin:manage_students')
             else:
                 if ajax:
                     return JsonResponse({'success': False, 'errors': form.errors.get_json_data()}, status=400)
