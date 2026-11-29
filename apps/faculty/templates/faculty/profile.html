@@ -6,7 +6,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>FacSync | My Profile</title>
-    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261015-brand-logo">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261129-unified-feedback">
     <link rel="stylesheet" href="{% static 'faculty/css/profile.css' %}?v=20261127-calendar-confirmation">
     <link rel="stylesheet" href="{% static 'css/notifications.css' %}?v=20260819-responsive">
     {% include 'components/_faculty_navigation_loading.html' %}
@@ -82,6 +82,10 @@
                         <div class="info-group">
                             <label>Email</label>
                             <p class="breakable-text">{{ request.user.email|default:"No email provided" }}</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Faculty ID</label>
+                            <p>{{ faculty_profile.faculty_id|default:"Not assigned" }}</p>
                         </div>
                         <div class="info-group">
                             <label>College</label>

@@ -14,6 +14,7 @@
 .department-settings-page .settings-section-heading > p:last-child { margin:0; font-size:.88rem; line-height:1.6; }
 .department-settings-page .settings-form { gap:20px; }
 .department-settings-page .form-group { gap:7px; }
+.department-settings-page .announcement-options-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
 .department-settings-page .form-group label { font-size:.84rem; color:var(--text-primary); }
 .department-settings-page .form-group input:not([type=checkbox]),
 .department-settings-page .form-group select,
@@ -297,7 +298,10 @@
 }
 
 .department-settings-page .form-actions {
-    justify-content: flex-start;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    width: 100%;
     padding-top: 17px;
 }
 

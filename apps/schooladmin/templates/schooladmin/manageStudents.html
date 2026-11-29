@@ -153,8 +153,8 @@
             </div>
         </div>
     </div>
-    <div id="loadingOverlay" class="loading-overlay">
-        <div class="loading-spinner"></div>
+    <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite" aria-label="Saving student changes">
+        <div class="management-loading-content"><div class="loading-spinner" aria-hidden="true"></div><p>Saving student changes&hellip;</p></div>
     </div>
     {% include 'schooladmin/partials/confirmation_modal.html' %}
     <script src="{% static 'js/announcements.js' %}"></script>

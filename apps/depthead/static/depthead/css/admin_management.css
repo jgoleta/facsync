@@ -248,7 +248,7 @@ table tbody tr:last-child td {
   background: rgba(15, 23, 42, 0.55);
   display: grid;
   place-items: center;
-  z-index: 50;
+  z-index: 1200;
   padding: 24px;
   opacity: 1;
   visibility: visible;
@@ -258,7 +258,7 @@ table tbody tr:last-child td {
 }
 
 #facultySchedulePreviewModal {
-  z-index: 1100;
+  z-index: 1300;
 }
 
 #facultySchedulePreviewModal .schedule-preview-modal {
@@ -731,31 +731,6 @@ table td:nth-child(2) {
 .crud-action-form button:disabled {
   cursor: wait;
   opacity: 0.65;
-}
-
-.crud-loading-card {
-  display: flex;
-  min-width: 220px;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 26px 30px;
-  border-radius: 16px;
-  background: rgba(15, 23, 42, 0.9);
-  color: #fff;
-  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.28);
-}
-
-.crud-loading-card .loading-spinner {
-  width: 36px;
-  height: 36px;
-  border-width: 4px;
-}
-
-.crud-loading-card p {
-  margin: 0;
-  font-size: 0.86rem;
-  font-weight: 700;
 }
 
 @media (max-width: 520px) {
