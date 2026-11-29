@@ -26,16 +26,27 @@
 
   function ensureToast() {
     let toast = document.getElementById(toastId);
-    if (toast) return toast;
+    const host = document.querySelector("dialog[open]") || document.body;
+    if (toast) {
+      if (toast.parentElement !== host) host.appendChild(toast);
+      return toast;
+    }
 
     toast = document.createElement("div");
     toast.id = toastId;
     toast.className = "toast";
     toast.setAttribute("role", "status");
     toast.setAttribute("aria-live", "polite");
-    document.body.appendChild(toast);
+    host.appendChild(toast);
     return toast;
   }
+
+  document.querySelectorAll("dialog").forEach((dialog) => {
+    dialog.addEventListener("close", () => {
+      const toast = dialog.querySelector(`#${toastId}`);
+      if (toast) document.body.appendChild(toast);
+    });
+  });
 
   function showLoading(message = "Processing...") {
     const overlay = ensureLoadingOverlay();

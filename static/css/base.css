@@ -546,7 +546,7 @@ input:checked + .slider:before {
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
   font-weight: 600;
-  z-index: 2000;
+  z-index: 2147483647;
   opacity: 0;
   transform: translateY(12px);
   transition: opacity 0.25s ease, transform 0.25s ease;
