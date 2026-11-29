@@ -36,13 +36,13 @@
                     <td>{{ invite.email }}</td>
                     <td>{{ invite.department_names|default:'Not assigned' }}{% if invite.include_faculty_access %}<br><small>Faculty: {{ invite.faculty_department.name|default:'Department needs review' }}</small>{% else %}<br><small>Admin access only</small>{% endif %}</td>
                     <td>{{ invite.get_title_display }}</td>
-                    <td><span class="assignment-pill">Invited</span></td>
+                    <td><span class="status-tag pending">Invited</span></td>
                     <td class="actions"><form method="post" action="{% url 'superadmin:resend_head_invite' invite.pk %}" data-managed-form>{% csrf_token %}<button class="btn-secondary" type="submit">Resend</button></form><form method="post" action="{% url 'superadmin:remove_admin_invite' 'head' invite.pk %}" data-managed-form>{% csrf_token %}<button class="btn-deactivate" type="submit" data-confirm="Remove this pending invitation? The recipient will no longer be able to use it.">Remove invitation</button></form></td>
                 </tr>{% else %}<tr>
                     <td>{{ invite.email }}</td>
                     <td>{{ invite.office }}</td>
                     <td>-</td>
-                    <td><span class="assignment-pill">Invited</span></td>
+                    <td><span class="status-tag pending">Invited</span></td>
                     <td class="actions">
                         <form method="post" action="{% url 'superadmin:resend_office_admin_invite' invite.pk %}" data-managed-form>{% csrf_token %}<button type="submit" class="btn-secondary">Resend</button></form><form method="post" action="{% url 'superadmin:remove_admin_invite' 'office' invite.pk %}"
                             data-managed-form>{% csrf_token %}<button type="submit" class="btn-deactivate"
@@ -79,10 +79,10 @@
             </thead>
             <tbody>
                 {% for admin in depthead_accounts %}<tr>
-                    <td>{% include 'components/_avatar.html' with photo_url=admin.avatar_url initials=admin.avatar_initials avatar_class='fs-avatar-table' %} {{ admin.get_full_name|default:admin.username }}</td>
+                    <td>{{ admin.get_full_name|default:admin.username }}</td>
                     <td>{{ admin.email }}</td>
                     <td>{{ admin.department_names|default:'Not assigned' }}</td>{% if request.user.school.offers_college %}<td>{{ admin.college_labels|default:'No college' }}</td>{% endif %}<td>{{ admin.get_title_display|default:'Department Head' }}</td>
-                    <td><span class="assignment-pill">{{ admin.get_account_status_display }}</span></td>
+                    <td><span class="status-tag {{ admin.account_status }}">{{ admin.get_account_status_display }}</span></td>
                     <td class="actions"><button type="button" class="btn-secondary" data-open-modal="headEditModal"
                             data-edit-url="{% url 'superadmin:edit_depthead' admin.pk %}"
                             data-title="{{ admin.title|default:'chairperson' }}"
@@ -132,7 +132,7 @@
                     <td>{{ admin.get_full_name|default:admin.username }}</td>
                     <td>{{ admin.email }}</td>
                     <td>{{ admin.college }}</td>
-                    <td><span class="assignment-pill">{{ admin.get_account_status_display }}</span></td>
+                    <td><span class="status-tag {{ admin.account_status }}">{{ admin.get_account_status_display }}</span></td>
                     <td class="actions">
                         <form method="post" action="{% url 'superadmin:remove_office_admin' admin.pk %}"
                             data-managed-form>{% csrf_token %}{% if admin.account_status == 'deactivated' or not admin.is_active %}<input

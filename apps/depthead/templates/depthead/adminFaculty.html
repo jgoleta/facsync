@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}?v=20261128-department-view" />
     <link
       rel="stylesheet"
-      href="{% static 'depthead/css/admin_management.css' %}?v=20261123-faculty-status-column"
+      href="{% static 'depthead/css/admin_management.css' %}?v=20261129-reactivate-color"
     />
     <link
       rel="stylesheet"
@@ -88,7 +88,7 @@
                 </td>
                 <td>{{ user.email }}</td>
                 <td>{{ user.faculty_profile.office_location|default:'—' }}</td>
-                    <td>{% if user.has_other_active_role and not user.faculty_access_active %}<span class="status-tag deactivated">Faculty access deactivated</span>{% else %}<span class="status-tag {{ user.account_status }}">{{ user.get_account_status_display }}</span>{% endif %}</td>
+                    <td>{% if user.has_other_active_role and not user.faculty_access_active %}<span class="status-tag deactivated">Deactivated</span>{% else %}<span class="status-tag {{ user.account_status }}">{{ user.get_account_status_display }}</span>{% endif %}</td>
                 <td class="actions">
                   <div class="actions-content">
                   {% if user.faculty_profile %}
@@ -131,7 +131,7 @@
                     action="{% url 'depthead:faculty_access' user.id %}" style="display: inline">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="{% if user.faculty_access_active %}deactivate{% else %}reactivate{% endif %}">
-                    <button type="submit" class="danger remove-faculty-trigger"
+                    <button type="submit" class="{% if not user.faculty_access_active %}reactivate-faculty-action{% else %}danger{% endif %} remove-faculty-trigger"
                       data-faculty-name="{{ user.get_full_name|default:user.username }}"
                       data-access-action="{% if user.faculty_access_active %}deactivate-faculty{% else %}reactivate-faculty{% endif %}">
                       {% if user.faculty_access_active %}Deactivate Faculty access{% else %}Reactivate Faculty access{% endif %}
@@ -148,7 +148,7 @@
                     <input type="hidden" name="action" value="{% if user.account_status == 'deactivated' %}reactivate{% else %}deactivate{% endif %}">
                     <button
                       type="submit"
-                      class="danger remove-faculty-trigger"
+                      class="{% if user.account_status == 'deactivated' %}reactivate-faculty-action{% else %}danger{% endif %} remove-faculty-trigger"
                       data-faculty-name="{{ user.get_full_name|default:user.username }}"
                       data-history-count="{{ user.consultation_count }}"
                       data-access-action="{% if user.account_status == 'deactivated' %}reactivate{% else %}deactivate{% endif %}"

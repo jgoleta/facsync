@@ -11,43 +11,6 @@
     </div>
 </header>
 {% include 'schooladmin/partials/directory_filters.html' with faculty_filters=True %}
-<section class="management-table-wrapper faculty-invitations-wrapper">
-    <div class="management-table-header">
-        <h2>Faculty Invitations</h2>
-        <div class="management-table-header-actions"><button class="btn-primary header-action" type="button" data-open-modal="facultyInviteModal">Invite Faculty</button></div>
-    </div>
-    <div class="table-scroll">
-        <table>
-            <thead>
-                <tr>
-                    <th>Email</th>
-                    <th>Department / Office</th>{% if request.user.school.offers_college %}<th>College label</th>{% endif %}<th>Status</th><th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>{% for invite in faculty_invites %}<tr>
-                    <td>{{ invite.email }}</td>
-                    <td>{{ invite.unit_label }}</td>{% if request.user.school.offers_college %}<td>{{ invite.department.college.name|default:'No college' }}</td>{% endif %}<td><span
-                            class="assignment-pill">Invited</span></td>
-                    <td><button type="button" class="btn-secondary" data-open-modal="facultyInviteModal"
-                        data-edit-url="{% url 'superadmin:edit_faculty_invite' invite.pk %}"
-                        data-email="{{ invite.email }}" data-unit="{{ invite.unit_value }}">Edit Invitation</button></td>
-                </tr>{% empty %}<tr>
-                    <td colspan="{% if request.user.school.offers_college %}5{% else %}4{% endif %}"
-                        class="empty-state">No pending faculty invitations.</td>
-                </tr>{% endfor %}</tbody>
-        </table>
-    </div>
-    <nav class="management-pagination" aria-label="Faculty invitations pagination"><span>Page {{ faculty_invites.number }} of {{ faculty_invites.paginator.num_pages }}</span>
-        <div>{% if faculty_invites.has_previous %}<a class="btn-secondary"
-                href="?{{ filter_query }}&amp;faculty_invites_page={{ faculty_invites.previous_page_number }}&amp;faculty_page={{ request.GET.faculty_page|default:1 }}"
-                aria-label="Previous faculty invitations page">&lt;</a>{% else %}<span
-                class="btn-secondary pagination-disabled" aria-disabled="true">&lt;</span>{% endif %}{% if faculty_invites.has_next %}<a class="btn-secondary"
-                href="?{{ filter_query }}&amp;faculty_invites_page={{ faculty_invites.next_page_number }}&amp;faculty_page={{ request.GET.faculty_page|default:1 }}"
-                aria-label="Next faculty invitations page">&gt;</a>{% else %}<span
-                class="btn-secondary pagination-disabled" aria-disabled="true">&gt;</span>{% endif %}</div>
-    </nav>
-</section>
-
 <section class="management-table-wrapper">
     <div class="management-table-header">
         <h2>Faculty Accounts</h2>
@@ -70,13 +33,14 @@
                 {% for user in active_faculty %}<tr data-faculty-row data-unit="{{ user.unit_value }}"
                     data-college="{{ user.college_filter }}">
                     <td>{{ user.faculty_profile.faculty_id|default:'—' }}</td>
-                    <td>{% include 'components/_avatar.html' with photo_url=user.avatar_url initials=user.avatar_initials avatar_class='fs-avatar-table' %} {{ user.get_full_name|default:user.username }}</td>
+                    <td>{{ user.get_full_name|default:user.username }}</td>
                     <td>{{ user.email }}</td>
                     <td>{{ user.unit_label }}</td>{% if request.user.school.offers_college %}<td>{{ user.college_label|default:'No college' }}</td>{% endif %}{% comment %}
                     user.college_label|default:'No college' }}</td>{% endif %}<td>{{
                         user.faculty_profile.office_location|default:'—' }}</td>
-                    {% endcomment %}<td>{% if user.has_other_active_role and not user.faculty_access_active %}<span class="assignment-pill">Faculty access deactivated</span>{% else %}<span class="assignment-pill">{{ user.get_account_status_display }}</span>{% endif %}</td>
+                    {% endcomment %}<td>{% if user.has_other_active_role and not user.faculty_access_active %}<span class="status-tag deactivated">Deactivated</span>{% else %}<span class="status-tag {{ user.account_status }}">{{ user.get_account_status_display }}</span>{% endif %}</td>
                     <td class="actions">
+                        <button type="button" class="btn-secondary btn-edit-faculty" data-edit-url="{% url 'superadmin:edit_faculty_superadmin' user.pk %}" data-first-name="{{ user.first_name }}" data-last-name="{{ user.last_name }}" data-email="{{ user.email }}" data-faculty-id="{{ user.faculty_profile.faculty_id }}">Edit</button>
                         {% if user.has_other_active_role %}
                         <form method="post" action="{% url 'superadmin:faculty_access_superadmin' user.pk %}"
                             data-managed-form>{% csrf_token %}<input type="hidden" name="action" value="{% if user.faculty_access_active %}deactivate{% else %}reactivate{% endif %}"><button type="submit" class="{% if user.faculty_access_active %}btn-deactivate{% else %}btn-reactivate{% endif %}"
@@ -112,8 +76,21 @@
                 class="btn-secondary pagination-disabled" aria-disabled="true">&gt;</span>{% endif %}</div>
     </nav>
 </section>
+{% include 'schooladmin/partials/faculty_invitations.html' %}
 {% endblock %}
+{% block extra_scripts %}<script src="{% static 'schooladmin/js/manageFaculty.js' %}?v=20261129-faculty-edit"></script>{% endblock %}
 {% block modals %}
+<dialog id="facultyEditModal" class="management-dialog">
+    <div class="modal-header"><div><h2>Edit Faculty</h2><p>Faculty ID is read-only to preserve historical records.</p></div><button type="button" class="modal-close" data-close-faculty-edit aria-label="Close">×</button></div>
+    <form id="facultyEditForm" class="modal-form">
+        {% csrf_token %}<p id="facultyEditError" data-form-error class="assignment-error" role="alert" hidden></p>
+        <div class="modal-form-group"><label>Faculty ID</label><input name="faculty_id" id="facultyEditId" readonly></div>
+        <div class="modal-form-group"><label>First name</label><input name="first_name" id="facultyEditFirstName"></div>
+        <div class="modal-form-group"><label>Last name</label><input name="last_name" id="facultyEditLastName"></div>
+        <div class="modal-form-group"><label>Email</label><input type="email" name="email" id="facultyEditEmail"></div>
+        <div class="modal-actions"><button type="button" class="btn-secondary" data-close-faculty-edit>Cancel</button><button type="submit" class="btn-primary">Save changes</button></div>
+    </form>
+</dialog>
 <dialog id="facultyInviteModal" class="management-dialog">
     <div class="modal-header">
         <div>

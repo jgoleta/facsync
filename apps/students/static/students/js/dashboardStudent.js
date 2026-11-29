@@ -65,7 +65,18 @@ function getStatusLabel(status) {
 }
 
 function populateColleges() {
-  const colleges = Array.from(new Set(cards.map((c) => c.dataset.college))).sort();
+  const selectedCollege = collegeFilter.value;
+  const selectedUnitType = unitTypeFilter?.value || "all";
+  const colleges = Array.from(
+    new Set(
+      cards
+        .filter((card) => {
+          const unitType = card.dataset.unitType || "college";
+          return selectedUnitType === "all" || unitType === selectedUnitType;
+        })
+        .map((card) => card.dataset.college),
+    ),
+  ).sort();
   // clear existing except the 'all' option
   Array.from(collegeFilter.options)
     .slice(1)
@@ -76,6 +87,10 @@ function populateColleges() {
     opt.textContent = d;
     collegeFilter.appendChild(opt);
   });
+
+  // Preserve the student's active filter across the periodic status refresh.
+  // If that unit disappeared, fall back to the safe, unfiltered view.
+  collegeFilter.value = colleges.includes(selectedCollege) ? selectedCollege : "all";
 }
 
 function renderCollegeStatus() {
@@ -255,16 +270,20 @@ function setSubscriptionButton(button, subscribed) {
     : "Notify me when this faculty member's status changes";
 }
 
-function renderFacultyDirectory() {
+function renderFacultyDirectory(hasLoaded = false) {
   const dataElement = document.getElementById("faculty-directory");
   if (!dataElement) return;
+
   let directory = [];
   try {
     directory = JSON.parse(dataElement.textContent || "[]");
   } catch (error) {
     return;
   }
-  if (!directory.length) return;
+  // The initial page contains an empty JSON payload while the first API
+  // request is pending. Once a response has arrived, an empty directory must
+  // clear old cards so stale faculty are not shown.
+  if (!directory.length && !hasLoaded) return;
 
   facultyGrid.innerHTML = directory
     .map(
@@ -321,9 +340,13 @@ async function refreshFacultyDirectory() {
     const closedElement = document.getElementById("closed-colleges");
     if (closedElement)
       closedElement.textContent = JSON.stringify(data.closed_colleges || {});
+    // The first response has arrived. Remove the server-rendered loading
+    // placeholder even when the directory is intentionally empty.
+    facultyGrid.querySelector(".faculty-directory-loading")?.remove();
     loadClosedCollegesFromDOM();
-    renderFacultyDirectory();
+    renderFacultyDirectory(true);
     cards = Array.from(facultyGrid.querySelectorAll(".card"));
+    populateColleges();
     attachCardHandlers();
     renderCards();
   } catch (error) {
@@ -333,7 +356,10 @@ async function refreshFacultyDirectory() {
 
 // Wire up filters
 collegeFilter.addEventListener("change", () => renderCards(true));
-unitTypeFilter?.addEventListener("change", () => renderCards(true));
+unitTypeFilter?.addEventListener("change", () => {
+  populateColleges();
+  renderCards(true);
+});
 availableToggle.addEventListener("change", () => renderCards(true));
 let searchTimer = null;
 searchInput.addEventListener("input", () => {

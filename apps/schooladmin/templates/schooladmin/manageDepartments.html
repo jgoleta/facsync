@@ -48,7 +48,7 @@ Departments{% endblock %} {% block content %}
           <td>{{ department.member_count }}</td>
           <td>{{ department.head_count }}</td>
           <td>
-            <span class="assignment-pill">{{ department.is_active|yesno:'Active,Deactivated' }}</span>
+            <span class="status-tag {% if department.is_active %}active{% else %}deactivated{% endif %}">{{ department.is_active|yesno:'Active,Deactivated' }}</span>
           </td>
           <td class="actions">
             <button type="button" class="btn-secondary" data-open-modal="departmentModal"

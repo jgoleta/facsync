@@ -2,7 +2,7 @@
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models, router, transaction
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import Lower
@@ -43,6 +43,12 @@ class School(models.Model):
     ])
     is_active = models.BooleanField(default=True)
     educational_levels = models.JSONField(default=default_levels, validators=[validate_school_levels])
+    student_id_length = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(20)],
+    )
+    faculty_id_length = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(64)],
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     objects = ManagedSchoolQuerySet.as_manager()
@@ -57,6 +63,41 @@ class School(models.Model):
     @property
     def offers_college(self):
         return 'college' in (self.educational_levels or [])
+
+    def set_identifier_lengths(self, *, student_id_length, faculty_id_length, actor):
+        """Update profile identifier requirements for this school admin's school."""
+        from .models import User
+        from .school_scope import require_school
+        require_school(self)
+        persisted_actor = User._base_manager.filter(pk=getattr(actor, 'pk', None), school_id=self.pk).first()
+        from .school_admin_access import has_school_admin_permission
+        if persisted_actor is None or not has_school_admin_permission(persisted_actor, 'settings'):
+            raise PermissionDenied('Only this school\'s School Admin can configure identifier requirements.')
+        student_id_length = int(student_id_length)
+        faculty_id_length = int(faculty_id_length)
+        if not 1 <= student_id_length <= 20:
+            raise ValidationError({'student_id_length': 'Choose between 1 and 20 characters.'})
+        if not 1 <= faculty_id_length <= 64:
+            raise ValidationError({'faculty_id_length': 'Choose between 1 and 64 characters.'})
+        with transaction.atomic():
+            locked = type(self).objects.select_for_update().get(pk=self.pk)
+            changes = {
+                'student_id_length': student_id_length,
+                'faculty_id_length': faculty_id_length,
+            }
+            changed_fields = [field for field, value in changes.items() if getattr(locked, field) != value]
+            if changed_fields:
+                before = {field: getattr(locked, field) for field in changed_fields}
+                for field, value in changes.items():
+                    setattr(locked, field, value)
+                super(School, locked).save(update_fields=[*changed_fields, 'updated_at'])
+                for field in changed_fields:
+                    SchoolChangeLog.objects.create(
+                        school=locked, actor=actor, actor_label=actor.username,
+                        field=field, old_value=before[field], new_value=changes[field],
+                    )
+            self.student_id_length = locked.student_id_length
+            self.faculty_id_length = locked.faculty_id_length
 
     def save(self, *args, actor=None, **kwargs):
         require_system_admin(actor)
@@ -221,7 +262,12 @@ class SchoolChangeLog(models.Model):
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='school_changes')
     actor_label = models.CharField(max_length=150)
     changed_at = models.DateTimeField(auto_now_add=True)
-    field = models.CharField(max_length=24, choices=[('name', 'Name'), ('domains', 'Domains'), ('is_active', 'Active'), ('educational_levels', 'Educational levels')])
+    field = models.CharField(max_length=24, choices=[
+        ('name', 'Name'), ('domains', 'Domains'), ('is_active', 'Active'),
+        ('educational_levels', 'Educational levels'),
+        ('student_id_length', 'Student ID length'),
+        ('faculty_id_length', 'Faculty ID length'),
+    ])
     old_value = models.JSONField(null=True)
     new_value = models.JSONField(null=True)
     objects = ImmutableLogQuerySet.as_manager()
