@@ -257,6 +257,10 @@ table td:first-child { color: var(--text-primary); font-weight: 750; }
 }
 
 .hidden { display: none !important; }
+.student-edit-review { max-height:50vh; overflow:auto; }
+.student-edit-review article { padding:12px 0; border-bottom:1px solid var(--border-color); overflow-wrap:anywhere; }
+.student-edit-review p { margin:6px 0; }
+#editStudentSAFields[hidden], #editStudentSAReview[hidden], #backEditStudentSA[hidden] { display:none !important; }
 .modal-overlay {
   position: fixed;
   inset: 0;

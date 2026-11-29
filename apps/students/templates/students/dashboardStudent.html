@@ -9,6 +9,7 @@
     <title>Student Dashboard - Faculty</title>
     <link rel="stylesheet" href="{% static 'core/css/dashboardPublic.css' %}?v=20260819-status-colors">
     <link rel="stylesheet" href="{% static 'students/css/dashboardStudent.css' %}?v=20261127-busy-status-shadow">
+    <link rel="stylesheet" href="{% static 'students/css/existingQueue.css' %}?v=20261129">
     <link rel="stylesheet" href="{% static 'css/notifications.css' %}?v=20260819-responsive">
     <link rel="stylesheet" href="{% static 'css/announcements.css' %}">
     <link rel="stylesheet" href="{% static 'depthead/css/analytics_browser.css' %}?v=20261014-modal">
@@ -29,7 +30,7 @@
         </header>
 
         <main class="container dashboard-container">
-            {% if existing_walk_ins %}<section aria-label="Existing walk-ins"><h2>Your existing walk-ins</h2><p>These queue entries remain available until resolved, even if a department or office changes the levels it serves.</p><ul>{% for queue in existing_walk_ins %}<li><a href="{% url 'students:view_schedule' %}?faculty_id={{ queue.faculty_id|urlencode }}">{{ queue.faculty.user.get_full_name|default:queue.faculty.user.username }} ? {{ queue.get_status_display }}, position {{ queue.position }}</a></li>{% endfor %}</ul></section>{% endif %}
+            {% if existing_walk_ins %}<section class="existing-queue-section" aria-label="Existing walk-ins" data-existing-queue-section><h2>Existing walk-in consultations</h2>{% for queue in existing_walk_ins %}{% include 'students/partials/existing_queue_card.html' with queue_access_changed=True %}{% endfor %}</section>{% endif %}
             <section class="dashboard-hero">
                 <div class="hero-copy">
                     <p class="eyebrow">Student dashboard</p>
@@ -87,6 +88,8 @@
     {{ faculty_directory|json_script:"faculty-directory" }}
     {{ closed_colleges|json_script:"closed-colleges" }}
 
+    {% include 'students/partials/leave_queue_dialog.html' %}
+    <script src="{% static 'students/js/existingQueue.js' %}?v=20261129" defer></script>
     <script src="{% static 'students/js/studentFeedback.js' %}?v=20260827-student-feedback"></script>
     <script src="{% static 'students/js/dashboardStudent.js' %}?v=20261127-schedule-loading"></script>
     <script src="{% static 'js/notifications.js' %}"></script>

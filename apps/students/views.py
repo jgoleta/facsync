@@ -182,7 +182,7 @@ def view_schedule(request):
     queue = WalkInQueue.objects.filter(user=request.user, faculty_id=request.GET.get('faculty_id'),
         status__in=['waiting', 'called']).select_related('faculty__user').first()
     if queue and not StudentEligibility(request.user).allows(queue.faculty):
-        return render(request, 'students/existingQueue.html', {'queue': queue})
+        return render(request, 'students/existingQueue.html', {'queue': queue, 'queue_access_changed': True})
     if not profile_ready(request.user):
         return profile_response(request)
     faculty = _faculty_for_schedule(request)
@@ -685,6 +685,27 @@ def api_join_walk_in_queue(request):
         )
 
     return JsonResponse(_walk_in_json(queue), status=201)
+
+
+@login_required
+@role_required('student')
+@require_GET
+@never_cache
+def existing_walk_in(request, queue_id):
+    queue = get_object_or_404(WalkInQueue.objects.select_related('faculty__user'), pk=queue_id, user=request.user)
+    return render(request, 'students/existingQueue.html', {'queue': queue,
+        'queue_access_changed': not StudentEligibility(request.user).allows(queue.faculty)})
+
+
+@login_required
+@role_required('student')
+@require_GET
+@never_cache
+def existing_walk_in_status(request, queue_id):
+    # This entry is accessible by ownership, without granting faculty schedule access.
+    queue = get_object_or_404(WalkInQueue.objects.select_related('faculty__user'), pk=queue_id, user=request.user)
+    return JsonResponse({**_walk_in_json(queue), 'status_label': queue.get_status_display(),
+        'active': queue.status in {'waiting', 'called'}})
 
 
 @login_required

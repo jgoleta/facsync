@@ -258,30 +258,41 @@ class StudentAdminForm(StudentProfileForm):
         # Keep the student's current department selectable while editing. The
         # clean() method below still rejects an incompatible new assignment.
         current_department_id = self.instance.department_id
+        self.original_department_id = current_department_id
+        self.original_level = self.instance.educational_level
+        self.fields['email'].disabled = True
+        self.fields['email'].help_text = 'Google sign-in email cannot be changed here.'
+        for attr in ('minlength', 'pattern', 'title'):
+            self.fields['student_id'].widget.attrs.pop(attr, None)
+        self.fields['student_id'].widget.attrs['maxlength'] = 20
+        self.fields['student_id'].help_text = f'New IDs require exactly {self.instance.school.student_id_length} letters or numbers. An existing legacy ID may remain unchanged.'
         departments = Department.objects.filter(
             school=self.instance.school,
         ).filter(Q(is_active=True) | Q(pk=current_department_id)).select_related('college')
         level = self.data.get('educational_level') if self.is_bound else self.instance.educational_level
         matching_ids = [department.pk for department in departments
                         if not level or level in (department.student_levels or [])]
-        department_required = bool(matching_ids)
+        department_required = bool(matching_ids) or level == 'college'
         if current_department_id:
             matching_ids.append(current_department_id)
         self.fields['department'].queryset = departments.filter(pk__in=matching_ids)
         self.fields['department'].required = department_required
 
     def clean_email(self):
-        email = self.cleaned_data.get('email', '').strip().lower()
-        if email and User._base_manager.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError('This email address is already in use.')
+        email = self.instance.email
+        if 'email' in self.data and self.data['email'].strip().casefold() != email.strip().casefold():
+            raise forms.ValidationError('Google sign-in email cannot be changed here.')
         return email
 
     def clean_student_id(self):
-        # School Admins may need to save legacy IDs such as ``STU-001``.
-        # The alphanumeric-only rule applies to new profile setup entries.
         value = self.cleaned_data['student_id'].strip()
         if not value:
             raise forms.ValidationError('Enter your Student ID.')
+        if value != (self.instance.student_id or '').strip():
+            value = super().clean_student_id()
+        if User._base_manager.filter(school_id=self.instance.school_id, role='student',
+                student_id__iexact=value).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('This Student ID is already assigned to another student in your school.')
         return value
 
     def clean(self):
@@ -290,6 +301,13 @@ class StudentAdminForm(StudentProfileForm):
         department = data.get('department')
         if level and department and level not in (department.student_levels or []):
             self.add_error('department', 'Choose a department that serves the selected educational level.')
+        if department and (department.pk != self.original_department_id or level != self.original_level):
+            if not department.is_active or (department.college_id and not department.college.is_active):
+                self.add_error('department', 'Choose an active department and college for a new assignment.')
+        protected = {'role', 'school', 'school_id', 'college', 'is_active', 'account_status',
+                     'id', 'pk', 'username', 'google_uid', 'google_account', 'profile_completed'}
+        if protected.intersection(self.data):
+            self.add_error(None, 'Account identity, school, role and access cannot be changed in this form.')
         return data
 
 

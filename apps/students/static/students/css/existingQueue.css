@@ -1,0 +1,25 @@
+.existing-queue-section { margin:0 0 28px; }
+.student-dashboard .existing-queue-page { width:min(850px, calc(100% - 40px)); max-width:850px; margin:0 auto; padding-top:32px; padding-bottom:40px; }
+.existing-queue-card { padding:24px; margin:16px 0; border:1px solid var(--border-color, #dbe4f0); border-radius:16px; background:var(--bg-card, #fff); color:var(--text-primary, #102a43); box-shadow:0 4px 16px #102a4308; }
+.queue-card-heading, .queue-card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.queue-card-heading { justify-content:space-between; }
+.queue-card-heading h3 { margin:0; font-size:1.1rem; }
+.existing-queue-card p, .leave-queue-dialog p { font-size:.9rem; line-height:1.6; }
+.queue-status-pill { padding:6px 12px; border-radius:30px; background:#eaf2ff; color:#2456a4; font-size:.8rem; font-weight:600; }
+.queue-entry-details { display:flex; flex-wrap:wrap; gap:16px 48px; margin:20px 0; }
+.queue-entry-details dt { color:var(--text-secondary, #52657c); font-size:.8rem; margin-bottom:6px; }
+.queue-entry-details dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+.queue-card-actions { margin-top:20px; }
+.queue-secondary, .queue-leave { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:10px 16px; border-radius:8px; font:inherit; font-size:.875rem; text-decoration:none; cursor:pointer; }
+.queue-secondary { border:1px solid #cad8eb; color:#244a7c; background:#f7faff; }
+.queue-leave { border:1px solid #f3b6bd; color:#b42335; background:#fff4f5; }
+.queue-card-actions button:disabled { opacity:.6; cursor:wait; }
+.queue-card-actions :focus-visible, .queue-return-link:focus-visible { outline:2px solid #3478f6; outline-offset:3px; }
+.leave-queue-dialog { width:min(460px, calc(100vw - 32px)); box-sizing:border-box; padding:24px; border:1px solid #dbe4f0; border-radius:16px; background:var(--bg-card, #fff); color:var(--text-primary, #102a43); box-shadow:0 20px 60px #0003; }
+.leave-queue-dialog::backdrop { background:rgba(15,23,42,.45); }
+.leave-queue-dialog h2 { margin-top:0; font-size:1.2rem; }
+.queue-error { color:#b42335; }
+.queue-ended { padding:12px; border-radius:8px; background:#f1f5f9; }
+.existing-queue-card [hidden], .existing-queue-section[hidden] { display:none !important; }
+.queue-return-link { display:inline-block; margin-top:16px; }
+@media(max-width:600px) { .existing-queue-card, .leave-queue-dialog { padding:18px; } .queue-card-actions > * { flex:1 1 auto; } }

@@ -8,6 +8,21 @@ document.addEventListener("DOMContentLoaded", function () {
   const loadingOverlay = document.getElementById("loadingOverlay");
   const yearChoices = JSON.parse(document.getElementById("student-edit-year-choices")?.textContent || "{}");
   let editUrl = null;
+  let editSnapshot = null;
+  let reviewToken = null;
+  let editing = false;
+  const editFields = document.getElementById('editStudentSAFields');
+  const editReview = document.getElementById('editStudentSAReview');
+  const editBack = document.getElementById('backEditStudentSA');
+  function updateCollege() {
+    document.getElementById('editStudentCollege').textContent = editDepartment.selectedOptions[0]?.dataset.college || 'No college';
+  }
+  function backToEdit() {
+    reviewToken = null;
+    editFields.hidden = false; editReview.hidden = true; editBack.hidden = true;
+    document.getElementById('saveEditStudentSA').textContent = 'Review Changes';
+    document.getElementById('editStudentSATitle').textContent = 'Edit Student';
+  }
 
   function updateEditYears(selected = "") {
     const choices = yearChoices[editLevel.value] || [];
@@ -35,6 +50,7 @@ document.addEventListener("DOMContentLoaded", function () {
     editDepartment.disabled = !requiresDepartment || matchingCount === 0;
     editDepartment.required = matchingCount > 0;
     editDepartment.value = selectedStillValid ? selected : "";
+    updateCollege();
   }
 
   function showEditError(data) {
@@ -45,47 +61,89 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   document.querySelectorAll(".btn-edit-student").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
+      if (editing) return;
+      editing = true;
       editUrl = button.dataset.editUrl;
       editForm.reset();
-      editForm.elements.first_name.value = button.dataset.firstName || "";
-      editForm.elements.last_name.value = button.dataset.lastName || "";
-      editForm.elements.email.value = button.dataset.email || "";
-      editForm.elements.student_id.value = button.dataset.studentId || "";
-      editLevel.value = button.dataset.level || "";
-      updateEditYears(button.dataset.year || "");
-      updateEditDepartments(button.dataset.department || "");
-      editError.hidden = true;
-      editModal.classList.remove("hidden");
+      loadingOverlay?.classList.add('show');
+      try {
+        const response = await fetch(editUrl, {credentials:'same-origin', cache:'no-store', headers:{'X-Requested-With':'XMLHttpRequest'}});
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error('Unable to open this student. Reload the page and try again.');
+        editSnapshot = data.snapshot;
+        ['first_name', 'last_name', 'email', 'student_id'].forEach(key => { editForm.elements[key].value = data.values[key] || ''; });
+        editLevel.value = data.values.educational_level || '';
+        updateEditYears(data.values.year_level || '');
+        updateEditDepartments(String(data.values.department || ''));
+        backToEdit(); editError.hidden = true;
+        editModal.classList.remove('hidden');
+      } catch (error) {
+        window.SchoolAdminManagement?.showToast(error.message || 'Unable to open student.', true);
+      } finally { editing = false; loadingOverlay?.classList.remove('show'); }
     });
   });
+  editDepartment?.addEventListener('change', updateCollege);
+  editBack?.addEventListener('click', () => { if (!editing) backToEdit(); });
 
   editLevel?.addEventListener("change", () => {
     updateEditYears();
     updateEditDepartments();
   });
-  document.getElementById("closeEditStudentSA")?.addEventListener("click", () => editModal.classList.add("hidden"));
-  document.getElementById("cancelEditStudentSA")?.addEventListener("click", () => editModal.classList.add("hidden"));
+  document.getElementById("closeEditStudentSA")?.addEventListener("click", () => { if (!editing) editModal.classList.add("hidden"); });
+  document.getElementById("cancelEditStudentSA")?.addEventListener("click", () => { if (!editing) editModal.classList.add("hidden"); });
   editForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (editing) return;
+    editing = true;
     const saveButton = document.getElementById("saveEditStudentSA");
+    const controls = ['closeEditStudentSA', 'cancelEditStudentSA', 'backEditStudentSA'].map(id => document.getElementById(id));
+    controls.forEach(control => { if (control) control.disabled = true; });
     saveButton.disabled = true;
     editError.hidden = true;
     loadingOverlay?.classList.add("show");
     try {
+      const body = reviewToken ? new FormData() : new FormData(editForm);
+      if (reviewToken) body.set('review_token', reviewToken);
+      else body.set('snapshot', editSnapshot);
       const response = await fetch(editUrl, {
         method: "POST",
         headers: {"X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value, "X-Requested-With": "XMLHttpRequest"},
-        body: new FormData(editForm),
+        body,
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw data;
+      if (data.review_required) {
+        reviewToken = data.review_token;
+        editReview.replaceChildren();
+        if (data.active_walk_ins) {
+          const warning = document.createElement('p'); warning.setAttribute('role', 'status');
+          warning.textContent = `This student has ${data.active_walk_ins} active walk-in ${data.active_walk_ins === 1 ? 'entry' : 'entries'}. Updating academic information preserves existing entries. The student can finish the walk-in or leave the queue.`;
+          editReview.append(warning);
+        }
+        data.changes.forEach(([label, before, after]) => {
+          const row = document.createElement('article');
+          const title = document.createElement('strong'); title.textContent = label;
+          const oldValue = document.createElement('p'); oldValue.textContent = `Current: ${before || 'Not provided'}`;
+          const newValue = document.createElement('p'); newValue.textContent = `Updated: ${after || 'Not provided'}`;
+          row.append(title, oldValue, newValue); editReview.append(row);
+        });
+        const note = document.createElement('p'); note.textContent = 'Existing consultations and ratings are preserved. New booking access follows the updated educational level. Notifications for faculty no longer accessible will be removed.';
+        editReview.append(note);
+        editFields.hidden = true; editReview.hidden = false; editBack.hidden = false;
+        saveButton.textContent = 'Confirm Update';
+        document.getElementById('editStudentSATitle').textContent = 'Review Student Changes';
+        return;
+      }
       sessionStorage.setItem("pendingToastMessage", data.message);
       window.location.reload();
     } catch (error) {
-      loadingOverlay?.classList.remove("show");
       showEditError(error);
+    } finally {
+      editing = false;
+      loadingOverlay?.classList.remove('show');
       saveButton.disabled = false;
+      controls.forEach(control => { if (control) control.disabled = false; });
     }
   });
 

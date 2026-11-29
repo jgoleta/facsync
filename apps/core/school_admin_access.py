@@ -37,7 +37,7 @@ VIEW_FEATURES = {
     **dict.fromkeys(['manage_admins', 'invite_depthead', 'edit_depthead', 'remove_admin_invite', 'resend_head_invite', 'remove_depthead',
         'delete_depthead', 'remove_office_admin', 'delete_office_admin', 'invite_office_admin', 'resend_office_admin_invite'], 'admins'),
     **dict.fromkeys(['manage_faculty', 'invite_faculty_superadmin', 'assign_faculty', 'remove_faculty_superadmin', 'faculty_access_superadmin', 'delete_faculty_superadmin'], 'faculty'),
-    **dict.fromkeys(['manage_students', 'remove_student_superadmin'], 'students'),
+    **dict.fromkeys(['manage_students', 'edit_student_superadmin', 'remove_student_superadmin'], 'students'),
     'school_settings': 'settings',
 }
 VIEW_FEATURES['manage_colleges'] = ('colleges', 'departments')

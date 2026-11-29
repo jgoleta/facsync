@@ -1,4 +1,5 @@
 {% extends 'schooladmin/base_management.html' %}
+{% load static %}
 {% block title %}Edit Student{% endblock %}
 {% block content %}
 <header class="main-header">
@@ -13,18 +14,34 @@
   <div class="management-table-header"><h2 id="edit-student-heading">Student profile</h2></div>
   <form method="post" class="modal-form" novalidate>
     {% csrf_token %}
+    {% if review %}
+    <h2>Review Student Changes</h2>
+    {% if active_walk_ins %}<p class="assignment-muted" role="status">This student has {{ active_walk_ins }} active walk-in entr{{ active_walk_ins|pluralize:'y,ies' }}. Updating academic information will preserve {{ active_walk_ins|pluralize:'it,them' }}. The student can finish the walk-in or leave the queue.</p>{% endif %}
+    <div class="student-edit-review">{% for label, old, new in changes %}<article><strong>{{ label }}</strong><p>Current: {{ old|default:'Not provided' }}</p><p>Updated: {{ new|default:'Not provided' }}</p></article>{% endfor %}</div>
+    <p>Existing consultations and ratings are preserved. New booking access follows the updated educational level. Notifications for faculty no longer accessible will be removed.</p>
+    <input type="hidden" name="review_token" value="{{ review_token }}">
+    <div class="modal-actions"><button class="btn-secondary" type="submit" name="back" value="yes">Back</button><button class="btn-primary" type="submit">Confirm Update</button></div>
+    {% else %}
+    <input type="hidden" name="snapshot" value="{{ snapshot }}">
     {% if form.non_field_errors %}<div class="assignment-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
     <div class="modal-form-group"><label for="{{ form.first_name.id_for_label }}">First name</label>{{ form.first_name }}{{ form.first_name.errors }}</div>
     <div class="modal-form-group"><label for="{{ form.last_name.id_for_label }}">Last name</label>{{ form.last_name }}{{ form.last_name.errors }}</div>
     <div class="modal-form-group"><label for="{{ form.email.id_for_label }}">Email</label>{{ form.email }}{{ form.email.errors }}</div>
+    <small>Google sign-in email is read-only.</small>
     <div class="modal-form-group"><label for="{{ form.student_id.id_for_label }}">Student ID</label>{{ form.student_id }}{{ form.student_id.errors }}</div>
+    <small>{{ form.student_id.help_text }}</small>
     <div class="modal-form-group"><label for="{{ form.educational_level.id_for_label }}">Educational level</label>{{ form.educational_level }}{{ form.educational_level.errors }}</div>
     <div class="modal-form-group"><label for="{{ form.year_level.id_for_label }}">Grade / year</label>{{ form.year_level }}{{ form.year_level.errors }}</div>
     <div class="modal-form-group"><label for="{{ form.department.id_for_label }}">Department</label>{{ form.department }}{{ form.department.errors }}</div>
+    <p>College (automatic): <strong id="studentEditCollege">{{ college_label }}</strong></p>
     <div class="modal-actions">
       <a class="btn-secondary" href="{% url 'superadmin:manage_students' %}">Cancel</a>
-      <button class="btn-primary" type="submit">Save changes</button>
+      <button class="btn-primary" type="submit">Review Changes</button>
     </div>
+    {% endif %}
   </form>
 </section>
+{{ year_choices|json_script:'student-profile-year-choices' }}
+{{ department_choices|json_script:'student-profile-departments' }}
 {% endblock %}
+{% block extra_scripts %}<script src="{% static 'schooladmin/js/studentProfileEdit.js' %}?v=20261129"></script>{% endblock %}

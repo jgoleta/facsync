@@ -594,33 +594,8 @@ def manage_students(request):
 @login_required
 @role_required('superadmin')
 def edit_student_superadmin(request, user_id):
-    student_user = get_object_or_404(
-        User.objects.select_related('school', 'department__college'),
-        id=user_id,
-        role='student',
-    )
-    if request.method == 'POST':
-        with transaction.atomic():
-            student_user = get_object_or_404(
-                User.objects.select_for_update(),
-                id=user_id,
-                role='student',
-            )
-            form = StudentAdminForm(request.POST, instance=student_user)
-            if form.is_valid():
-                form.save()
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return JsonResponse({'success': True, 'message': 'Student account updated.'})
-                messages.success(request, f"Student account for {student_user.get_full_name() or student_user.username} updated.")
-                return redirect('superadmin:manage_students')
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'success': False, 'errors': form.errors.get_json_data()}, status=400)
-    else:
-        form = StudentAdminForm(instance=student_user)
-    return render(request, 'schooladmin/editStudent.html', {
-        'form': form,
-        'student': student_user,
-    })
+    from .student_edit import edit_student_profile
+    return edit_student_profile(request, user_id)
 
 
 @login_required

@@ -1,0 +1,7 @@
+<dialog id="leaveQueueDialog" class="leave-queue-dialog" aria-labelledby="leaveQueueTitle" aria-describedby="leaveQueueDescription">
+    {% csrf_token %}
+    <h2 id="leaveQueueTitle">Leave this walk-in queue?</h2>
+    <p id="leaveQueueDescription">Your current position will be released. You may not be able to rejoin if this faculty member does not serve your current educational level.</p>
+    <p class="queue-error" data-leave-error role="alert" hidden></p>
+    <div class="queue-card-actions"><button type="button" class="queue-secondary" data-stay-queue autofocus>Stay in queue</button><button type="button" class="queue-leave" data-confirm-leave>Leave queue</button></div>
+</dialog>
