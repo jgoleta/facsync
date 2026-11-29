@@ -18,7 +18,7 @@
     node.className = `system-toast ${level.includes('error') ? 'error' : level.includes('warning') ? 'warning' : ''}`;
     node.setAttribute('role', level.includes('error') ? 'alert' : 'status');
     node.textContent = message;
-    (modal.open ? body : document.getElementById('system-toast-stack')).append(node);
+    (document.querySelector('dialog[open]') || document.getElementById('system-toast-stack')).append(node);
     requestAnimationFrame(() => node.classList.add('show'));
     setTimeout(() => { node.classList.remove('show'); setTimeout(() => node.remove(), 250); }, 5000);
   }
@@ -51,6 +51,10 @@
     if (event.target === modal && outside && !dirty) modal.close();
   });
   for (const dialog of [modal, confirm]) {
+    dialog.addEventListener('close', () => {
+      const stack = document.getElementById('system-toast-stack');
+      dialog.querySelectorAll('.system-toast').forEach(node => stack?.append(node));
+    });
     dialog.addEventListener('keydown', event => {
       if (event.key !== 'Tab') return;
       const items = focusable(dialog), first = items[0], last = items[items.length - 1];

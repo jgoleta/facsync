@@ -12,9 +12,18 @@
     toast.className = `management-toast${isError ? ' error' : ''}`;
     toast.setAttribute('role', isError ? 'alert' : 'status');
     toast.textContent = message;
-    document.body.appendChild(toast);
+    // Native dialogs render in the browser top layer. Put the toast inside
+    // the open dialog so it remains visible above the dialog content.
+    (document.querySelector('dialog[open]') || document.body).appendChild(toast);
     window.setTimeout(() => toast.remove(), 5000);
   }
+
+  document.querySelectorAll('dialog').forEach((dialog) => {
+    dialog.addEventListener('close', () => {
+      const toast = dialog.querySelector('.management-toast');
+      if (toast) document.body.appendChild(toast);
+    });
+  });
 
   window.SchoolAdminManagement = Object.freeze({ getCsrfToken, showToast });
 })();

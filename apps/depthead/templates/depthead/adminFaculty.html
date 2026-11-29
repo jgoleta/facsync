@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}?v=20261128-department-view" />
     <link
       rel="stylesheet"
-      href="{% static 'depthead/css/admin_management.css' %}?v=20261129-reactivate-color"
+      href="{% static 'depthead/css/admin_management.css' %}?v=20261129-compact-faculty-action"
     />
     <link
       rel="stylesheet"
@@ -59,11 +59,11 @@
               </button>
               <button
                 id="addFacultyBtn"
-                class="btn-primary header-action"
+                class="btn-primary header-action faculty-invite-header-action"
                 type="button"
               >
                 <span class="header-action-icon" aria-hidden="true">+</span>
-                <span>Add or Invite Faculty</span>
+                <span>Invite Faculty</span>
               </button>
             </div>
           </div>
@@ -245,15 +245,6 @@
         >
           {% csrf_token %}
           <div class="modal-form-group">
-            <label for="facultyName">Name</label>
-            <input
-              id="facultyName"
-              type="text"
-              placeholder="Dr. Maria Santos"
-              required
-            />
-          </div>
-          <div class="modal-form-group">
             <label for="facultyEmail">Email</label>
             <input
               id="facultyEmail"
@@ -265,7 +256,7 @@
           </div>
           {% if faculty_invite_form.department %}<div class="modal-form-group"><label for="{{ faculty_invite_form.department.id_for_label }}">Department</label>{{ faculty_invite_form.department }}</div>{% endif %}
           <div class="modal-actions">
-            <button type="submit" class="btn-primary">Add Faculty / Send Invite</button>
+            <button type="submit" class="btn-primary">Send Invite</button>
           </div>
         </form>
       </div>

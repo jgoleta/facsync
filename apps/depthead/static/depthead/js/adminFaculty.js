@@ -245,7 +245,7 @@ function showCrudToast(message, isError = false) {
     toast.className = `toast${isError ? ' error' : ''}`;
     toast.setAttribute('role', isError ? 'alert' : 'status');
     toast.textContent = message;
-    document.body.appendChild(toast);
+    (document.querySelector('dialog[open]') || document.body).appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('show'));
     window.setTimeout(() => {
         toast.classList.remove('show');
