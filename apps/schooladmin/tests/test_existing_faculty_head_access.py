@@ -68,6 +68,43 @@ class ExistingFacultyHeadAccessTests(TestCase):
         self.client.force_login(self.faculty)
         self.assertEqual(self.client.get(reverse('depthead:college_settings')).status_code, 200)
 
+    def test_existing_faculty_cannot_receive_head_access_for_another_department(self):
+        other_college = College.objects.create(school=self.school, code='BUS', name='Business')
+        other_department = Department.objects.create(
+            school=self.school, college=other_college, code='CE', name='Civil Engineering',
+            student_levels=['college'],
+        )
+        response = self.client.post(
+            reverse('superadmin:invite_depthead'),
+            self.payload(title='chairperson', departments=[other_department.pk]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('can only become Department Head of Computing', response.json()['error'])
+        self.faculty.refresh_from_db()
+        self.assertEqual(self.faculty.role, 'faculty')
+        self.assertFalse(UserRole.objects.filter(user=self.faculty, role='depthead').exists())
+
+    def test_existing_faculty_cannot_receive_college_head_access_for_another_college(self):
+        other_college = College.objects.create(school=self.school, code='BUS', name='Business')
+        other_department = Department.objects.create(
+            school=self.school, college=other_college, code='CE', name='Civil Engineering',
+            student_levels=['college'],
+        )
+        response = self.client.post(
+            reverse('superadmin:invite_depthead'),
+            self.payload(title='dean', assigned_college=other_college.pk, departments=[]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('can only become College Head of Science', response.json()['error'])
+        self.assertTrue(other_department.pk)
+        self.faculty.refresh_from_db()
+        self.assertEqual(self.faculty.role, 'faculty')
+        self.assertFalse(UserRole.objects.filter(user=self.faculty, role='depthead').exists())
+
     @patch('apps.schooladmin.views.send_head_role_added_email', return_value=True)
     def test_existing_faculty_can_become_college_head_for_all_college_departments(self, send_email):
         response = self.client.post(

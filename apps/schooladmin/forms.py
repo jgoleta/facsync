@@ -88,6 +88,21 @@ class DeptHeadInviteForm(SchoolBoundModelForm):
             self.add_error('title', 'College Head is only available for College departments.')
         if data.get('title') == 'chairperson' and len(departments) > 1:
             self.add_error('departments', 'Department Heads can be assigned to only one department.')
+        existing_faculty = getattr(self, 'existing_faculty', None)
+        if existing_faculty and departments:
+            home_department = existing_faculty.department
+            if not home_department:
+                self.add_error('departments', 'Assign this Faculty account to a department before adding Head access.')
+            elif data.get('title') == 'chairperson' and {department.pk for department in departments} != {home_department.pk}:
+                self.add_error('departments',
+                               f'Existing Faculty accounts can only become Department Head of {home_department.name}.')
+            elif data.get('title') == 'dean' and (
+                    not home_department.college_id
+                    or not data.get('assigned_college')
+                    or data['assigned_college'].pk != home_department.college_id
+            ):
+                self.add_error('assigned_college',
+                               f'Existing Faculty accounts can only become College Head of {home_department.college.name if home_department.college_id else "their assigned college"}.')
         if data.get('title') == 'dean' and departments:
             try:
                 ensure_unique_college_head(
