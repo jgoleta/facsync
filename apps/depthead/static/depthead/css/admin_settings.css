@@ -19,6 +19,13 @@
     gap: 8px;
 }
 
+.college-settings-page .announcements-card .announcement-options-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 16px;
+    align-items: start;
+}
+
 .form-group label {
     font-weight: 600;
     font-size: 1rem;

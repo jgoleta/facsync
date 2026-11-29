@@ -100,7 +100,12 @@
             scheduleTemplateFields.lastElementChild.querySelector('input').focus();
         });
 
-        scheduleTemplateForm?.addEventListener('submit', syncScheduleTemplateColumns);
+        scheduleTemplateForm?.addEventListener('submit', () => {
+            syncScheduleTemplateColumns();
+            const submitButton = scheduleTemplateForm.querySelector('button[type="submit"]');
+            if (submitButton) submitButton.disabled = true;
+            setCrudLoading(true, 'Saving schedule template...');
+        });
         if (scheduleTemplateModal) {
             scheduleTemplateModal.addEventListener('click', (event) => {
                 if (event.target === scheduleTemplateModal) closeScheduleTemplateModalFn();
@@ -140,7 +145,7 @@
             event.preventDefault();
             const submitButton = facultyForm.querySelector('button[type="submit"]');
             if (submitButton) submitButton.disabled = true;
-            setCrudLoading(true, 'Adding or inviting faculty...');
+            setCrudLoading(true, 'Sending faculty invitation...');
 
             try {
                 const response = await fetch(facultyForm.action, {

@@ -536,7 +536,9 @@ input:checked + .slider:before {
 }
 
 
-.toast {
+.toast,
+.management-toast,
+.system-toast {
   position: fixed;
   bottom: 24px;
   right: 24px;
@@ -553,13 +555,21 @@ input:checked + .slider:before {
   pointer-events: none;
 }
 
-.toast.show {
+.toast.show,
+.management-toast.show,
+.system-toast.show {
   opacity: 1;
   transform: translateY(0);
 }
 
-.toast.error {
+.toast.error,
+.management-toast.error,
+.system-toast.error {
   background: var(--danger);
+}
+
+.system-toast.warning {
+  background: var(--warning);
 }
 
 .loading-overlay {
@@ -589,20 +599,72 @@ input:checked + .slider:before {
   animation: spin 0.8s linear infinite;
 }
 
-.faculty-loading-content,
-.student-loading-content {
+.management-loading-content {
   display: flex;
+  min-width: 220px;
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  color: var(--text-light);
+  padding: 26px 30px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #fff;
   text-align: center;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.28);
+}
+
+.management-loading-content .loading-spinner,
+.management-loading-content .system-spinner {
+  width: 36px;
+  height: 36px;
+  border-width: 4px;
+}
+
+.management-loading-content p,
+.management-loading-content [data-processing-message] {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.faculty-loading-content,
+.student-loading-content,
+.crud-loading-card {
+  display: flex;
+  min-width: 220px;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 26px 30px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.28);
 }
 
 .faculty-loading-content p,
-.student-loading-content p {
+.student-loading-content p,
+.crud-loading-card p {
   margin: 0;
+  font-size: 0.86rem;
   font-weight: 700;
+}
+
+.faculty-loading-content .loading-spinner,
+.student-loading-content .loading-spinner,
+.crud-loading-card .loading-spinner {
+  width: 36px;
+  height: 36px;
+  border-width: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .management-toast,
+  .system-toast {
+    transition: none;
+  }
 }
 
 @keyframes spin {

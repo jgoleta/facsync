@@ -85,10 +85,28 @@ class FacultyInviteForm(SchoolBoundModelForm):
         self.user = user
         if user and has_role(user, 'depthead'):
             from .scope import managed_departments
-            self.fields['department'].queryset = managed_departments(user)
+            self.active_departments = list(managed_departments(user).order_by('name'))
+            self.fields['department'].queryset = Department.objects.filter(
+                pk__in=[department.pk for department in self.active_departments]
+            )
             self.fields['department'].required = True
+            if len(self.active_departments) == 1:
+                self.fields['department'].initial = self.active_departments[0]
+                self.fields['department'].disabled = True
         else:
+            self.active_departments = []
             self.fields.pop('department')
+
+    def clean(self):
+        data = super().clean()
+        if self.user and has_role(self.user, 'depthead'):
+            if len(self.active_departments) != 1:
+                self.add_error('department', 'Select one active department before inviting Faculty.')
+            else:
+                # The active department comes from the authenticated scope,
+                # never from a tampered POST value.
+                data['department'] = self.active_departments[0]
+        return data
 
     def clean_email(self):
         from apps.core.invitations import unique_registered_user, validate_invite_identity

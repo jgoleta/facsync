@@ -2,7 +2,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261015-brand-logo" />
+    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261129-unified-feedback" />
     <link rel="stylesheet" href="{% static 'css/admin_shared.css' %}" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}?v=20261128-department-view" />
     <link
       rel="stylesheet"
-      href="{% static 'depthead/css/admin_management.css' %}?v=20261129-compact-faculty-action"
+      href="{% static 'depthead/css/admin_management.css' %}?v=20261129-modal-layer"
     />
     <link
       rel="stylesheet"
@@ -230,7 +230,7 @@
       >
         <div class="modal-header">
           <div>
-          <h2 id="facultyModalTitle">Add or Invite Faculty</h2>
+          <h2 id="facultyModalTitle">Invite Faculty</h2>
             <p>Existing accounts are added directly; new accounts receive an invitation.</p>
           </div>
           <button type="button" class="modal-close" id="closeFacultyModal">
@@ -254,7 +254,7 @@
               required
             />
           </div>
-          {% if faculty_invite_form.department %}<div class="modal-form-group"><label for="{{ faculty_invite_form.department.id_for_label }}">Department</label>{{ faculty_invite_form.department }}</div>{% endif %}
+          {% if faculty_invite_form.department %}<div class="modal-form-group"><label for="{{ faculty_invite_form.department.id_for_label }}">Department</label>{{ faculty_invite_form.department }}<small class="assignment-muted">Currently Active Department in Settings.</small></div>{% endif %}
           <div class="modal-actions">
             <button type="submit" class="btn-primary">Send Invite</button>
           </div>
@@ -350,6 +350,6 @@
     </div>
 
     <script src="{% static 'js/avatars.js' %}?v=20261002"></script>
-    <script src="{% static 'depthead/js/adminFaculty.js' %}?v=20261128-faculty-access-toggle"></script>
+    <script src="{% static 'depthead/js/adminFaculty.js' %}?v=20261129-form-loading"></script>
   </body>
 </html>

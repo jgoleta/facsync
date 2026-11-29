@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}?v=20261128-department-view">
 <link rel="stylesheet" href="{% static 'depthead/css/admin_settings.css' %}?v=20261106-settings-ui">
 <link rel="stylesheet" href="{% static 'schooladmin/css/departmentManagement.css' %}?v=20261106-settings-ui">
-<link rel="stylesheet" href="{% static 'depthead/css/department_settings.css' %}?v=20261128-settings-refresh">
+<link rel="stylesheet" href="{% static 'depthead/css/department_settings.css' %}?v=20261129-settings-actions">
 {% include 'components/_admin_navigation_loading.html' %}
 </head><body class="college-settings-page department-settings-page"><div class="admin-shell">
 {% include 'depthead/partials/sidebar.html' %}
@@ -37,10 +37,10 @@
 </div>
 <section class="settings-card department-announcements"><header class="settings-section-heading"><div><p class="settings-eyebrow">Communication</p><h2>Announcements</h2><p>Share focused updates with faculty and students connected to this department.</p></div></header>
 <form method="post" action="{% url 'depthead:create_announcement' %}" class="settings-form" data-managed-form>{% csrf_token %}
-{% for field in announcement_form %}{% if field.name == 'student_levels' %}<fieldset class="form-group education-targets"><legend>{{ field.label }}</legend>{{ field }}</fieldset>{% else %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="form-hint">{{ field.help_text }}</small>{% endif %}</div>{% endif %}{% endfor %}
+{% for field in announcement_form %}{% if field.name == 'student_levels' %}<fieldset class="form-group education-targets"><legend>{{ field.label }}</legend>{{ field }}</fieldset>{% elif field.name == 'audience' %}<div class="announcement-options-row"><div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="form-hint">{{ field.help_text }}</small>{% endif %}</div>{% elif field.name == 'expiry_date' %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="form-hint">{{ field.help_text }}</small>{% endif %}</div></div>{% else %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="form-hint">{{ field.help_text }}</small>{% endif %}</div>{% endif %}{% endfor %}
 <p data-form-error class="assignment-error" role="alert" hidden></p><div class="form-actions"><button type="submit" class="primary-button">Post Announcement</button></div></form>
 <h3 class="announcements-heading">Active announcements</h3><div class="announcements-list">{% for announcement in announcements %}<article class="announcement-item"><strong>{{ announcement.department.name }}</strong><p>{{ announcement.message }}</p><small>{{ announcement.get_audience_display }} &middot; Expires {{ announcement.expiry|date:'M d, Y' }}</small></article>{% empty %}<p class="empty-state">No active announcements for this department.</p>{% endfor %}</div>
 </section>{% else %}<p class="empty-state">No active departments are assigned to you. Contact your School Admin.</p>{% endif %}</div></main></div>
-<div id="managementLoading" class="loading-overlay" role="status" aria-live="polite" aria-hidden="true"><div class="loading-spinner" aria-hidden="true"></div></div>
+<div id="managementLoading" class="loading-overlay" role="status" aria-live="polite" aria-hidden="true"><div class="management-loading-content"><div class="loading-spinner" aria-hidden="true"></div><p>Saving changes&hellip;</p></div></div>
 <script src="{% static 'schooladmin/js/departmentManagement.js' %}?v=20261106-department-checkboxes"></script>
 </body></html>

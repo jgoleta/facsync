@@ -50,7 +50,7 @@
 {% include 'systemadmin/partials/overview_skeleton.html' %}
 {% include 'systemadmin/partials/requests_skeleton.html' %}
 <div id="system-toast-stack" class="system-toast-stack" aria-live="polite"></div>
-<div id="system-processing" class="system-processing" role="status" hidden><span class="system-spinner" aria-hidden="true"></span><span data-processing-message>Processing request…</span></div>
+<div id="system-processing" class="system-processing" role="status" hidden><div class="management-loading-content"><span class="system-spinner" aria-hidden="true"></span><span data-processing-message>Processing request…</span></div></div>
 <script src="{% static 'js/avatars.js' %}" defer></script>
 <script src="{% static 'systemadmin/js/management.js' %}?v=20261110-readonly-review" defer></script>
 </body>
