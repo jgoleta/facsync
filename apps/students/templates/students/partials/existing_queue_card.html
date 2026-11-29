@@ -1,0 +1,9 @@
+<article class="existing-queue-card" data-existing-queue data-status-url="{% url 'students:existing_walk_in_status' queue.pk %}" data-cancel-url="{% url 'faculty:api_walk_in_detail' queue.pk %}"{% if queue_details %} data-queue-details{% endif %}>
+    <div class="queue-card-heading"><h3>Existing walk-in consultation</h3><span class="queue-status-pill" data-queue-status>{{ queue.get_status_display }}</span></div>
+    {% if queue_access_changed %}<p>Your academic information or this unit’s settings changed, so this faculty member is outside your current booking access. Your earlier queue entry is preserved. You can finish this walk-in or leave the queue.</p>{% else %}<p>You can finish this walk-in or leave the queue.</p>{% endif %}
+    <dl class="queue-entry-details"><div><dt>Faculty</dt><dd>{{ queue.faculty.user.get_full_name|default:queue.faculty.user.username }}</dd></div><div><dt>Position</dt><dd data-queue-position>{{ queue.position }}</dd></div></dl>
+    <p class="queue-faculty-note" data-queue-note{% if not queue.faculty_note %} hidden{% endif %}>Faculty note: <span>{{ queue.faculty_note }}</span></p>
+    <p class="queue-ended" data-queue-ended{% if queue.status == 'waiting' or queue.status == 'called' %} hidden{% endif %}>This walk-in has ended. It is no longer an active queue entry.</p>
+    <p class="queue-error" data-queue-error role="alert" hidden></p>
+    <div class="queue-card-actions">{% if not queue_details %}<a class="queue-secondary" href="{% url 'students:existing_walk_in' queue.pk %}">View queue</a>{% endif %}<button class="queue-leave" type="button" data-leave-queue{% if queue.status != 'waiting' and queue.status != 'called' %} hidden{% endif %}>Leave queue</button></div>
+</article>

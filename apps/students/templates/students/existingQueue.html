@@ -1,6 +1,18 @@
 {% load static %}
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FacSync | Existing walk-in</title><link rel="stylesheet" href="{% static 'css/base.css' %}"></head>
-<body><main style="max-width:640px;margin:40px auto;padding:24px">
-<h1>Your existing walk-in</h1><p>This department or office no longer serves your current educational level. Your existing queue entry remains with the faculty member until it is resolved.</p>
-<dl><dt>Faculty</dt><dd>{{ queue.faculty.user.get_full_name|default:queue.faculty.user.username }}</dd><dt>Status</dt><dd>{{ queue.get_status_display }}</dd><dt>Position</dt><dd>{{ queue.position }}</dd>{% if queue.faculty_note %}<dt>Faculty note</dt><dd>{{ queue.faculty_note }}</dd>{% endif %}</dl>
-<a href="{% url 'students:dashboard' %}">Return to your dashboard</a></main></body></html>
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FacSync | Existing walk-in</title>
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<link rel="stylesheet" href="{% static 'students/css/dashboardStudent.css' %}">
+<link rel="stylesheet" href="{% static 'students/css/existingQueue.css' %}?v=20261129">
+<link rel="stylesheet" href="{% static 'css/notifications.css' %}">
+{% include 'components/_student_navigation_loading.html' %}
+</head><body class="student-dashboard"><div class="page-shell">
+<header class="topbar"><a href="{% url 'students:home' %}" class="brand"><span>FacSync</span></a><nav class="nav-links" aria-label="Account navigation">{% include 'components/_notification_nav.html' %}{% include 'components/_account_nav.html' %}</nav></header>
+<main class="container existing-queue-page"><p class="eyebrow">Student portal</p><h1>Your existing walk-in</h1>
+{% include 'students/partials/existing_queue_card.html' with queue_details=True %}
+<a class="queue-return-link" href="{% url 'students:dashboard' %}">Return to your dashboard</a></main></div>
+{% include 'students/partials/leave_queue_dialog.html' %}
+<script src="{% static 'students/js/existingQueue.js' %}?v=20261129" defer></script>
+<script src="{% static 'js/notifications.js' %}"></script>
+</body></html>

@@ -1198,10 +1198,11 @@ def api_faculty_walk_ins(request):
 
 @login_required
 @csrf_protect
+@transaction.atomic
 def api_walk_in_detail(request, queue_id):
     """Allow a faculty member to manage a queue entry or a student to cancel it."""
     queue = get_object_or_404(
-        WalkInQueue.objects.select_related('faculty', 'faculty__user', 'user'),
+        WalkInQueue.objects.select_for_update(of=('self',)).select_related('faculty', 'faculty__user', 'user'),
         queue_id=queue_id,
     )
     faculty = _faculty_for_request(request)

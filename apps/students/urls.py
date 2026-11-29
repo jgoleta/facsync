@@ -4,6 +4,8 @@ from . import views
 app_name = 'students'
 
 urlpatterns = [
+    path('walk-ins/<str:queue_id>/', views.existing_walk_in, name='existing_walk_in'),
+    path('api/walk-ins/<str:queue_id>/entry/', views.existing_walk_in_status, name='existing_walk_in_status'),
     path('profile/', views.profile, name='profile'),
     path('api/availability-browser/', views.availability_browser_api, name='availability_browser_api'),
     path('dashboard/', views.dashboard, name='dashboard'),

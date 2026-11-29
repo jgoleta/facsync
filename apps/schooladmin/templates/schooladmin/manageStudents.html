@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FacSync | Manage Students</title>
     <link rel="stylesheet" href="{% static 'schooladmin/css/schooladmin_main.css' %}?v=20261031-footer" />
-    <link rel="stylesheet" href="{% static 'schooladmin/css/schooladmin_management.css' %}?v=20261129-central-statuses" />
+    <link rel="stylesheet" href="{% static 'schooladmin/css/schooladmin_management.css' %}?v=20261129-reviewed-edit" />
     {% include 'components/_admin_navigation_loading.html' %}
 </head>
 
@@ -121,15 +121,20 @@
             <div class="modal-header"><div><h2 id="editStudentSATitle">Edit Student</h2><p>Update this student’s profile and academic placement.</p></div><button type="button" class="modal-close" id="closeEditStudentSA" aria-label="Close">×</button></div>
             <form id="editStudentSAForm" class="modal-form" novalidate>
                 {% csrf_token %}
+                <div id="editStudentSAFields">
                 <div class="modal-form-group"><label for="editStudentFirstName">First name</label><input id="editStudentFirstName" name="first_name" type="text"></div>
                 <div class="modal-form-group"><label for="editStudentLastName">Last name</label><input id="editStudentLastName" name="last_name" type="text"></div>
-                <div class="modal-form-group"><label for="editStudentEmail">Email</label><input id="editStudentEmail" name="email" type="email"></div>
+                <div class="modal-form-group"><label for="editStudentEmail">Email (read-only)</label><input id="editStudentEmail" name="email" type="email" readonly><small>Google sign-in email cannot be changed here.</small></div>
                 <div class="modal-form-group"><label for="editStudentId">Student ID</label><input id="editStudentId" name="student_id" type="text" required></div>
                 <div class="modal-form-group"><label for="editStudentLevel">Educational level</label><select id="editStudentLevel" name="educational_level" required>{% for key, label in student_edit_levels %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
                 <div class="modal-form-group"><label for="editStudentYear">Grade / year</label><select id="editStudentYear" name="year_level" required></select></div>
-                <div class="modal-form-group"><label for="editStudentDepartment">Department</label><select id="editStudentDepartment" name="department"><option value="">No department</option>{% for department in edit_departments %}<option value="{{ department.pk }}" data-levels="{{ department.student_levels|join:',' }}">{{ department.name }}</option>{% endfor %}</select></div>
+                <div class="modal-form-group"><label for="editStudentDepartment">Department</label><select id="editStudentDepartment" name="department"><option value="">No department</option>{% for department in edit_departments %}<option value="{{ department.pk }}" data-levels="{{ department.student_levels|join:',' }}" data-college="{{ department.college.name|default:'No college' }}">{{ department.name }}</option>{% endfor %}</select></div>
+                <p>College (automatic): <strong id="editStudentCollege">No college</strong></p>
+                <p>New or replacement Student IDs must follow your school's configured length and use letters and numbers only. Existing legacy IDs may remain unchanged.</p>
+                </div>
+                <div id="editStudentSAReview" class="student-edit-review" hidden></div>
                 <p id="editStudentSAError" class="assignment-error" role="alert" hidden></p>
-                <div class="modal-actions"><button type="button" class="btn-secondary" id="cancelEditStudentSA">Cancel</button><button type="submit" class="btn-primary" id="saveEditStudentSA">Save changes</button></div>
+                <div class="modal-actions"><button type="button" class="btn-secondary" id="cancelEditStudentSA">Cancel</button><button type="button" class="btn-secondary" id="backEditStudentSA" hidden>Back</button><button type="submit" class="btn-primary" id="saveEditStudentSA">Review Changes</button></div>
             </form>
         </div>
     </div>
@@ -152,7 +157,7 @@
         <div class="loading-spinner"></div>
     </div>
     <script src="{% static 'js/announcements.js' %}"></script>
-    <script src="{% static 'schooladmin/js/manageStudents.js' %}?v=20261129-crud-loading"></script>
+    <script src="{% static 'schooladmin/js/manageStudents.js' %}?v=20261129-queue-warning"></script>
 <script src="{% static 'schooladmin/js/schooladminManagement.js' %}?v=20261129-central-management"></script>
 <script src="{% static 'schooladmin/js/directoryFilters.js' %}?v=20261129-student-search-pagination" defer></script>
 </body>
