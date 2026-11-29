@@ -21,25 +21,36 @@ class StudentProfileForm(SchoolBoundModelForm):
     class Meta:
         model = User
         fields = ['student_id', 'educational_level', 'year_level', 'department']
+        widgets = {
+            'student_id': forms.TextInput(attrs={
+                'inputmode': 'text',
+                'pattern': '[A-Za-z0-9]+',
+                'title': 'Use letters and numbers only.',
+            }),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         offered = self.instance.school.educational_levels
         self.fields['educational_level'].choices = [('', 'Select your level')] + [(k, v) for k, v in LEVEL_CHOICES if k in offered]
+        level = self.data.get('educational_level') if self.is_bound else self.initial.get('educational_level', '')
         departments = Department.objects.filter(school=self.instance.school, is_active=True).select_related('college')
-        college_ids = [unit.pk for unit in departments if 'college' in (unit.student_levels or [])]
+        department_ids = [unit.pk for unit in departments if not level or level in (unit.student_levels or [])]
+        department_required = bool(department_ids)
         # Retain an existing academic home after its served levels change.
         # Its current permissions are still enforced separately for new requests.
-        if self.instance.profile_completed and self.instance.educational_level == 'college' and self.instance.department_id:
-            college_ids.append(self.instance.department_id)
-        self.fields['department'].queryset = departments.filter(pk__in=college_ids)
+        if self.instance.profile_completed and self.instance.department_id:
+            department_ids.append(self.instance.department_id)
+        self.fields['department'].queryset = departments.filter(pk__in=department_ids)
+        self.fields['department'].required = department_required
         self.fields['department'].empty_label = 'Select your department'
-        self.fields['department'].help_text = 'Choose your college department. Contact your School Admin if yours is missing.'
+        self.fields['department'].help_text = 'Choose the department for your educational level. Contact your School Admin if yours is missing.'
         self.fields['student_id'].required = True
+        student_id_length = getattr(self.instance.school, 'student_id_length', 1)
+        self.fields['student_id'].widget.attrs.update({'minlength': student_id_length, 'maxlength': student_id_length})
         self.fields['student_id'].error_messages['required'] = 'Enter your Student ID.'
         if len(offered) == 1:
             self.initial['educational_level'] = offered[0]
-        level = self.data.get('educational_level') if self.is_bound else self.initial.get('educational_level', '')
         self.fields['year_level'].choices = [('', 'Select your grade / year')] + YEAR_CHOICES.get(level, [])
         if len(offered) == 1 and (not self.is_bound or self.data.get('educational_level') == offered[0]):
             self.fields['educational_level'].widget = forms.HiddenInput()
@@ -47,14 +58,11 @@ class StudentProfileForm(SchoolBoundModelForm):
     def clean(self):
         data = super().clean()
         level, department = data.get('educational_level'), data.get('department')
-        if level == 'college':
-            if not department:
-                self.add_error('department', 'Select an active department in your school.')
-            else:
-                self.instance.college = department.college.code if department.college else ''
+        if level and department:
+            self.instance.college = department.college.code if department.college else ''
+        elif level and self.fields['department'].required:
+            self.add_error('department', 'Select an active department in your school.')
         elif level:
-            if department:
-                self.add_error('department', 'A department is only needed for college students.')
             self.instance.department = None
             self.instance.college = None
         return data
@@ -63,11 +71,21 @@ class StudentProfileForm(SchoolBoundModelForm):
         value = self.cleaned_data['student_id'].strip()
         if not value:
             raise forms.ValidationError('Enter your Student ID.')
+        if not value.isascii() or not value.isalnum():
+            raise forms.ValidationError('Student ID may contain letters and numbers only.')
+        required_length = getattr(self.instance.school, 'student_id_length', 1)
+        if len(value) != required_length:
+            raise forms.ValidationError(f'Student ID must be exactly {required_length} characters long.')
         return value
 
 class FacultyProfileSetupForm(forms.Form):
     faculty_id = forms.CharField(
         max_length=64, label="Faculty ID", required=True,
+        widget=forms.TextInput(attrs={
+            'inputmode': 'text',
+            'pattern': '[A-Za-z0-9]+',
+            'title': 'Use letters and numbers only.',
+        }),
         error_messages={'required': 'Enter your Faculty ID.'},
     )
     office_location = forms.CharField(
@@ -75,10 +93,21 @@ class FacultyProfileSetupForm(forms.Form):
         error_messages={'required': 'Enter your office or room.'},
     )
 
+    def __init__(self, *args, school=None, **kwargs):
+        self.school = school
+        super().__init__(*args, **kwargs)
+        faculty_id_length = getattr(school, 'faculty_id_length', 1)
+        self.fields['faculty_id'].widget.attrs.update({'minlength': faculty_id_length, 'maxlength': faculty_id_length})
+
     def clean_faculty_id(self):
         value = self.cleaned_data['faculty_id'].strip()
         if not value:
             raise forms.ValidationError('Enter your Faculty ID.')
+        if not value.isascii() or not value.isalnum():
+            raise forms.ValidationError('Faculty ID may contain letters and numbers only.')
+        required_length = getattr(self.school, 'faculty_id_length', 1)
+        if len(value) != required_length:
+            raise forms.ValidationError(f'Faculty ID must be exactly {required_length} characters long.')
         from apps.faculty.models import FacultyProfile
         # Profile IDs remain globally unique; reveal no owner or institution.
         if FacultyProfile._base_manager.filter(pk=value).exists():

@@ -13,7 +13,7 @@ from django.db.models import F, Q
 from django.db.models.deletion import ProtectedError
 from apps.core.colleges import get_college_choices, get_unit_choices
 from apps.core.faculty import mark_inactive_faculty
-from .forms import DeptHeadInviteForm, FacultySuperInviteForm, OfficeAdminInviteForm, HeadAssignmentForm
+from .forms import DeptHeadInviteForm, FacultySuperInviteForm, OfficeAdminInviteForm, HeadAssignmentForm, StudentAdminForm, FacultyAdminForm
 from .assignment_services import add_head_access_to_faculty, lock_departments
 from .department_views import form_error
 from apps.core.models import User, UserRole, College, Department, DeptHeadInvite, Office, FacultyInvite, OfficeAdminInvite, OfficeClosure, CollegeAnnouncement, School
@@ -52,13 +52,19 @@ def _filter_query(request, keys):
 @login_required
 @role_required('superadmin')
 def school_settings(request):
-    from .forms import SchoolDetailsForm, SchoolEducationForm
+    from .forms import SchoolDetailsForm, SchoolEducationForm, SchoolIdentifierLengthForm
     details_action = request.method == 'POST' and request.POST.get('action') == 'school_details'
+    identifiers_action = request.method == 'POST' and request.POST.get('action') == 'identifier_lengths'
     domain = request.user.school.domains.order_by('pk').first()
     details_form = SchoolDetailsForm(request.POST if details_action else None, school=request.user.school,
         initial={'name': request.user.school.name, 'domain': domain.domain if domain else ''})
     form = SchoolEducationForm(request.POST if request.method == 'POST' and not details_action else None,
         initial={'educational_levels': request.user.school.educational_levels})
+    identifier_form = SchoolIdentifierLengthForm(
+        request.POST if identifiers_action else None,
+        initial={'student_id_length': request.user.school.student_id_length,
+                 'faculty_id_length': request.user.school.faculty_id_length},
+    )
     if request.method == 'POST':
         if details_action:
             if details_form.is_valid():
@@ -71,6 +77,20 @@ def school_settings(request):
                 else:
                     return JsonResponse({'success': True, 'message': 'School details updated.'})
             return form_error(details_form)
+        if identifiers_action:
+            if identifier_form.is_valid():
+                try:
+                    request.user.school.set_identifier_lengths(actor=request.user, **identifier_form.cleaned_data)
+                except ValidationError as error:
+                    if hasattr(error, 'message_dict'):
+                        for field, messages in error.message_dict.items():
+                            for message in messages:
+                                identifier_form.add_error(field, message)
+                    else:
+                        identifier_form.add_error(None, error.messages)
+                else:
+                    return JsonResponse({'success': True, 'message': 'Profile ID requirements updated.'})
+            return form_error(identifier_form)
         if form.is_valid():
             try:
                 request.user.school.set_educational_levels(form.cleaned_data['educational_levels'], actor=request.user)
@@ -79,7 +99,9 @@ def school_settings(request):
             else:
                 return JsonResponse({'success': True, 'message': 'School educational levels updated.'})
         return form_error(form)
-    return render(request, 'schooladmin/schoolSettings.html', {'form': form, 'details_form': details_form})
+    return render(request, 'schooladmin/schoolSettings.html', {
+        'form': form, 'details_form': details_form, 'identifier_form': identifier_form,
+    })
 
 
 def _send_saved_email(sender, *args):
@@ -355,11 +377,11 @@ def manage_offices(request):
     offices = Office.objects.all().order_by('name')
     for office in offices:
         office.head_users = User.objects.filter(role='officeadmin', college__iexact=office.code)
-    from .forms import OfficeStudentLevelsForm
+    from .forms import OfficeEditForm
     return render(request, 'schooladmin/manageOffices.html', {'offices': offices,
         'office_count': offices.count(),
         'office_form': OfficeForm(auto_id='createOffice_%s'),
-        'office_levels_form': OfficeStudentLevelsForm(auto_id='editOffice_%s')})
+        'office_edit_form': OfficeEditForm(auto_id='editOffice_%s')})
 
 @login_required
 @role_required('superadmin')
@@ -409,12 +431,13 @@ def manage_admins(request):
 @login_required
 @role_required('superadmin')
 def manage_faculty(request):
+    from apps.core.education import LEVEL_CHOICES
     explicit_faculty_users = UserRole.objects.filter(role='faculty').values('user_id')
     faculty_users = list(with_consultation_counts(User.objects.filter(
         role_filter('faculty') | Q(pk__in=explicit_faculty_users),
     )).select_related('faculty_profile', 'department__college').prefetch_related(
         'role_assignments').distinct().order_by(
-        'college', 'first_name', 'last_name', 'username'
+        'first_name', 'last_name', 'username'
     ))
     mark_inactive_faculty(faculty_users)
     offices = {office.code.casefold(): office for office in Office.objects.all()}
@@ -430,12 +453,34 @@ def manage_faculty(request):
     department_filter = _department_filter(request)
     college_filter = _choice_filter(request, 'college', College.objects.all()) if request.user.school.offers_college else ''
     office_filter = _choice_filter(request, 'office', Office.objects.all())
+    faculty_level_filter = request.GET.get('faculty_level', '') if request.GET.get('faculty_level') in {'shs', 'college'} else ''
+    faculty_search = request.GET.get('faculty_search', '').strip()
+    if faculty_level_filter and faculty_level_filter != 'college':
+        college_filter = ''
+    if faculty_level_filter:
+        faculty_users = [user for user in faculty_users if user.department_id and faculty_level_filter in (user.department.student_levels or [])]
     if department_filter:
         faculty_users = [user for user in faculty_users if str(user.department_id) == department_filter]
     if college_filter:
         faculty_users = [user for user in faculty_users if user.college_filter == college_filter]
     if office_filter:
         faculty_users = [user for user in faculty_users if user.unit_value == 'office:' + office_filter]
+    faculty_profiles = FacultyProfile.objects.filter(
+        user_id__in=[user.pk for user in faculty_users],
+    ).in_bulk(field_name='user_id')
+    if faculty_search:
+        needle = faculty_search.casefold()
+        faculty_users = [
+            user for user in faculty_users
+            if needle in ' '.join((
+                user.first_name, user.last_name, user.username, user.email,
+                faculty_profiles.get(user.pk).faculty_id if faculty_profiles.get(user.pk) else '',
+            )).casefold()
+        ]
+    faculty_users.sort(key=lambda user: (
+        faculty_profiles.get(user.pk).faculty_id.casefold()
+        if faculty_profiles.get(user.pk) else '~',
+    ))
     faculty_count = len(faculty_users)
     invites = list(FacultyInvite.objects.filter(used=False).select_related('department__college'))
     for invite in invites:
@@ -452,27 +497,63 @@ def manage_faculty(request):
 
     return render(request, 'schooladmin/manageFaculty.html', {
         'department_filter': department_filter, 'college_filter': college_filter, 'office_filter': office_filter,
+        'faculty_level_filter': faculty_level_filter, 'faculty_search': faculty_search,
         'departments': Department.objects.order_by('name'), 'offices': Office.objects.order_by('name'),
-        'filter_query': _filter_query(request, ['department', 'college', 'office']),
+        'filter_query': _filter_query(request, ['department', 'college', 'office', 'faculty_level', 'faculty_search']),
         'faculty_count': faculty_count,
         'active_faculty': Paginator(faculty_users, 12).get_page(request.GET.get('faculty_page')),
         'college_choices': get_unit_choices(),
         'faculty_invite_form': FacultySuperInviteForm(),
         'faculty_invites': Paginator(invites, 12).get_page(request.GET.get('faculty_invites_page')),
         'colleges': College.objects.all(),
+        'faculty_filter_levels': [(key, label) for key, label in LEVEL_CHOICES if key in {'shs', 'college'} and key in request.user.school.educational_levels],
     })
+
+
+@login_required
+@role_required('superadmin')
+def edit_faculty_superadmin(request, user_id):
+    faculty = get_object_or_404(FacultyProfile.objects.select_related('user'), user_id=user_id)
+    if request.method != 'POST':
+        return redirect('superadmin:manage_faculty')
+    with transaction.atomic():
+        faculty = get_object_or_404(FacultyProfile.objects.select_for_update().select_related('user'), user_id=user_id)
+        form = FacultyAdminForm(request.POST, faculty=faculty)
+        if form.is_valid():
+            data = form.cleaned_data
+            faculty.user.first_name = data['first_name']
+            faculty.user.last_name = data['last_name']
+            faculty.user.email = data['email']
+            faculty.user.save(update_fields=['first_name', 'last_name', 'email'])
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'success': True, 'message': 'Faculty account updated.'})
+            messages.success(request, 'Faculty account updated.')
+            return redirect('superadmin:manage_faculty')
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'success': False, 'errors': form.errors.get_json_data()}, status=400)
+    return redirect('superadmin:manage_faculty')
 
 @login_required
 @role_required('superadmin')
 def manage_students(request):
     from apps.core.education import LEVEL_CHOICES, YEAR_CHOICES
     student_accounts = with_consultation_counts(User.objects.filter(role='student')).select_related('department__college').order_by('first_name', 'last_name', 'pk')
+    student_search = request.GET.get('student_search', '').strip()
+    if student_search:
+        student_accounts = student_accounts.filter(
+            Q(first_name__icontains=student_search)
+            | Q(last_name__icontains=student_search)
+            | Q(username__icontains=student_search)
+            | Q(email__icontains=student_search)
+            | Q(student_id__icontains=student_search)
+        )
     college_filter = _choice_filter(request, 'college', College.objects.all()) if request.user.school.offers_college else ''
     offered_levels = request.user.school.educational_levels or []
     student_level_filter = request.GET.get('student_level', '') if request.GET.get('student_level') in offered_levels else ''
+    if student_level_filter and student_level_filter != 'college':
+        college_filter = ''
     allowed_years = dict(YEAR_CHOICES.get(student_level_filter, []))
     student_year_filter = request.GET.get('student_year', '') if request.GET.get('student_year') in allowed_years else ''
-    student_id_order = request.GET.get('student_id_order', '') if request.GET.get('student_id_order') in ('asc', 'desc') else ''
     departments = Department.objects.select_related('college').order_by('name')
     if student_level_filter:
         eligible_department_ids = [department.pk for department in departments
@@ -491,21 +572,54 @@ def manage_students(request):
         student_accounts = student_accounts.filter(educational_level=student_level_filter)
     if student_year_filter:
         student_accounts = student_accounts.filter(year_level=student_year_filter)
-    if student_id_order == 'asc':
-        student_accounts = student_accounts.order_by(F('student_id').asc(nulls_last=True), 'pk')
-    elif student_id_order == 'desc':
-        student_accounts = student_accounts.order_by(F('student_id').desc(nulls_last=True), 'pk')
+    student_accounts = student_accounts.order_by(
+        F('student_id').asc(nulls_last=True), 'first_name', 'last_name', 'pk',
+    )
     student_count = student_accounts.count()
     return render(request, 'schooladmin/manageStudents.html', {
         'departments': departments, 'department_filter': department_filter,
+        'edit_departments': Department.objects.select_related('college').order_by('name'),
         'college_filter': college_filter, 'colleges': College.objects.order_by('name'),
-        'filter_query': _filter_query(request, ['department', 'college', 'student_level', 'student_year', 'student_id_order']),
+        'filter_query': _filter_query(request, ['department', 'college', 'student_level', 'student_year', 'student_search']),
         'student_filter_levels': [(key, label) for key, label in LEVEL_CHOICES if key in offered_levels],
         'student_level_filter': student_level_filter, 'student_year_filter': student_year_filter,
-        'student_id_order': student_id_order,
+        'student_search': student_search,
         'student_year_choices': {key: YEAR_CHOICES[key] for key, _ in LEVEL_CHOICES if key in offered_levels},
+        'student_edit_levels': [(key, label) for key, label in LEVEL_CHOICES if key in offered_levels],
         'student_count': student_count,
         'student_accounts': Paginator(student_accounts, 12).get_page(request.GET.get('students_page'))
+    })
+
+
+@login_required
+@role_required('superadmin')
+def edit_student_superadmin(request, user_id):
+    student_user = get_object_or_404(
+        User.objects.select_related('school', 'department__college'),
+        id=user_id,
+        role='student',
+    )
+    if request.method == 'POST':
+        with transaction.atomic():
+            student_user = get_object_or_404(
+                User.objects.select_for_update(),
+                id=user_id,
+                role='student',
+            )
+            form = StudentAdminForm(request.POST, instance=student_user)
+            if form.is_valid():
+                form.save()
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({'success': True, 'message': 'Student account updated.'})
+                messages.success(request, f"Student account for {student_user.get_full_name() or student_user.username} updated.")
+                return redirect('superadmin:manage_students')
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'success': False, 'errors': form.errors.get_json_data()}, status=400)
+    else:
+        form = StudentAdminForm(instance=student_user)
+    return render(request, 'schooladmin/editStudent.html', {
+        'form': form,
+        'student': student_user,
     })
 
 

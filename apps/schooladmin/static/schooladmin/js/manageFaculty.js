@@ -2,40 +2,61 @@ document.addEventListener("DOMContentLoaded", () => {
   const collegeFilter = document.getElementById("collegeFilter");
   const facultyModal = document.getElementById("facultyModal");
   const facultyForm = document.getElementById("facultyForm");
-  const loadingModal = document.getElementById("crudLoadingModal");
-  const loadingMessage = document.getElementById("crudLoadingMessage");
+  const loadingModal = document.getElementById("managementLoading");
   const removeModal = document.getElementById("removeFacultyConfirmModal");
   const removeFacultyName = document.getElementById("removeFacultyName");
   let pendingRemoveForm = null;
 
-  function getCsrfToken() {
-    const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
-    if (input?.value) return input.value;
-    const cookie = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("csrftoken="));
-    return cookie ? decodeURIComponent(cookie.split("=")[1]) : "";
-  }
-
   function setLoading(isLoading, message = "Processing request...") {
-    if (loadingMessage) loadingMessage.textContent = message;
     loadingModal?.classList.toggle("show", isLoading);
     document.body.setAttribute("aria-busy", isLoading ? "true" : "false");
   }
 
-  function showFacultyToast(message, isError = false) {
-    document.querySelector(".faculty-toast")?.remove();
-    const toast = document.createElement("div");
-    toast.className = `faculty-toast${isError ? " error" : ""}`;
-    toast.setAttribute("role", isError ? "alert" : "status");
-    toast.textContent = message;
-    document.body.appendChild(toast);
-    requestAnimationFrame(() => toast.classList.add("show"));
-    window.setTimeout(() => {
-      toast.classList.remove("show");
-      window.setTimeout(() => toast.remove(), 250);
-    }, 3200);
-  }
+  const editModal = document.getElementById("facultyEditModal");
+  const editForm = document.getElementById("facultyEditForm");
+  const editError = document.getElementById("facultyEditError");
+  let editUrl = null;
+  const closeEdit = () => editModal?.close();
+  document.querySelectorAll(".btn-edit-faculty").forEach((button) => {
+    button.addEventListener("click", () => {
+      editUrl = button.dataset.editUrl;
+      editForm.reset();
+      editForm.elements.faculty_id.value = button.dataset.facultyId || "";
+      editForm.elements.first_name.value = button.dataset.firstName || "";
+      editForm.elements.last_name.value = button.dataset.lastName || "";
+      editForm.elements.email.value = button.dataset.email || "";
+      editError.hidden = true;
+      editModal?.showModal();
+    });
+  });
+  document.querySelectorAll("[data-close-faculty-edit]").forEach((button) => button.addEventListener("click", closeEdit));
+  editForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = editForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    setLoading(true, "Saving faculty changes...");
+    try {
+      const response = await fetch(editUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "X-CSRFToken": SchoolAdminManagement.getCsrfToken()},
+        body: new FormData(editForm),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        const errors = Object.values(data.errors || {}).flat().map((item) => item.message).join(" ");
+        throw new Error(errors || data.error || "Unable to save faculty changes.");
+      }
+      closeEdit();
+      SchoolAdminManagement.showToast(data.message || "Faculty account updated.");
+      window.setTimeout(() => window.location.reload(), 700);
+    } catch (error) {
+      setLoading(false);
+      editError.textContent = error.message;
+      editError.hidden = false;
+      submit.disabled = false;
+    }
+  });
 
   function filterSection(section, selectedCollege) {
     const rows = [...section.querySelectorAll(".faculty-row")];
@@ -88,7 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: {
           Accept: "application/json",
           "X-Requested-With": "XMLHttpRequest",
-          "X-CSRFToken": getCsrfToken(),
+          "X-CSRFToken": SchoolAdminManagement.getCsrfToken(),
         },
         body: new FormData(facultyForm),
       });
@@ -97,11 +118,11 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(data.error || "Unable to create the faculty invitation.");
       }
       closeFacultyModal();
-      showFacultyToast(data.message || "Faculty invitation created.");
+      SchoolAdminManagement.showToast(data.message || "Faculty invitation created.");
       window.setTimeout(() => window.location.reload(), 1100);
     } catch (error) {
       setLoading(false);
-      showFacultyToast(error.message || "Unable to create the faculty invitation.", true);
+      SchoolAdminManagement.showToast(error.message || "Unable to create the faculty invitation.", true);
       if (submitButton) submitButton.disabled = false;
     }
   });
@@ -150,18 +171,18 @@ document.addEventListener("DOMContentLoaded", () => {
           headers: {
             Accept: "application/json",
             "X-Requested-With": "XMLHttpRequest",
-            "X-CSRFToken": token?.value || getCsrfToken(),
+            "X-CSRFToken": token?.value || SchoolAdminManagement.getCsrfToken(),
           },
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.success) {
           throw new Error(data.error || "Unable to complete the request.");
         }
-        showFacultyToast(data.message || "Request completed successfully.");
+        SchoolAdminManagement.showToast(data.message || "Request completed successfully.");
         window.setTimeout(() => window.location.reload(), 1100);
       } catch (error) {
         setLoading(false);
-        showFacultyToast(error.message || "Unable to complete the request.", true);
+        SchoolAdminManagement.showToast(error.message || "Unable to complete the request.", true);
         form.dataset.processing = "false";
         if (button) button.disabled = false;
       }

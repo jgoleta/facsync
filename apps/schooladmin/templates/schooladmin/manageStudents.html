@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FacSync | Manage Students</title>
     <link rel="stylesheet" href="{% static 'schooladmin/css/schooladmin_main.css' %}?v=20261031-footer" />
-    <link rel="stylesheet" href="{% static 'schooladmin/css/schooladmin_management.css' %}?v=20261128-student-toast-colors" />
+    <link rel="stylesheet" href="{% static 'schooladmin/css/schooladmin_management.css' %}?v=20261129-central-statuses" />
     {% include 'components/_admin_navigation_loading.html' %}
 </head>
 
@@ -79,9 +79,15 @@
                                 <td>{{ s.get_educational_level_display }} · {{ s.get_year_level_display }}</td>
                                 <td>{{ s.department.name|default:'—' }}</td>{% if request.user.school.offers_college %}
                                 <td>{{ s.department.college.name|default:'—' }}</td>{% endif %}
-                                <td>{{ s.get_account_status_display }}</td>
+                                <td><span class="status-tag {% if s.is_active and s.account_status == 'active' %}active{% elif s.account_status == 'pending' %}pending{% elif s.account_status == 'declined' %}declined{% else %}deactivated{% endif %}">{% if s.is_active and s.account_status == 'active' %}Active{% elif s.account_status == 'pending' %}Pending{% elif s.account_status == 'declined' %}Declined{% else %}Deactivated{% endif %}</span></td>
                                 <td class="actions-cell">
                                     <div class="actions">
+                                    <button type="button" class="btn-secondary btn-edit-student"
+                                        data-edit-url="{% url 'superadmin:edit_student_superadmin' s.id %}"
+                                        data-first-name="{{ s.first_name }}" data-last-name="{{ s.last_name }}"
+                                        data-email="{{ s.email }}" data-student-id="{{ s.student_id|default:'' }}"
+                                        data-level="{{ s.educational_level }}" data-year="{{ s.year_level|default:'' }}"
+                                        data-department="{{ s.department_id|default:'' }}">Edit</button>
                                     <button type="button" class="{% if s.account_status == 'deactivated' or not s.is_active %}btn-reactivate{% else %}btn-deactivate{% endif %} btn-remove-trigger-student"
                                         data-history-count="{{ s.consultation_count }}"
                                         data-action="{% if s.account_status == 'deactivated' or not s.is_active %}reactivate{% else %}deactivate{% endif %}"
@@ -109,6 +115,24 @@
             </div>
         </main>
     </div>
+    {{ student_year_choices|json_script:"student-edit-year-choices" }}
+    <div class="modal-overlay hidden" id="editStudentSAModal">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editStudentSATitle">
+            <div class="modal-header"><div><h2 id="editStudentSATitle">Edit Student</h2><p>Update this student’s profile and academic placement.</p></div><button type="button" class="modal-close" id="closeEditStudentSA" aria-label="Close">×</button></div>
+            <form id="editStudentSAForm" class="modal-form" novalidate>
+                {% csrf_token %}
+                <div class="modal-form-group"><label for="editStudentFirstName">First name</label><input id="editStudentFirstName" name="first_name" type="text"></div>
+                <div class="modal-form-group"><label for="editStudentLastName">Last name</label><input id="editStudentLastName" name="last_name" type="text"></div>
+                <div class="modal-form-group"><label for="editStudentEmail">Email</label><input id="editStudentEmail" name="email" type="email"></div>
+                <div class="modal-form-group"><label for="editStudentId">Student ID</label><input id="editStudentId" name="student_id" type="text" required></div>
+                <div class="modal-form-group"><label for="editStudentLevel">Educational level</label><select id="editStudentLevel" name="educational_level" required>{% for key, label in student_edit_levels %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+                <div class="modal-form-group"><label for="editStudentYear">Grade / year</label><select id="editStudentYear" name="year_level" required></select></div>
+                <div class="modal-form-group"><label for="editStudentDepartment">Department</label><select id="editStudentDepartment" name="department"><option value="">No department</option>{% for department in edit_departments %}<option value="{{ department.pk }}" data-levels="{{ department.student_levels|join:',' }}">{{ department.name }}</option>{% endfor %}</select></div>
+                <p id="editStudentSAError" class="assignment-error" role="alert" hidden></p>
+                <div class="modal-actions"><button type="button" class="btn-secondary" id="cancelEditStudentSA">Cancel</button><button type="submit" class="btn-primary" id="saveEditStudentSA">Save changes</button></div>
+            </form>
+        </div>
+    </div>
     <div class="modal-overlay hidden" id="removeStudentSAModal">
         <div class="modal">
             <div class="modal-header">
@@ -128,8 +152,9 @@
         <div class="loading-spinner"></div>
     </div>
     <script src="{% static 'js/announcements.js' %}"></script>
-    <script src="{% static 'schooladmin/js/manageStudents.js' %}?v=20261112-directory-actions"></script>
-<script src="{% static 'schooladmin/js/directoryFilters.js' %}" defer></script>
+    <script src="{% static 'schooladmin/js/manageStudents.js' %}?v=20261129-crud-loading"></script>
+<script src="{% static 'schooladmin/js/schooladminManagement.js' %}?v=20261129-central-management"></script>
+<script src="{% static 'schooladmin/js/directoryFilters.js' %}?v=20261129-student-search-pagination" defer></script>
 </body>
 
 </html>

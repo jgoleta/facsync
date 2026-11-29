@@ -1,0 +1,30 @@
+{% extends 'schooladmin/base_management.html' %}
+{% block title %}Edit Student{% endblock %}
+{% block content %}
+<header class="main-header">
+  <div>
+    <p class="page-kicker">Student accounts</p>
+    <h1>Edit student</h1>
+    <p>Update the profile and academic placement for {{ student.get_full_name|default:student.username }}.</p>
+  </div>
+</header>
+
+<section class="management-table-wrapper" aria-labelledby="edit-student-heading">
+  <div class="management-table-header"><h2 id="edit-student-heading">Student profile</h2></div>
+  <form method="post" class="modal-form" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="assignment-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="modal-form-group"><label for="{{ form.first_name.id_for_label }}">First name</label>{{ form.first_name }}{{ form.first_name.errors }}</div>
+    <div class="modal-form-group"><label for="{{ form.last_name.id_for_label }}">Last name</label>{{ form.last_name }}{{ form.last_name.errors }}</div>
+    <div class="modal-form-group"><label for="{{ form.email.id_for_label }}">Email</label>{{ form.email }}{{ form.email.errors }}</div>
+    <div class="modal-form-group"><label for="{{ form.student_id.id_for_label }}">Student ID</label>{{ form.student_id }}{{ form.student_id.errors }}</div>
+    <div class="modal-form-group"><label for="{{ form.educational_level.id_for_label }}">Educational level</label>{{ form.educational_level }}{{ form.educational_level.errors }}</div>
+    <div class="modal-form-group"><label for="{{ form.year_level.id_for_label }}">Grade / year</label>{{ form.year_level }}{{ form.year_level.errors }}</div>
+    <div class="modal-form-group"><label for="{{ form.department.id_for_label }}">Department</label>{{ form.department }}{{ form.department.errors }}</div>
+    <div class="modal-actions">
+      <a class="btn-secondary" href="{% url 'superadmin:manage_students' %}">Cancel</a>
+      <button class="btn-primary" type="submit">Save changes</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

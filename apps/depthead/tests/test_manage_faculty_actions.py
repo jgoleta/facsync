@@ -82,7 +82,7 @@ class ManageFacultyActionsTests(TestCase):
         self.assertTrue(self.client.login(username=self.multi_role.username, password='admin-password'))
         self.client.force_login(self.head)
         response = self.client.get(reverse('depthead:admin_faculty'))
-        self.assertContains(response, 'Faculty access deactivated')
+        self.assertContains(response, 'Deactivated')
         self.assertContains(response, 'Reactivate Faculty access')
 
         reactivated = self.client.post(access_url, {'action': 'reactivate'})
