@@ -111,14 +111,20 @@ class RegistrationTests(TestCase):
         self.assertFalse(faculty_form.is_valid())
         self.assertIn('letters and numbers only', faculty_form.errors['faculty_id'][0])
 
-    def test_completed_or_direct_student_profile_setup_is_blocked(self):
+    def test_completed_student_setup_redirects_but_incomplete_setup_is_resumable(self):
         operator = User.objects.create_user(username='profile-guard-operator', role='systemadmin')
         school = School(code='PROFILE_GUARD', name='Profile Guard School', educational_levels=['college'])
         school.save(actor=operator)
-        student = User.objects.create_user(username='profile-guard-student', role='student', school=school,
-                                           profile_completed=True)
+        student = User.objects.create_user(username='profile-guard-student', role='student', school=school)
         self.client.force_login(student)
 
+        response = self.client.get(reverse('core:student_profile_setup'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Complete your profile')
+
+        student.profile_completed = True
+        student.save(update_fields=['profile_completed'])
         response = self.client.get(reverse('core:student_profile_setup'))
 
         self.assertRedirects(response, reverse('students:profile'), fetch_redirect_response=False)

@@ -329,9 +329,12 @@ function loadCardsFromDOM() {
   renderCards();
 }
 
-async function refreshFacultyDirectory() {
+async function refreshFacultyDirectory(refreshStatus = false) {
   try {
-    const response = await fetch("/student/api/faculty-statuses/");
+    const refreshQuery = refreshStatus ? "?refresh=1" : "";
+    const response = await fetch(`/student/api/faculty-statuses/${refreshQuery}`, {
+      cache: "no-store",
+    });
     const data = await response.json();
     if (!response.ok) return;
     const dataElement = document.getElementById("faculty-directory");
@@ -372,6 +375,8 @@ loadCardsFromDOM();
 // The public dashboard uses server-rendered cards and cannot access the
 // student-only faculty status endpoint. Keep background polling for students.
 if (!document.body.classList.contains("public-dashboard")) {
-  window.setTimeout(refreshFacultyDirectory, 0);
-  window.setInterval(refreshFacultyDirectory, 10000);
+  // Load cached statuses first, then refresh them without delaying the cards.
+  window.setTimeout(() => refreshFacultyDirectory(false), 0);
+  window.setTimeout(() => refreshFacultyDirectory(true), 0);
+  window.setInterval(() => refreshFacultyDirectory(true), 10000);
 }

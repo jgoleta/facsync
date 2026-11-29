@@ -23,7 +23,7 @@ verification bucket, invitation flow and safe local rehearsal launcher.
 ## Setup
 python -m venv venv
 .\venv\Scripts\Activate
-pip install -r requirements-dev.txt
+python -m pip install -r requirements.txt
 python manage.py migrate
 python manage.py runserver
 

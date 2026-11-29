@@ -56,7 +56,7 @@ class FacultyDirectoryDeletionRaceTests(TestCase):
                 raise FacultyProfile.DoesNotExist
 
         with patch('apps.students.views.refresh_faculty_status', side_effect=refresh):
-            response = self.client.get(reverse('students:api_faculty_statuses'))
+            response = self.client.get(reverse('students:api_faculty_statuses') + '?refresh=1')
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(

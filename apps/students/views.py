@@ -90,7 +90,7 @@ def _faculty_for_schedule(request):
     return faculty
 
 
-def _faculty_directory(closed_college_codes=None, student=None):
+def _faculty_directory(closed_college_codes=None, student=None, *, refresh_status=False):
     closed_college_codes = closed_college_codes or set()
     subscribed_faculty_ids = set()
     if student:
@@ -117,12 +117,13 @@ def _faculty_directory(closed_college_codes=None, student=None):
     }
     directory = []
     for faculty in StudentEligibility(student).faculty().select_related('user__department__college'):
-        try:
-            refresh_faculty_status(faculty)
-        except FacultyProfile.DoesNotExist:
-            # The directory query runs before the per-profile locking query.
-            # A concurrently deleted account can disappear in between.
-            continue
+        if refresh_status:
+            try:
+                refresh_faculty_status(faculty)
+            except FacultyProfile.DoesNotExist:
+                # The directory query runs before the per-profile locking query.
+                # A concurrently deleted account can disappear in between.
+                continue
         unit_code = str(faculty.college_id or '').strip().casefold()
         office = offices.get(unit_code)
         college = colleges.get(unit_code)
@@ -186,19 +187,13 @@ def view_schedule(request):
     if not profile_ready(request.user):
         return profile_response(request)
     faculty = _faculty_for_schedule(request)
-    closure = None
-    if faculty:
-        closure = unit_closures(faculty.user).filter(is_closed=True).first()
     return render(request, 'students/viewSchedule.html', {
         'selected_faculty': faculty,
-        'college_closure': closure,
+        # Closure and subscription presentation are hydrated after first paint.
+        # Booking and queue endpoints still enforce these rules server-side.
+        'college_closure': None,
         'consultation_note_max_length': CONSULTATION_NOTE_MAX_LENGTH,
-        'is_subscribed': bool(
-            faculty and FacultyStatusSubscription.objects.filter(
-                student=request.user,
-                faculty=faculty,
-            ).exists()
-        ),
+        'is_subscribed': False,
     })
 
 
@@ -557,8 +552,11 @@ def home(request):
 def api_faculty_statuses(request):
     if request.method != 'GET':
         return HttpResponse(status=405)
+    # Cached statuses make the first directory response fast. The browser can
+    # request a fresh snapshot in the background without blocking first paint.
+    refresh_status = request.GET.get('refresh') == '1'
     return JsonResponse({
-        'faculty': _faculty_directory(_closed_college_codes(), request.user),
+        'faculty': _faculty_directory(_closed_college_codes(), request.user, refresh_status=refresh_status),
         'closed_colleges': _closed_college_map(request.user),
     })
 
@@ -617,12 +615,15 @@ def api_walk_in_status(request):
         return JsonResponse({'error': 'This department or office does not serve your educational level.'}, status=403)
     if allowed:
         refresh_faculty_status(faculty)
+    closure = unit_closures(faculty.user).filter(is_closed=True).first() if allowed else None
     return JsonResponse({
         'faculty_id': faculty.faculty_id,
         'faculty_name': faculty.user.get_full_name() or faculty.user.username,
         'faculty_status': faculty.current_status if allowed else None,
         'can_join': allowed,
         'walk_ins_enabled': faculty.walk_ins_enabled if allowed else False,
+        'college_closed': bool(closure),
+        'closure_reason': closure.reason if closure else '',
         'queue': _walk_in_json(queue) if queue else None,
     })
 

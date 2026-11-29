@@ -121,6 +121,7 @@
             <div class="modal-header"><div><h2 id="editStudentSATitle">Edit Student</h2><p>Update this student’s profile and academic placement.</p></div><button type="button" class="modal-close" id="closeEditStudentSA" aria-label="Close">×</button></div>
             <form id="editStudentSAForm" class="modal-form" novalidate>
                 {% csrf_token %}
+                <div id="editStudentSALoading" class="student-edit-loading" role="status"><div class="loading-spinner" aria-hidden="true"></div><p>Loading student details&hellip;</p></div>
                 <div id="editStudentSAFields">
                 <div class="modal-form-group"><label for="editStudentFirstName">First name</label><input id="editStudentFirstName" name="first_name" type="text"></div>
                 <div class="modal-form-group"><label for="editStudentLastName">Last name</label><input id="editStudentLastName" name="last_name" type="text"></div>
@@ -132,9 +133,8 @@
                 <p>College (automatic): <strong id="editStudentCollege">No college</strong></p>
                 <p>New or replacement Student IDs must follow your school's configured length and use letters and numbers only. Existing legacy IDs may remain unchanged.</p>
                 </div>
-                <div id="editStudentSAReview" class="student-edit-review" hidden></div>
                 <p id="editStudentSAError" class="assignment-error" role="alert" hidden></p>
-                <div class="modal-actions"><button type="button" class="btn-secondary" id="cancelEditStudentSA">Cancel</button><button type="button" class="btn-secondary" id="backEditStudentSA" hidden>Back</button><button type="submit" class="btn-primary" id="saveEditStudentSA">Review Changes</button></div>
+                <div class="modal-actions"><button type="button" class="btn-secondary" id="cancelEditStudentSA">Cancel</button><button type="submit" class="btn-primary" id="saveEditStudentSA">Save changes</button></div>
             </form>
         </div>
     </div>
@@ -156,6 +156,7 @@
     <div id="loadingOverlay" class="loading-overlay">
         <div class="loading-spinner"></div>
     </div>
+    {% include 'schooladmin/partials/confirmation_modal.html' %}
     <script src="{% static 'js/announcements.js' %}"></script>
     <script src="{% static 'schooladmin/js/manageStudents.js' %}?v=20261129-queue-warning"></script>
 <script src="{% static 'schooladmin/js/schooladminManagement.js' %}?v=20261129-central-management"></script>

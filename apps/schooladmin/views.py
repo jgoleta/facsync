@@ -855,6 +855,57 @@ def invite_faculty_superadmin(request, invite_id=None):
 
 @login_required
 @role_required('superadmin')
+def remove_faculty_invite(request, invite_id):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Only POST requests are allowed.'}, status=405)
+    with transaction.atomic():
+        invite = get_object_or_404(
+            FacultyInvite.objects.select_for_update(),
+            pk=invite_id,
+            used=False,
+        )
+        invite.delete()
+    return JsonResponse({'success': True, 'message': 'Faculty invitation removed.'})
+
+
+@login_required
+@role_required('superadmin')
+def resend_faculty_invite(request, invite_id):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Only POST requests are allowed.'}, status=405)
+    with transaction.atomic():
+        invite = get_object_or_404(
+            # Do not combine FOR UPDATE with a nullable select_related join;
+            # PostgreSQL rejects locking the nullable side of that outer join.
+            FacultyInvite.objects.select_for_update(),
+            pk=invite_id,
+            used=False,
+        )
+        if invite.department_id:
+            if not invite.department.is_active or (
+                invite.department.college_id and not invite.department.college.is_active
+            ):
+                return JsonResponse({'success': False, 'error': 'This invitation is assigned to an inactive department or college.'}, status=409)
+            label = invite.department.name
+        else:
+            office = Office.objects.filter(code__iexact=invite.college, is_active=True).first()
+            if office is None:
+                return JsonResponse({'success': False, 'error': 'This invitation is assigned to an inactive office.'}, status=409)
+            label = office.name
+    try:
+        email_sent = send_faculty_invite_email(invite.email, label)
+    except Exception:
+        logger.exception('Faculty invitation resend failed.')
+        email_sent = False
+    return JsonResponse({
+        'success': True,
+        'email_sent': email_sent,
+        'message': 'Invitation emailed.' if email_sent else 'Invitation remains saved, but the email could not be sent.',
+    })
+
+
+@login_required
+@role_required('superadmin')
 def remove_faculty_superadmin(request, user_id):
     faculty_user = get_object_or_404(User.objects.filter(role_filter('faculty')), id=user_id)
     if request.method == 'POST':

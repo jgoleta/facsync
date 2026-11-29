@@ -160,7 +160,9 @@ def switch_role(request):
 @login_required
 @role_required('student')
 def student_profile_setup(request):
-    if request.user.profile_completed or not request.session.get('student_profile_setup_allowed'):
+    # Profile completion is the gate for student features. The setup page
+    # itself must remain resumable after logout or session expiry.
+    if request.user.profile_completed:
         return redirect('students:profile')
     from .models import School
     school = School.objects.get(pk=request.user.school_id)

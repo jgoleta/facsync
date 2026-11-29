@@ -2,28 +2,47 @@ document.addEventListener("DOMContentLoaded", function () {
   const editModal = document.getElementById("editStudentSAModal");
   const editForm = document.getElementById("editStudentSAForm");
   const editError = document.getElementById("editStudentSAError");
+  const editLoading = document.getElementById("editStudentSALoading");
   const editLevel = document.getElementById("editStudentLevel");
   const editYear = document.getElementById("editStudentYear");
   const editDepartment = document.getElementById("editStudentDepartment");
   const loadingOverlay = document.getElementById("loadingOverlay");
+  const confirmDialog = document.getElementById("managementConfirmDialog");
+  const confirmMessage = document.getElementById("management-confirm-message");
+  const confirmSubmit = confirmDialog?.querySelector("[data-confirm-submit]");
   const yearChoices = JSON.parse(document.getElementById("student-edit-year-choices")?.textContent || "{}");
   let editUrl = null;
   let editSnapshot = null;
-  let reviewToken = null;
   let editing = false;
+  let confirmationPending = null;
   const editFields = document.getElementById('editStudentSAFields');
-  const editReview = document.getElementById('editStudentSAReview');
-  const editBack = document.getElementById('backEditStudentSA');
+
+  function askForConfirmation(message) {
+    if (!confirmDialog || !confirmSubmit) return Promise.resolve(false);
+    confirmMessage.textContent = message;
+    confirmDialog.showModal();
+    return new Promise(resolve => { confirmationPending = resolve; });
+  }
+
+  confirmDialog?.querySelectorAll('[data-confirm-cancel]').forEach(button => button.addEventListener('click', () => {
+    confirmDialog.close();
+    confirmationPending?.(false);
+    confirmationPending = null;
+  }));
+  confirmSubmit?.addEventListener('click', () => {
+    confirmDialog.close();
+    confirmationPending?.(true);
+    confirmationPending = null;
+  });
+  confirmDialog?.addEventListener('cancel', event => {
+    event.preventDefault();
+    confirmDialog.close();
+    confirmationPending?.(false);
+    confirmationPending = null;
+  });
   function updateCollege() {
     document.getElementById('editStudentCollege').textContent = editDepartment.selectedOptions[0]?.dataset.college || 'No college';
   }
-  function backToEdit() {
-    reviewToken = null;
-    editFields.hidden = false; editReview.hidden = true; editBack.hidden = true;
-    document.getElementById('saveEditStudentSA').textContent = 'Review Changes';
-    document.getElementById('editStudentSATitle').textContent = 'Edit Student';
-  }
-
   function updateEditYears(selected = "") {
     const choices = yearChoices[editLevel.value] || [];
     editYear.replaceChildren(new Option("Select grade / year", ""));
@@ -66,7 +85,10 @@ document.addEventListener("DOMContentLoaded", function () {
       editing = true;
       editUrl = button.dataset.editUrl;
       editForm.reset();
-      loadingOverlay?.classList.add('show');
+      editFields.hidden = true;
+      editLoading?.removeAttribute('hidden');
+      editError.hidden = true;
+      editModal.classList.remove('hidden');
       try {
         const response = await fetch(editUrl, {credentials:'same-origin', cache:'no-store', headers:{'X-Requested-With':'XMLHttpRequest'}});
         const data = await response.json();
@@ -76,16 +98,20 @@ document.addEventListener("DOMContentLoaded", function () {
         editLevel.value = data.values.educational_level || '';
         updateEditYears(data.values.year_level || '');
         updateEditDepartments(String(data.values.department || ''));
-        backToEdit(); editError.hidden = true;
-        editModal.classList.remove('hidden');
+        editLoading?.setAttribute('hidden', '');
+        editFields.hidden = false; editError.hidden = true;
+        document.getElementById('saveEditStudentSA').textContent = 'Save changes';
+        document.getElementById('editStudentSATitle').textContent = 'Edit Student';
       } catch (error) {
+        editModal.classList.add('hidden');
         window.SchoolAdminManagement?.showToast(error.message || 'Unable to open student.', true);
-      } finally { editing = false; loadingOverlay?.classList.remove('show'); }
+      } finally {
+        editing = false;
+        editLoading?.setAttribute('hidden', '');
+      }
     });
   });
   editDepartment?.addEventListener('change', updateCollege);
-  editBack?.addEventListener('click', () => { if (!editing) backToEdit(); });
-
   editLevel?.addEventListener("change", () => {
     updateEditYears();
     updateEditDepartments();
@@ -95,17 +121,18 @@ document.addEventListener("DOMContentLoaded", function () {
   editForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (editing) return;
+    if (!await askForConfirmation('Save these student account changes?')) return;
     editing = true;
     const saveButton = document.getElementById("saveEditStudentSA");
-    const controls = ['closeEditStudentSA', 'cancelEditStudentSA', 'backEditStudentSA'].map(id => document.getElementById(id));
+    const controls = ['closeEditStudentSA', 'cancelEditStudentSA'].map(id => document.getElementById(id));
     controls.forEach(control => { if (control) control.disabled = true; });
     saveButton.disabled = true;
     editError.hidden = true;
     loadingOverlay?.classList.add("show");
+    let saved = false;
     try {
-      const body = reviewToken ? new FormData() : new FormData(editForm);
-      if (reviewToken) body.set('review_token', reviewToken);
-      else body.set('snapshot', editSnapshot);
+      const body = new FormData(editForm);
+      body.set('snapshot', editSnapshot);
       const response = await fetch(editUrl, {
         method: "POST",
         headers: {"X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value, "X-Requested-With": "XMLHttpRequest"},
@@ -113,37 +140,19 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw data;
-      if (data.review_required) {
-        reviewToken = data.review_token;
-        editReview.replaceChildren();
-        if (data.active_walk_ins) {
-          const warning = document.createElement('p'); warning.setAttribute('role', 'status');
-          warning.textContent = `This student has ${data.active_walk_ins} active walk-in ${data.active_walk_ins === 1 ? 'entry' : 'entries'}. Updating academic information preserves existing entries. The student can finish the walk-in or leave the queue.`;
-          editReview.append(warning);
-        }
-        data.changes.forEach(([label, before, after]) => {
-          const row = document.createElement('article');
-          const title = document.createElement('strong'); title.textContent = label;
-          const oldValue = document.createElement('p'); oldValue.textContent = `Current: ${before || 'Not provided'}`;
-          const newValue = document.createElement('p'); newValue.textContent = `Updated: ${after || 'Not provided'}`;
-          row.append(title, oldValue, newValue); editReview.append(row);
-        });
-        const note = document.createElement('p'); note.textContent = 'Existing consultations and ratings are preserved. New booking access follows the updated educational level. Notifications for faculty no longer accessible will be removed.';
-        editReview.append(note);
-        editFields.hidden = true; editReview.hidden = false; editBack.hidden = false;
-        saveButton.textContent = 'Confirm Update';
-        document.getElementById('editStudentSATitle').textContent = 'Review Student Changes';
-        return;
-      }
+      saved = true;
+      editModal.classList.add("hidden");
       sessionStorage.setItem("pendingToastMessage", data.message);
       window.location.reload();
     } catch (error) {
       showEditError(error);
     } finally {
-      editing = false;
-      loadingOverlay?.classList.remove('show');
-      saveButton.disabled = false;
-      controls.forEach(control => { if (control) control.disabled = false; });
+      if (!saved) {
+        editing = false;
+        loadingOverlay?.classList.remove('show');
+        saveButton.disabled = false;
+        controls.forEach(control => { if (control) control.disabled = false; });
+      }
     }
   });
 
