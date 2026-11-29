@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from apps.core.models import Department, DeptHeadInvite, School, User, UserRole
-from apps.core.role_access import has_role
+from apps.core.role_access import has_role, role_filter
 from apps.faculty.models import ConsultationRequest, ScheduleEvent, StatusHistory, WalkInQueue
 
 
@@ -14,6 +14,35 @@ def lock_departments(departments, school):
     if not ids or len(locked) != len(ids):
         raise ValidationError('A selected department is no longer active or available. Please refresh and try again.')
     return locked
+
+
+def ensure_unique_college_head(school, departments, title, *, exclude_user_id=None, exclude_invite_id=None):
+    """Ensure a college has at most one active College Head assignment/invite."""
+    if title != 'dean':
+        return
+    college_ids = {department.college_id for department in departments if department.college_id}
+    for college_id in college_ids:
+        heads = User.objects.filter(
+            school=school,
+            is_active=True,
+            account_status='active',
+            title='dean',
+        ).filter(role_filter('depthead'), managed_departments__college_id=college_id)
+        if exclude_user_id is not None:
+            heads = heads.exclude(pk=exclude_user_id)
+        if heads.exists():
+            raise ValidationError('This college already has an active College Head.')
+
+        invites = DeptHeadInvite.objects.filter(
+            school=school,
+            title='dean',
+            used=False,
+            departments__college_id=college_id,
+        )
+        if exclude_invite_id is not None:
+            invites = invites.exclude(pk=exclude_invite_id)
+        if invites.exists():
+            raise ValidationError('This college already has a pending College Head invitation.')
 
 
 def faculty_has_activity(user):
@@ -35,6 +64,12 @@ def add_head_access_to_faculty(actor, user_id, departments, title):
     if not target.is_active or target.account_status != 'active':
         raise ValidationError('Reactivate this Faculty account before adding Head access.')
     locked_departments = lock_departments(departments, actor.school)
+    ensure_unique_college_head(
+        actor.school,
+        locked_departments,
+        title,
+        exclude_user_id=target.pk,
+    )
 
     faculty_role, created = UserRole.objects.get_or_create(
         user=target, role='faculty', defaults={'assigned_by': actor},

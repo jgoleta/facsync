@@ -1,4 +1,5 @@
 from django import forms
+from django.core.exceptions import ValidationError
 from django.db.models import Q
 from apps.core.colleges import get_college_choices, get_unit_choices
 from apps.core.models import College, Department, DeptHeadInvite, FacultyInvite, Office, OfficeAdminInvite, User
@@ -7,6 +8,7 @@ from apps.core.school_forms import SchoolBoundModelForm, UnitStudentLevelsMixin
 from apps.core.forms import OfficeForm, StudentProfileForm
 from apps.core.education import LEVEL_CHOICES
 from apps.core.role_access import has_role
+from .assignment_services import ensure_unique_college_head
 from apps.core.school_models import SchoolDomain, validate_school_domain
 
 
@@ -86,6 +88,16 @@ class DeptHeadInviteForm(SchoolBoundModelForm):
             self.add_error('title', 'College Head is only available for College departments.')
         if data.get('title') == 'chairperson' and len(departments) > 1:
             self.add_error('departments', 'Department Heads can be assigned to only one department.')
+        if data.get('title') == 'dean' and departments:
+            try:
+                ensure_unique_college_head(
+                    self.instance.school,
+                    departments,
+                    data.get('title'),
+                    exclude_invite_id=self.instance.pk or None,
+                )
+            except ValidationError as error:
+                self.add_error('assigned_college', error)
         if data.get('title') != 'dean' and level and any(level not in (department.student_levels or []) for department in departments):
             self.add_error('departments', 'Choose departments that serve the selected educational level.')
         if departments:
@@ -341,6 +353,8 @@ class HeadAssignmentForm(forms.Form):
     departments = forms.ModelMultipleChoiceField(queryset=Department.objects.none(), required=False)
 
     def __init__(self, *args, school, **kwargs):
+        self.school = school
+        self.exclude_user_id = kwargs.pop('exclude_user_id', None)
         super().__init__(*args, **kwargs)
         self.fields['departments'].queryset = Department.objects.filter(school=school, is_active=True).select_related('college')
         self.fields['assigned_college'].queryset = College.objects.filter(school=school, is_active=True)
@@ -357,6 +371,16 @@ class HeadAssignmentForm(forms.Form):
             self.add_error('title', 'College Head is only available for College departments.')
         if data.get('title') == 'chairperson' and len(departments) > 1:
             self.add_error('departments', 'Department Heads can be assigned to only one department.')
+        if data.get('title') == 'dean' and departments:
+            try:
+                ensure_unique_college_head(
+                    self.school,
+                    departments,
+                    data.get('title'),
+                    exclude_user_id=self.exclude_user_id,
+                )
+            except ValidationError as error:
+                self.add_error('assigned_college', error)
         if data.get('title') != 'dean' and level and any(level not in (department.student_levels or []) for department in departments):
             self.add_error('departments', 'Choose departments that serve the selected educational level.')
         return data

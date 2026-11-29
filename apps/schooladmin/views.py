@@ -14,7 +14,7 @@ from django.db.models.deletion import ProtectedError
 from apps.core.colleges import get_college_choices, get_unit_choices
 from apps.core.faculty import mark_inactive_faculty
 from .forms import DeptHeadInviteForm, FacultySuperInviteForm, OfficeAdminInviteForm, HeadAssignmentForm, StudentAdminForm, FacultyAdminForm
-from .assignment_services import add_head_access_to_faculty, lock_departments
+from .assignment_services import add_head_access_to_faculty, ensure_unique_college_head, lock_departments
 from .department_views import form_error
 from apps.core.models import User, UserRole, College, Department, DeptHeadInvite, Office, FacultyInvite, OfficeAdminInvite, OfficeClosure, CollegeAnnouncement, School
 from apps.core.role_access import role_filter, available_roles, has_role
@@ -116,12 +116,14 @@ def _save_head_invitation(request):
     existing_assignment = None
     try:
         with transaction.atomic():
-            form = DeptHeadInviteForm(request.POST)
+            school = School.objects.select_for_update().get(pk=request.user.school_id, is_active=True)
+            form = DeptHeadInviteForm(request.POST, school=school)
             if not form.is_valid():
                 return form_error(form)
-            departments = lock_departments(form.cleaned_data['departments'], request.user.school)
+            departments = lock_departments(form.cleaned_data['departments'], school)
+            ensure_unique_college_head(school, departments, form.cleaned_data['title'])
             existing = User.objects.filter(
-                email__iexact=form.cleaned_data['email'], school=request.user.school,
+                email__iexact=form.cleaned_data['email'], school=school,
             ).first()
             if existing:
                 target, departments = add_head_access_to_faculty(
@@ -166,14 +168,21 @@ def edit_depthead(request, user_id):
     if request.method == 'POST':
         if request.POST.get('role', 'depthead') != 'depthead':
             return JsonResponse({'success': False, 'error': 'Use this form to manage head assignments, not change account roles.'}, status=400)
-        form = HeadAssignmentForm(request.POST, school=request.user.school)
+        form = HeadAssignmentForm(request.POST, school=request.user.school, exclude_user_id=user_id)
         if not form.is_valid():
             return form_error(form)
         try:
             with transaction.atomic():
-                departments = lock_departments(form.cleaned_data['departments'], request.user.school)
+                school = School.objects.select_for_update().get(pk=request.user.school_id, is_active=True)
+                departments = lock_departments(form.cleaned_data['departments'], school)
                 depthead = get_object_or_404(
                     User.objects.select_for_update().filter(role_filter('depthead')), pk=user_id,
+                )
+                ensure_unique_college_head(
+                    school,
+                    departments,
+                    form.cleaned_data['title'],
+                    exclude_user_id=depthead.pk,
                 )
                 depthead.title = form.cleaned_data['title']
                 first = departments[0]
