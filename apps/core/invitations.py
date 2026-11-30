@@ -15,12 +15,12 @@ def unique_registered_user(email):
 
 
 def validate_invite_identity(email, *, instance=None):
-    from .models import User, FacultyInvite, DeptHeadInvite, SuperAdminInvite
+    from .models import User, FacultyInvite, DeptHeadInvite, OfficeAdminInvite, SuperAdminInvite
     # Exact email existence is an identity check, not tenant browsing. The base
     # manager intentionally checks across schools to prevent duplicate identities.
     if User._base_manager.filter(email__iexact=email).exists():
         raise ValidationError(IDENTITY_UNAVAILABLE)
-    for model in (FacultyInvite, DeptHeadInvite, SuperAdminInvite):
+    for model in (FacultyInvite, DeptHeadInvite, OfficeAdminInvite, SuperAdminInvite):
         rows = model._base_manager.filter(email__iexact=email)
         if isinstance(instance, model) and instance.pk:
             rows = rows.exclude(pk=instance.pk)

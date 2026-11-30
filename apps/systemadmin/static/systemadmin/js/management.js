@@ -83,23 +83,11 @@
   });
   document.addEventListener('change', event => {
     if (modal.contains(event.target)) dirty = true;
-    if (event.target.id === 'system-school-filter') filterSchools();
-    if (event.target.matches('select') && event.target.closest('[data-request-filter]')) {
+    if (event.target.matches('select') && event.target.closest('[data-request-filter], [data-school-filter]')) {
       event.target.form.requestSubmit();
     }
     validateDomains(event.target);
   });
-
-  function filterSchools() {
-    const select = document.getElementById('system-school-filter');
-    if (!select) return;
-    document.querySelectorAll('[data-directory-section]').forEach(section => {
-      const rows = [...section.querySelectorAll('[data-directory-row]')];
-      rows.forEach(row => { row.hidden = select.value !== 'all' && row.dataset.schoolId !== select.value; });
-      const empty = section.querySelector('[data-filter-empty]');
-      if (empty) empty.hidden = !rows.length || rows.some(row => !row.hidden);
-    });
-  }
 
   async function readPage(response) {
     if (!response.ok) {
@@ -128,8 +116,6 @@
       return;
     }
     form.action = url;
-    const domainField = form.querySelector('[name="domains"]');
-    if (domainField) form.dataset.currentDomain = domainField.value.trim().toLowerCase();
     form.querySelectorAll('[name="domains"]').forEach(validateDomains);
     (failed ? form.querySelector('[aria-invalid="true"], input:not([type="hidden"]):not([disabled]), select, textarea') :
       form.querySelector('input:not([type="hidden"]):not([disabled]), select, textarea'))?.focus();
@@ -214,16 +200,20 @@
         toast('Please review the form errors. Your changes have not been saved.', 'error');
         return;
       }
-      const directory = doc.querySelector('[data-system-directory]');
+      let directory = doc.querySelector('[data-system-directory]');
       if (!directory) throw new Error('Unable to confirm the outcome. Reload the list before trying again.');
       const current = document.querySelector('[data-system-directory]');
-      const selected = document.getElementById('system-school-filter')?.value;
+      // POST redirects return the default directory. Reload the current query
+      // to retain server-side filters and pagination after the action.
+      if (current && new URL(response.url).pathname === location.pathname
+          && new URL(response.url).search !== location.search) {
+        const refreshed = await readPage(await fetch(location.href, {credentials: 'same-origin', cache: 'no-store'}));
+        directory = refreshed.querySelector('[data-system-directory]');
+        if (!directory) throw new Error('The change was processed, but the list could not be refreshed. Reload the page.');
+      }
       if (modal.open) modal.close();
       if (current) {
         current.replaceWith(document.importNode(directory, true));
-        const filter = document.getElementById('system-school-filter');
-        if (filter && [...filter.options].some(option => option.value === selected)) filter.value = selected;
-        filterSchools();
         if (!showMessages(doc)) toast('Request completed.');
         restoreFocus(returnFocus);
       } else {
@@ -302,7 +292,7 @@
   window.addEventListener('pageshow', resetSkeleton);
   window.addEventListener('pagehide', resetSkeleton);
   document.querySelectorAll('[name="domains"]').forEach(validateDomains);
-  filterSchools(); showMessages();
+  showMessages();
   try {
     const notices = JSON.parse(sessionStorage.getItem('system-admin-notices') || '[]');
     sessionStorage.removeItem('system-admin-notices');

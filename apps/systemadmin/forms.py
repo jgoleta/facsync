@@ -20,10 +20,12 @@ class SchoolForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.saved_domain = ''
         if self.instance.pk:
             self.fields['code'].disabled = True
             self.fields['code'].help_text = 'School codes are locked after creation.'
-            self.fields['domains'].initial = '\n'.join(self.instance.domains.values_list('domain', flat=True))
+            self.saved_domain = '\n'.join(self.instance.domains.values_list('domain', flat=True))
+            self.fields['domains'].initial = self.saved_domain
 
     def clean_code(self):
         return self.cleaned_data['code'].strip().upper()
@@ -44,7 +46,15 @@ class SchoolForm(forms.ModelForm):
         # Replace the existing row in place: the database permits one per school.
         with transaction.atomic():
             school = super().save(commit=False)
-            school.save(actor=actor)
+            if school.pk:
+                # Read the latest school under its lock. A details edit must not
+                # overwrite concurrent suspension, level or identifier changes.
+                current = School.objects.select_for_update().get(pk=school.pk)
+                current.name = school.name
+                current.save(actor=actor, update_fields=['name', 'updated_at'])
+                school = current
+            else:
+                school.save(actor=actor)
             domain = self.cleaned_data['domains'][0]
             existing = list(school.domains.select_for_update())
             if len(existing) > 1:
@@ -53,6 +63,7 @@ class SchoolForm(forms.ModelForm):
             if row.domain != domain:
                 row.domain = domain
                 row.save(actor=actor)
+            self.instance = school
             return school
 
 

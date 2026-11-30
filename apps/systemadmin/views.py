@@ -123,10 +123,21 @@ def school_status(request, school_id):
 def manage_schooladmins(request):
     administrators = User.objects.filter(role='superadmin').select_related('school').order_by('school__name', 'email')
     invitations = SuperAdminInvite.objects.filter(used=False).select_related('school', 'invited_by')
+    school_filter = request.GET.get('school', 'all')
+    if school_filter == 'unassigned':
+        administrators = administrators.filter(school__isnull=True)
+        invitations = invitations.none()
+    elif school_filter.isascii() and school_filter.isdecimal() and len(school_filter) <= 18 and School.objects.filter(pk=int(school_filter)).exists():
+        school_filter = str(int(school_filter))
+        administrators = administrators.filter(school_id=school_filter)
+        invitations = invitations.filter(school_id=school_filter)
+    else:
+        school_filter = 'all'
     return render(request, 'systemadmin/manage_schooladmins.html', {
         'administrators': Paginator(administrators, 10).get_page(request.GET.get('accounts_page')),
         'invitations': Paginator(invitations, 10).get_page(request.GET.get('invitations_page')),
         'filter_schools': School.objects.all(),
+        'school_filter': school_filter,
         'tab': 'superadmins', 'title': 'Manage School Admins',
         'subtitle': 'Invite School Admins and manage their access to each school.',
     })
@@ -204,6 +215,8 @@ def superadmin_edit(request, user_id):
     if request.method == 'POST' and form.is_valid():
         try:
             with transaction.atomic():
+                if user.school_id is None:
+                    raise ValidationError('This School Admin has no school assigned. Resolve the school assignment before editing this account.')
                 School.objects.select_for_update().get(pk=user.school_id)
                 previous = User.objects.select_for_update().get(pk=user.pk)
                 if previous.school_admin_full_access and not form.cleaned_data['school_admin_full_access']:
