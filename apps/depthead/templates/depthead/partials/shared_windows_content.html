@@ -37,7 +37,13 @@
     {{ planner_form.non_field_errors }}
     <button type="submit">Find best times</button>
 </form>
+{% if school_planner %}
+<div class="shared-window-loading school-planner-loading" role="status" hidden>
+    {% include 'schooladmin/partials/schedule_matching_skeleton.html' with loading_message='Finding best times…' %}
+</div>
+{% else %}
 <p class="shared-window-loading chart-caption" role="status" hidden><span class="shared-window-spinner" aria-hidden="true"></span> Finding best times&hellip;</p>
+{% endif %}
 <p class="shared-window-error chart-note" role="alert" hidden></p>
 <div class="shared-window-output">
 {% if planner_result %}

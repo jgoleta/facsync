@@ -3,9 +3,9 @@
 {% block title %}Faculty Schedule Matching{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'depthead/css/faculty_trends.css' %}?v=20261129-school-planner">
-<link rel="stylesheet" href="{% static 'schooladmin/css/scheduleMatching.css' %}?v=20261129">
+<link rel="stylesheet" href="{% static 'schooladmin/css/scheduleMatching.css' %}?v=20261130-skeleton">
 <header class="main-header"><div><p class="page-kicker">School administration</p><h1>Faculty Schedule Matching</h1><p>Compare faculty across {{ request.user.school.name }} to plan an event.</p></div></header>
 <div class="faculty-trends"><section class="chart-card shared-window-card" aria-labelledby="shared-window-title" data-endpoint="{% url 'superadmin:school_shared_windows' %}" data-schedule-template="{% url 'superadmin:school_faculty_schedule' '__faculty__' %}">{% include 'depthead/partials/shared_windows_content.html' %}</section></div>
 {% endblock %}
 {% block modals %}<dialog id="schoolFacultySchedule" class="management-dialog" aria-labelledby="schoolScheduleTitle"><div class="modal-header"><h2 id="schoolScheduleTitle">Recorded schedule</h2><button type="button" class="modal-close" data-close-school-schedule aria-label="Close schedule">&times;</button></div><div data-school-schedule-body aria-live="polite"></div></dialog>{% endblock %}
-{% block extra_scripts %}<script src="{% static 'depthead/js/shared_windows.js' %}?v=20261129-school-planner"></script><script src="{% static 'schooladmin/js/scheduleMatching.js' %}?v=20261129"></script>{% endblock %}
+{% block extra_scripts %}<template id="schoolScheduleSkeleton"><div role="status">{% include 'schooladmin/partials/schedule_matching_skeleton.html' with loading_message='Loading recorded schedule…' %}</div></template><script src="{% static 'depthead/js/shared_windows.js' %}?v=20261129-school-planner"></script><script src="{% static 'schooladmin/js/scheduleMatching.js' %}?v=20261130-skeleton"></script>{% endblock %}
