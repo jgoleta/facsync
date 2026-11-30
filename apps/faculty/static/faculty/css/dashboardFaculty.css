@@ -1416,6 +1416,38 @@ h2 {
   padding: 24px;
 }
 
+.calendar-connection-modal {
+  width: min(460px, calc(100vw - 32px));
+  padding: 28px;
+}
+
+.calendar-connection-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 14px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.calendar-connection-modal h2 { margin: 0 0 10px; }
+.calendar-connection-modal p { margin: 0; color: var(--muted); line-height: 1.6; }
+.calendar-connection-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+@media (max-width: 480px) {
+  .calendar-connection-actions { flex-direction: column-reverse; }
+  .calendar-connection-actions button { width: 100%; }
+}
+
 .completed-delete-confirm-modal h2 { margin: 0 0 8px; }
 .completed-delete-confirm-modal p { color: var(--muted); line-height: 1.5; }
 .completed-delete-confirm-actions {

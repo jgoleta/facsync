@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FacSync | Faculty Dashboard</title>
-    <link rel="stylesheet" href="{% static 'faculty/css/dashboardFaculty.css' %}?v=20261126-delete-cursor">
+    <link rel="stylesheet" href="{% static 'faculty/css/dashboardFaculty.css' %}?v=20261130-calendar-connection-modal">
     <link rel="preload" as="style" href="{% static 'css/consultation_notes.css' %}?v=20261021-consultation-notes" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="{% static 'css/consultation_notes.css' %}?v=20261021-consultation-notes"></noscript>
     <link rel="stylesheet" href="{% static 'css/notifications.css' %}?v=20260819-responsive">
@@ -18,7 +18,7 @@
     {% include 'components/_faculty_navigation_loading.html' %}
 </head>
 
-<body class="faculty-chat-dashboard">
+<body class="faculty-chat-dashboard" data-calendar-ready="{{ calendar_ready|yesno:'true,false' }}" data-calendar-profile-url="{% url 'faculty:profile' %}">
     <div class="hidden">{% csrf_token %}</div>
     <div class="page-shell">
         <header class="topbar">
@@ -107,7 +107,7 @@
                     </div>
                     <ul class="consultation-request-list">
                         {% for consultation in consultation_requests %}
-                        <li class="request-item" data-status="{{ consultation.status }}" data-request-id="{{ consultation.request_id }}">
+                        <li class="request-item" data-status="{{ consultation.status }}" data-consultation-type="{{ consultation.consultation_type }}" data-request-id="{{ consultation.request_id }}">
                             <div class="request-info">
                                 <span class="consultation-status status-{{ consultation.status }}">{{ consultation.get_status_display }}</span>
                                 <p class="request-time">
@@ -304,9 +304,22 @@
         </div>
     </div>
 
+    <div id="calendarConnectionModal" class="modal-overlay hidden" role="dialog" aria-modal="true"
+        aria-labelledby="calendarConnectionTitle" aria-describedby="calendarConnectionMessage">
+        <div class="modal calendar-connection-modal">
+            <div class="calendar-connection-icon" aria-hidden="true">!</div>
+            <h2 id="calendarConnectionTitle">Connect Google Calendar first</h2>
+            <p id="calendarConnectionMessage">Google Calendar must be connected and enabled before approving an online consultation. FacSync needs it to generate the Google Meet link and add the appointment to your calendar.</p>
+            <div class="calendar-connection-actions">
+                <button type="button" id="cancelCalendarConnection" class="btn-secondary">Cancel</button>
+                <button type="button" id="openCalendarConnection" class="btn-primary">Open Profile</button>
+            </div>
+        </div>
+    </div>
+
     <script src="{% static 'faculty/js/facultyFeedback.js' %}?v=20261129-toast-layer"></script>
     <script src="{% static 'js/consultation_notes.js' %}?v=20261021-consultation-notes"></script>
-    <script src="{% static 'faculty/js/dashboardFaculty.js' %}?v=20261108-request-pagination"></script>
+    <script src="{% static 'faculty/js/dashboardFaculty.js' %}?v=20261130-calendar-approval-warning"></script>
     <script src="{% static 'js/avatars.js' %}?v=20261002"></script>
     <script src="{% static 'js/notifications.js' %}"></script>
 {% url 'faculty:active_announcements' as announcement_fetch_url %}
