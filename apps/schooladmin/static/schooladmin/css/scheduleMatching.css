@@ -3,3 +3,20 @@
 .faculty-trends .shared-window-picker-dialog { width:min(560px, calc(100vw - 32px)); }
 #schoolFacultySchedule { max-height:85vh; overflow:auto; }
 #schoolFacultySchedule li { margin:12px 0; overflow-wrap:anywhere; }
+.faculty-trends .school-planner-loading { display:block; margin:24px 0; }
+.faculty-trends .school-planner-loading[hidden] { display:none; }
+.faculty-trends .shared-window-card[aria-busy="true"] .shared-window-output { display:none; }
+.schedule-loading-message { display:block; margin-bottom:16px; color:var(--text-secondary); font-size:.875rem; }
+.schedule-skeleton { display:grid; gap:16px; padding:20px; border:1px solid var(--border-color); border-radius:12px; }
+.schedule-skeleton-line, .schedule-skeleton-tabs span, .schedule-skeleton-row span { display:block; border-radius:6px; background:var(--border-color, #dce5ef); animation:schedule-skeleton-pulse 1.5s ease-in-out infinite; }
+.schedule-skeleton-title { width:60%; height:22px; }
+.schedule-skeleton-caption { width:80%; height:14px; }
+.schedule-skeleton-tabs { display:flex; flex-wrap:wrap; gap:10px; margin:4px 0; }
+.schedule-skeleton-tabs span { width:100px; height:34px; }
+.schedule-skeleton-row { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:24px; padding:12px 0; border-top:1px solid var(--border-color); }
+.schedule-skeleton-row span { height:16px; }
+.schedule-skeleton-row span:last-child { width:75%; justify-self:end; }
+@keyframes schedule-skeleton-pulse { 0%, 100% { opacity:.45; } 50% { opacity:1; } }
+@media (prefers-reduced-motion:reduce) {
+    .schedule-skeleton-line, .schedule-skeleton-tabs span, .schedule-skeleton-row span { animation:none; }
+}

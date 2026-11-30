@@ -24,7 +24,9 @@
     if (!date.checkValidity()) { date.reportValidity(); return; }
     controller?.abort(); controller = new AbortController();
     const active = controller;
-    body.textContent = 'Loading recorded schedule…'; dialog.showModal();
+    body.replaceChildren(document.getElementById('schoolScheduleSkeleton').content.cloneNode(true));
+    body.setAttribute('aria-busy', 'true');
+    dialog.showModal();
     try {
       const url = new URL(card.dataset.scheduleTemplate.replace('__faculty__', encodeURIComponent(button.dataset.schoolFaculty)), location.origin);
       url.searchParams.set('date', date.value);
@@ -37,7 +39,8 @@
       data.events.forEach(row => { const item = document.createElement('li'); item.textContent = `${row.start}${row.end ? '–' + row.end : ''}: ${row.title}`; list.append(item); });
       body.replaceChildren(heading, list);
       if (!data.events.length) { const empty = document.createElement('p'); empty.textContent = 'No schedule entries recorded for this date. Availability is unknown.'; body.append(empty); }
-    } catch (error) { if (error.name !== 'AbortError') body.textContent = error.message; }
+    } catch (error) { if (error.name !== 'AbortError' && controller === active) body.textContent = error.message; }
+    finally { if (controller === active) body.removeAttribute('aria-busy'); }
   });
   dialog.querySelector('[data-close-school-schedule]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => controller?.abort());
