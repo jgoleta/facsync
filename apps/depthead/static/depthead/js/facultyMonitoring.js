@@ -64,7 +64,12 @@ function formatScheduleTime(value) {
 
 function renderScheduleEvents(events) {
   if (!events.length) return '<p class="empty-state">No schedule entries for this month.</p>';
-  return events.map((event) => `
+  return events.map((event) => {
+    const status = String(event.status || event.event_type || "Schedule").trim();
+    const statusMarkup = status.toLowerCase() === "class"
+      ? ""
+      : `<span class="monitoring-schedule-status">${escapeHtml(status)}</span>`;
+    return `
     <article class="monitoring-schedule-item">
       <div class="monitoring-schedule-date">${escapeHtml(new Date(`${event.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }))}</div>
       <div class="monitoring-schedule-details">
@@ -72,9 +77,10 @@ function renderScheduleEvents(events) {
         <span>${escapeHtml(formatScheduleTime(event.start_time))}${event.end_time ? ` – ${escapeHtml(formatScheduleTime(event.end_time))}` : ""}</span>
         ${event.location ? `<span>${escapeHtml(event.location)}</span>` : ""}
       </div>
-      <span class="monitoring-schedule-status">${escapeHtml(event.status || event.event_type || "Schedule")}</span>
+      ${statusMarkup}
     </article>
-  `).join("");
+  `;
+  }).join("");
 }
 
 let scheduleRequestController = null;
