@@ -16,6 +16,7 @@ from .profile_photos import safe_photo_url
 from django.db import transaction
 from .school_scope import ALL_SCHOOLS, school_scope
 from .student_registration import reject_registration, student_school
+from .invitations import invitation_domain_error
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,11 @@ class FacSyncAccountAdapter(DefaultAccountAdapter):
 
 
 class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
+
+    def _check_invite_domain(self, request, invite):
+        if invitation_domain_error(invite):
+            messages.error(request, 'This invitation does not match the school’s current email domain. Ask the administrator to correct the invitation.')
+            raise ImmediateHttpResponse(redirect('core:login'))
 
     def on_authentication_error(self, request, provider, error=None, exception=None, extra_context=None):
         # Preserve allauth's normal cancellation flow. Failed callbacks still
@@ -151,6 +157,7 @@ class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
                 invite = type(invite).objects.select_for_update().filter(pk=invite.pk, used=False).first()
                 if invite is None:
                     self._deny_invite(request)
+                self._check_invite_domain(request, invite)
                 if isinstance(invite, SuperAdminInvite):
                     email = self._verified_google_email(sociallogin)
                     if (not invite.is_active or invite.email.lower() != email or invite.school_id != school.pk
@@ -305,6 +312,7 @@ class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
         #new account, check for faculty invites first
         superadmin_invite = SuperAdminInvite.objects.select_related('school').filter(email__iexact=email).first()
         if superadmin_invite is not None:
+            self._check_invite_domain(request, superadmin_invite)
             if (not self._verified_google_email(sociallogin) or superadmin_invite.used
                     or not superadmin_invite.is_active or not superadmin_invite.school.is_active):
                 self._deny_invite(request)
@@ -322,6 +330,7 @@ class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
 
         try:
             invite = FacultyInvite.objects.select_related('school').get(email__iexact=email, used=False)
+            self._check_invite_domain(request, invite)
             if invite.school_id is None or not invite.school.is_active:
                 messages.error(request, 'Your school’s access to FacSync has been suspended. Please contact your school’s School Admin.')
                 raise ImmediateHttpResponse(redirect('core:login'))
@@ -339,6 +348,7 @@ class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
         # Office Admins can act as both the unit administrator and its faculty-facing operator.
         try:
             office_invite = OfficeAdminInvite.objects.select_related('school').get(email__iexact=email, used=False)
+            self._check_invite_domain(request, office_invite)
             if office_invite.school_id is None or not office_invite.school.is_active:
                 self._deny_invite(request)
             sociallogin.user.role = 'officeadmin'
@@ -355,6 +365,7 @@ class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
         #new account, no faculty invite, check for depthead invites
         try:
             depthead_invite = DeptHeadInvite.objects.select_related('school').get(email__iexact=email, used=False)
+            self._check_invite_domain(request, depthead_invite)
             if depthead_invite.school_id is None or not depthead_invite.school.is_active:
                 messages.error(request, 'Your school’s access to FacSync has been suspended. Please contact your school’s School Admin.')
                 raise ImmediateHttpResponse(redirect('core:login'))

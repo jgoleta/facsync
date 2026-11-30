@@ -14,11 +14,16 @@ from apps.core.models import School, SuperAdminInvite, User
 from apps.core.services import send_superadmin_deactivated_email, send_superadmin_invite_email
 from .forms import SchoolForm, SuperAdminEditForm, SuperAdminInviteForm
 from .services import require_replacement_superadmin
+from apps.core.invitations import invitation_domain_error
 
 logger = logging.getLogger(__name__)
 
 
 def _deliver_invite(request, invite):
+    domain_error = invitation_domain_error(invite)
+    if domain_error:
+        messages.error(request, domain_error)
+        return
     if not (invite.email or '').strip():
         return
     try:
@@ -182,6 +187,8 @@ def invite_status(request, invite_id):
             messages.error(request, 'Choose remove, deactivate or reactivate.')
         elif action == 'reactivate' and not invite.school.is_active:
             messages.error(request, 'Reactivate the school before reactivating this invitation.')
+        elif action == 'reactivate' and invitation_domain_error(invite):
+            messages.error(request, invitation_domain_error(invite))
         else:
             invite.is_active = action == 'reactivate'
             invite.invited_by = request.user

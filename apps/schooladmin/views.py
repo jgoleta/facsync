@@ -18,6 +18,7 @@ from .assignment_services import add_head_access_to_faculty, ensure_unique_colle
 from .department_views import form_error
 from apps.core.models import User, UserRole, College, Department, DeptHeadInvite, Office, FacultyInvite, OfficeAdminInvite, OfficeClosure, CollegeAnnouncement, School
 from apps.core.role_access import role_filter, available_roles, has_role
+from apps.core.invitations import invitation_domain_error
 from apps.core.forms import CollegeForm, OfficeForm
 from apps.core.education import LEVEL_CHOICES
 from apps.core.services import (
@@ -31,6 +32,16 @@ from apps.core.services import (
 from apps.faculty.models import FacultyProfile, ConsultationRequest
 
 logger = logging.getLogger(__name__)
+
+
+def _invite_domain_response(request, invite, back):
+    error = invitation_domain_error(invite)
+    if error:
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'success': False, 'error': error}, status=400)
+        messages.error(request, error)
+        return redirect(back)
+    return None
 
 
 def _choice_filter(request, key, choices):
@@ -224,6 +235,9 @@ def resend_head_invite(request, invite_id):
     with transaction.atomic():
         get_object_or_404(School.objects.select_for_update(), pk=request.user.school_id, is_active=True)
         invite = get_object_or_404(DeptHeadInvite.objects.select_for_update(), pk=invite_id, used=False)
+        domain_response = _invite_domain_response(request, invite, 'superadmin:manage_admins')
+        if domain_response is not None:
+            return domain_response
         departments = list(invite.departments.select_related('college'))
         faculty_department = invite.faculty_department
         invalid = (
@@ -760,6 +774,9 @@ def resend_office_admin_invite(request, invite_id):
     with transaction.atomic():
         get_object_or_404(School.objects.select_for_update(), pk=request.user.school_id, is_active=True)
         invite = get_object_or_404(OfficeAdminInvite.objects.select_for_update(), pk=invite_id, used=False)
+        domain_response = _invite_domain_response(request, invite, 'superadmin:manage_admins')
+        if domain_response is not None:
+            return domain_response
         if (not Office.objects.filter(code__iexact=invite.office, is_active=True).exists()
                 or User._base_manager.filter(email__iexact=invite.email).exists()):
             message = 'This invitation is no longer available. Refresh the account list.'
@@ -894,6 +911,9 @@ def resend_faculty_invite(request, invite_id):
             pk=invite_id,
             used=False,
         )
+        domain_response = _invite_domain_response(request, invite, 'superadmin:manage_faculty')
+        if domain_response is not None:
+            return domain_response
         if invite.department_id:
             if not invite.department.is_active or (
                 invite.department.college_id and not invite.department.college.is_active

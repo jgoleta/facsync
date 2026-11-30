@@ -1,5 +1,5 @@
 from django import forms
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 
 from .school_scope import require_school
 
@@ -12,6 +12,19 @@ class SchoolBoundModelForm(forms.ModelForm):
         if self.instance.school_id is not None and self.instance.school_id != school.pk:
             raise PermissionDenied('This form belongs to another school.')
         self.instance.school = school
+        from .invitations import SCHOOL_INVITE_MODELS, school_invite_email_help
+        if self.instance._meta.label_lower in SCHOOL_INVITE_MODELS and 'email' in self.fields:
+            self.fields['email'].help_text = school_invite_email_help(school)
+
+    def clean(self):
+        data = super().clean()
+        from .invitations import SCHOOL_INVITE_MODELS, validate_school_invite_email
+        if self.instance._meta.label_lower in SCHOOL_INVITE_MODELS and data.get('email'):
+            try:
+                data['email'] = validate_school_invite_email(data['email'], self.instance.school)
+            except ValidationError as error:
+                self.add_error('email', error)
+        return data
 
 
 class UnitStudentLevelsMixin:

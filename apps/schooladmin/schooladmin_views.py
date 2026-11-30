@@ -11,7 +11,8 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
 from apps.core.decorators import role_required
-from apps.core.invitations import validate_invite_identity
+from apps.core.invitations import validate_invite_identity, validate_school_invite_email, school_invite_email_help, invitation_domain_error
+from apps.core.school_scope import require_school
 from apps.core.models import OfficeAdminInvite, School, SuperAdminInvite, User
 from apps.core.services import send_superadmin_invite_email
 from apps.core.school_admin_access import FEATURES, default_school_admin_permissions
@@ -32,8 +33,14 @@ class SchoolAdminPermissionsForm(forms.Form):
 class SchoolSuperAdminInviteForm(SchoolAdminPermissionsForm):
     email = forms.EmailField(label='Google email')
 
+    def __init__(self, *args, school=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.school = require_school(school)
+        self.fields['email'].help_text = school_invite_email_help(self.school)
+
     def clean_email(self):
-        email = validate_invite_identity(self.cleaned_data['email'].strip().lower())
+        email = validate_school_invite_email(self.cleaned_data['email'], self.school)
+        email = validate_invite_identity(email)
         if OfficeAdminInvite._base_manager.filter(email__iexact=email).exists():
             raise ValidationError('This email is already registered or has a pending invitation.')
         return email
@@ -60,7 +67,7 @@ def manage_superadmins(request):
         'superadmin_count': len(accounts),
         'superadmin_accounts': Paginator(accounts, 8).get_page(request.GET.get('accounts_page')),
         'superadmin_invites': Paginator(invites, 8).get_page(request.GET.get('invitations_page')),
-        'invite_form': SchoolSuperAdminInviteForm(auto_id='invite_%s'),
+        'invite_form': SchoolSuperAdminInviteForm(auto_id='invite_%s', school=request.user.school),
         'permissions_form': SchoolAdminPermissionsForm(auto_id='edit_%s'),
     })
 
@@ -73,7 +80,7 @@ def _school_lock(request):
 @role_required('superadmin')
 @require_POST
 def invite_superadmin(request):
-    form = SchoolSuperAdminInviteForm(request.POST)
+    form = SchoolSuperAdminInviteForm(request.POST, school=request.user.school)
     if not form.is_valid():
         return form_error(form)
     try:
@@ -98,6 +105,9 @@ def resend_superadmin_invite(request, invite_id):
         _school_lock(request)
         invite = get_object_or_404(SuperAdminInvite.objects.select_for_update().select_related('school'),
             pk=invite_id, school=request.user.school, used=False, is_active=True)
+        domain_error = invitation_domain_error(invite)
+        if domain_error:
+            return JsonResponse({'success': False, 'error': domain_error}, status=400)
     sent = _deliver(invite)
     return JsonResponse({'success': True, 'email_sent': sent, 'message':
         'Invitation email sent.' if sent else 'The invitation remains saved, but its email could not be sent. Try Resend email again later.'})

@@ -111,7 +111,7 @@
     <form method="post" action="{% url 'superadmin:invite_superadmin' %}" class="modal-form" data-managed-form>{% csrf_token %}<p data-form-error class="assignment-error" role="alert" hidden></p>
         <div class="modal-form-group"><label for="schoolSuperAdminEmail">Google email</label><input
                 id="schoolSuperAdminEmail" type="email" name="email" maxlength="254" autocomplete="email" required>
-            <p>Use the Google account they will sign in with. Any email domain is allowed.</p>
+            <p>Use the institutional Google account on your school’s configured email domain.</p>
         </div>
         {% include 'schooladmin/partials/school_admin_permissions.html' with permissions_field=invite_form.permissions %}
         <p>They will receive an email and become a School Admin for this school when they first sign in with that

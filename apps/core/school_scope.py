@@ -110,6 +110,14 @@ def prepare_school_write(instance):
                 raise PermissionDenied('Only a Super Admin can manage invitations across schools.')
     if direct and scope is not None and scope is not ALL_SCHOOLS and instance.school_id is None:
         instance.school_id = scope.pk
+    from .invitations import SCHOOL_INVITE_MODELS, validate_school_invite_email
+    if instance._meta.label_lower in SCHOOL_INVITE_MODELS:
+        previous = (type(instance)._base_manager.filter(pk=instance.pk).values('email', 'school_id').first()
+                    if instance.pk else None)
+        # State-only writes must still allow cancellation of legacy invitations.
+        # Creation or reassignment must satisfy the current school-domain rule.
+        if previous is None or previous['email'] != instance.email or previous['school_id'] != instance.school_id:
+            instance.email = validate_school_invite_email(instance.email, getattr(instance, 'school', None))
     from .department_models import validate_department_links
     validate_department_links(instance)
     if instance._meta.label_lower == 'core.user' and instance.role == 'systemadmin':
