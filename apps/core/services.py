@@ -452,6 +452,50 @@ def send_announcement_email_to_faculty(announcement):
     )
 
 
+@school_service
+def _email_college_students(college, subject, template, context, *, department=None, student_levels=None):
+    from django.db.models import Q
+    from .student_announcements import student_recipients
+
+    recipients = User.objects.filter(
+        role_filter('student'), account_status='active', is_active=True,
+    ).distinct().exclude(email='')
+    if department is not None:
+        recipients = recipients.filter(student_recipients(department, student_levels or []))
+        unit_label = department.name
+    else:
+        # College-level announcements target students whose academic department
+        # belongs to the college, while retaining support for legacy college-only
+        # student records.
+        recipients = recipients.filter(
+            Q(department__college__code__iexact=college) | Q(college__iexact=college)
+        )
+        unit_label = get_college_label(college)
+    for student in recipients:
+        if not student.email.strip():
+            continue
+        try:
+            _send_html_email(subject, template, {
+                **context, 'name': student.get_full_name() or student.username,
+                'college': unit_label,
+            }, [student.email.strip()])
+        except Exception:
+            logger.exception('Failed to send %s to student %s', template, student.pk)
+
+
+def send_announcement_email_to_students(announcement):
+    if announcement.audience not in ('students', 'both'):
+        return
+    _email_college_students(
+        announcement.college, 'New department announcement' if announcement.department_id else 'New college announcement',
+        'college_announcement.html',
+        {'message': announcement.message, 'expiry': announcement.expiry,
+         'unit_label': 'Department' if announcement.department_id else 'College'},
+        school=announcement.school, department=announcement.department,
+        student_levels=announcement.student_levels,
+    )
+
+
 def send_closure_email_to_faculty(closure):
     if not closure.is_closed:
         return

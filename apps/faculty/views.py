@@ -630,6 +630,11 @@ def dashboard(request):
         ),
     )
     current_status = faculty_profile.current_status if faculty_profile else 'not_set'
+    calendar_ready = bool(
+        faculty_profile
+        and faculty_profile.sync_enabled
+        and GoogleCalendarConnection.objects.filter(user=request.user).exists()
+    )
     status_css_class = {
         'not_set': 'not-set',
         'available': 'available',
@@ -679,6 +684,7 @@ def dashboard(request):
         'daily_checkin_required': bool(
             faculty_profile and faculty_profile.daily_check_in_date != today
         ),
+        'calendar_ready': calendar_ready,
     })
 
 

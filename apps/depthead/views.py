@@ -37,7 +37,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_GET
 from apps.core.services import notify_college_users, send_faculty_invite_email, send_faculty_role_added_email, send_faculty_removed_email
-from apps.core.services import send_announcement_email_to_faculty, send_closure_email_to_faculty
+from apps.core.services import send_announcement_email_to_faculty, send_announcement_email_to_students, send_closure_email_to_faculty
 from django.views.decorators.cache import never_cache
 from apps.core.faculty import mark_inactive_faculty
 from datetime import timedelta, date
@@ -194,6 +194,10 @@ def _department_announcement(request):
         send_announcement_email_to_faculty(announcement)
     except Exception:
         logger.warning('Department announcement email failed.')
+    try:
+        send_announcement_email_to_students(announcement)
+    except Exception:
+        logger.warning('Student announcement email failed.')
     return JsonResponse({'success': True, 'message': 'Announcement posted.'})
 
 def _managed_unit(code):
@@ -1048,6 +1052,10 @@ def create_announcement(request):
         send_announcement_email_to_faculty(announcement)
     except Exception:
         logger.exception('Failed to send announcement emails for announcement %s', announcement.pk)
+    try:
+        send_announcement_email_to_students(announcement)
+    except Exception:
+        logger.exception('Failed to send student announcement emails for announcement %s', announcement.pk)
 
     return JsonResponse({
         'success': True,

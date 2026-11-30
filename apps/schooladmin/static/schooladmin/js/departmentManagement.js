@@ -26,6 +26,14 @@
   }));
   const overlay = document.getElementById('managementLoading');
   const triggers = new WeakMap();
+  document.querySelectorAll('form[data-department-switch]').forEach(form => form.addEventListener('submit', () => {
+    const button = form.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    if (overlay) {
+      overlay.classList.add('show');
+      overlay.setAttribute('aria-hidden', 'false');
+    }
+  }));
   function validateDepartments(form) {
     const boxes = [...form.querySelectorAll('input[type=checkbox][name=departments]')];
     if (boxes.length) boxes[0].setCustomValidity(boxes.some(box => box.checked) ? '' : 'Choose at least one department.');

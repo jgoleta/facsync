@@ -1,5 +1,31 @@
 document.addEventListener('DOMContentLoaded', () => {
     const facultyFeedback = window.facultyFeedback;
+    const calendarReady = document.body.dataset.calendarReady === 'true';
+    const calendarProfileUrl = document.body.dataset.calendarProfileUrl || '/faculty/profile/';
+    const calendarConnectionModal = document.getElementById('calendarConnectionModal');
+    const cancelCalendarConnection = document.getElementById('cancelCalendarConnection');
+    const openCalendarConnection = document.getElementById('openCalendarConnection');
+    let calendarConnectionResolver = null;
+
+    function closeCalendarConnection(confirmed) {
+        calendarConnectionModal?.classList.add('hidden');
+        const resolve = calendarConnectionResolver;
+        calendarConnectionResolver = null;
+        resolve?.(confirmed);
+    }
+
+    function showCalendarConnectionConfirmation() {
+        if (!calendarConnectionModal) return Promise.resolve(false);
+        calendarConnectionModal.classList.remove('hidden');
+        openCalendarConnection?.focus();
+        return new Promise((resolve) => { calendarConnectionResolver = resolve; });
+    }
+
+    cancelCalendarConnection?.addEventListener('click', () => closeCalendarConnection(false));
+    openCalendarConnection?.addEventListener('click', () => closeCalendarConnection(true));
+    calendarConnectionModal?.addEventListener('click', (event) => {
+        if (event.target === calendarConnectionModal) closeCalendarConnection(false);
+    });
     // --- Status Controls ---
 
     const statusButtons = document.querySelectorAll('.status-btn');
@@ -237,6 +263,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (event.key === 'Escape' && !deleteCompletedModal?.classList.contains('hidden')) {
             closeCompletedDeleteConfirmation(false);
+        }
+        if (event.key === 'Escape' && !calendarConnectionModal?.classList.contains('hidden')) {
+            closeCalendarConnection(false);
         }
     });
 
@@ -495,6 +524,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const note = item.querySelector('textarea')?.value || '';
                 if (!requestId) return;
                 if (button.dataset.action === 'cancelled' && !window.confirm('Cancel this approved consultation?')) return;
+                if (button.dataset.action === 'approved'
+                    && item.dataset.consultationType === 'online'
+                    && !calendarReady) {
+                    if (await showCalendarConnectionConfirmation()) {
+                        window.location.href = calendarProfileUrl;
+                    }
+                    return;
+                }
 
                 const decidingCancellation = item.dataset.status === 'cancellation_requested';
                 const actionButtons = item.querySelectorAll('[data-action]');
@@ -511,7 +548,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         body: JSON.stringify({ status: button.dataset.action, faculty_note: note }),
                     });
                     const data = await response.json().catch(() => ({}));
-                    if (!response.ok) throw new Error(data.error || 'Unable to update the consultation request.');
+                    if (!response.ok) {
+                        if (data.calendar_connection_required) {
+                            if (await showCalendarConnectionConfirmation()) {
+                                window.location.href = calendarProfileUrl;
+                            }
+                            return;
+                        }
+                        throw new Error(data.error || 'Unable to update the consultation request.');
+                    }
                     if (['completed', 'declined', 'cancelled'].includes(data.status)) {
                         item.remove();
                     }

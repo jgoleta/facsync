@@ -6,7 +6,6 @@
 <link rel="stylesheet" href="{% static 'css/admin_shared.css' %}">
 <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}?v=20261128-department-view">
 <link rel="stylesheet" href="{% static 'depthead/css/admin_settings.css' %}?v=20261106-settings-ui">
-<link rel="stylesheet" href="{% static 'schooladmin/css/departmentManagement.css' %}?v=20261106-settings-ui">
 <link rel="stylesheet" href="{% static 'depthead/css/department_settings.css' %}?v=20261129-settings-actions">
 {% include 'components/_admin_navigation_loading.html' %}
 </head><body class="college-settings-page department-settings-page"><div class="admin-shell">
@@ -14,7 +13,7 @@
 <main class="main-content"><header class="main-header settings-hero"><div class="settings-hero-copy"><p class="settings-eyebrow">Department administration</p><h1>Department Settings</h1><p>Manage the profile, booking availability, and announcements for your active department.</p></div><div class="settings-header-meta"><span class="settings-college-label"><span class="selected-department-dot" aria-hidden="true"></span>{{ request.managed_scope.name }}</span><span class="settings-save-note">Active department</span></div></header>
 {% if request.department_view_choices|length > 1 %}
 <section class="settings-card department-view-settings"><header class="settings-section-heading"><div><p class="settings-eyebrow">Workspace</p><h2>Department view</h2><p>Choose the department used across all College Head admin pages.</p></div></header>
-<form class="settings-form" method="post" action="{% url 'depthead:select_department_view' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'depthead:college_settings' %}">
+<form class="settings-form" method="post" action="{% url 'depthead:select_department_view' %}" data-department-switch>{% csrf_token %}<input type="hidden" name="next" value="{% url 'depthead:college_settings' %}">
 <div class="department-view-controls"><div class="form-group"><label for="department-view">Select department</label><select id="department-view" name="department_id">{% for department in request.department_view_choices %}<option value="{{ department.pk }}"{% if request.department_view_id == department.pk %} selected{% endif %}>{{ department.name }}</option>{% endfor %}</select></div><button type="submit" class="primary-button">Switch Department</button></div></form></section>
 {% endif %}
 <div class="department-settings-layout" data-settings-key="{{ request.user.pk }}:{{ request.user.school_id }}">{% if panels %}<div class="department-settings-stack">
@@ -42,5 +41,6 @@
 <h3 class="announcements-heading">Active announcements</h3><div class="announcements-list">{% for announcement in announcements %}<article class="announcement-item"><strong>{{ announcement.department.name }}</strong><p>{{ announcement.message }}</p><small>{{ announcement.get_audience_display }} &middot; Expires {{ announcement.expiry|date:'M d, Y' }}</small></article>{% empty %}<p class="empty-state">No active announcements for this department.</p>{% endfor %}</div>
 </section>{% else %}<p class="empty-state">No active departments are assigned to you. Contact your School Admin.</p>{% endif %}</div></main></div>
 <div id="managementLoading" class="loading-overlay" role="status" aria-live="polite" aria-hidden="true"><div class="management-loading-content"><div class="loading-spinner" aria-hidden="true"></div><p>Saving changes&hellip;</p></div></div>
-<script src="{% static 'schooladmin/js/departmentManagement.js' %}?v=20261106-department-checkboxes"></script>
+<script src="{% static 'schooladmin/js/schooladminManagement.js' %}?v=20261130-settings-loading"></script>
+<script src="{% static 'schooladmin/js/departmentManagement.js' %}?v=20261130-settings-loading"></script>
 </body></html>
