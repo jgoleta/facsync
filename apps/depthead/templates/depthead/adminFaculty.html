@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}?v=20261128-department-view" />
     <link
       rel="stylesheet"
-      href="{% static 'depthead/css/admin_management.css' %}?v=20261129-modal-layer"
+      href="{% static 'depthead/css/admin_management.css' %}?v=20261130-confirm-above-preview"
     />
     <link
       rel="stylesheet"
@@ -18,7 +18,7 @@
     />
     <link
       rel="stylesheet"
-      href="{% static 'faculty/css/scheduleFaculty.css' %}?v=20260930-shared-preview-css"
+      href="{% static 'faculty/css/scheduleFaculty.css' %}?v=upload-details-2"
     />
     {% include 'components/_admin_navigation_loading.html' %}
   </head>
@@ -91,6 +91,7 @@
                     <td>{% if user.has_other_active_role and not user.faculty_access_active %}<span class="status-tag deactivated">Deactivated</span>{% else %}<span class="status-tag {{ user.account_status }}">{{ user.get_account_status_display }}</span>{% endif %}</td>
                 <td class="actions">
                   <div class="actions-content">
+                  {% if user.is_active and user.account_status == 'active' and user.faculty_access_active %}
                   {% if user.faculty_profile %}
                   <div class="faculty-schedule-actions">
                     <button
@@ -125,6 +126,7 @@
                   >
                     Schedule Unavailable
                   </button>
+                  {% endif %}
                   {% endif %}
                   {% if user.has_other_active_role %}
                   <form method="post" class="crud-action-form remove-faculty-form"
@@ -194,8 +196,12 @@
           {% csrf_token %}
           <div class="schedule-template-help">{% for department in managed_departments %}<a href="{% url 'depthead:faculty_schedule_template' %}?department_id={{ department.pk }}">Download {{ department.name }} template</a>{% endfor %}
             <span class="schedule-template-help-icon" aria-hidden="true">i</span>
-            <p>Keep the names short and unique. Faculty must use the downloaded column names when uploading schedules.</p>
+            <p>Maximum 13 attributes, including required and custom columns. Keep names short and unique. Faculty must use the downloaded column names when uploading schedules.</p>
           </div>
+          {% if schedule_template_locked %}
+          <p role="status">{{ schedule_template_lock_message }}</p>
+          {% endif %}
+          <fieldset {% if schedule_template_locked %}disabled{% endif %} style="border: 0; padding: 0; margin: 0; min-width: 0;">
           <div id="scheduleTemplateFields" class="schedule-template-fields">
             {% for item in schedule_template_columns %}
             <div class="modal-form-group schedule-template-attribute" data-key="{{ item.key }}">
@@ -205,18 +211,21 @@
               </label>
               <div class="schedule-template-input-row">
                 <input type="text" class="schedule-template-attribute-input" value="{{ item.label }}" maxlength="64" required>
+                {% if item.key not in schedule_required_fields %}
                 <button type="button" class="schedule-template-remove" aria-label="Remove {{ item.label }}">Remove</button>
+                {% endif %}
               </div>
             </div>
             {% endfor %}
           </div>
           <input type="hidden" name="template_columns" id="scheduleTemplateColumns">
           <div class="modal-actions">
-            <button type="button" class="btn-secondary schedule-template-add" id="addScheduleTemplateAttribute">+ Add attribute</button>
+            <button type="button" class="btn-secondary schedule-template-add" id="addScheduleTemplateAttribute" {% if schedule_template_columns|length >= 13 %}disabled{% endif %}>{% if schedule_template_columns|length >= 13 %}Maximum 13 attributes{% else %}+ Add attribute{% endif %}</button>
             <button type="button" class="btn-secondary schedule-template-restore-defaults" id="resetScheduleTemplate">Restore Defaults</button>
             <a class="btn-secondary schedule-template-download" href="{% url 'depthead:faculty_schedule_template' %}" download>Download CSV Template</a>
             <button type="submit" class="btn-primary">Save Template</button>
           </div>
+          </fieldset>
         </form>
       </div>
     </div>
@@ -273,6 +282,7 @@
             <p class="eyebrow">Upload preview</p>
             <h2 id="facultySchedulePreviewTitle">Schedule Upload Preview</h2>
             <p id="facultySchedulePreviewFaculty">Selected faculty</p>
+            <p>Admin uploads are stored only in the FacSync system calendar and are not sent to Google Calendar.</p>
           </div>
           <span id="facultySchedulePreviewCount" class="date-pill"></span>
         </div>
@@ -350,6 +360,7 @@
     </div>
 
     <script src="{% static 'js/avatars.js' %}?v=20261002"></script>
-    <script src="{% static 'depthead/js/adminFaculty.js' %}?v=20261129-form-loading"></script>
+    <script src="{% static 'faculty/js/scheduleUploadPreview.js' %}?v=1"></script>
+    <script src="{% static 'depthead/js/adminFaculty.js' %}?v=section-optional"></script>
   </body>
 </html>

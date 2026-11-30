@@ -50,7 +50,7 @@ from .services.calendar_events import (
     serialize_consultation_event,
     serialize_schedule_event,
 )
-from .services.schedule_duplicates import schedule_event_duplicate, schedule_event_key
+from .services.schedule_duplicates import schedule_event_duplicate
 from .services.consultation_conflicts import booking_conflict_payload
 from .models import (
     ConsultationRequest,
@@ -66,7 +66,7 @@ from apps.students.models import StudentWalkInRestriction
 
 SCHEDULE_CSV_HEADERS = [
     'OFFERING_ID', 'SUBJ_CODE', 'SECTION', 'SUBJECT_TITLE', 'UNITS',
-    'LECTURE', 'LAB', 'RECURRING_DAY', 'DAYFROM', 'DAYTO', 'TIMEFROM', 'TIMETO', 'ROOM',
+    'LAB', 'LECTURE', 'RECURRING_DAY', 'DAYFROM', 'DAYTO', 'TIMEFROM', 'TIMETO', 'ROOM',
 ]
 SCHEDULE_TEMPLATE_FIELDS = [
     ('OFFERING_ID', 'Offering ID'),
@@ -74,8 +74,8 @@ SCHEDULE_TEMPLATE_FIELDS = [
     ('SECTION', 'Section'),
     ('SUBJECT_TITLE', 'Subject Title'),
     ('UNITS', 'Units'),
-    ('LECTURE', 'Lecture'),
     ('LAB', 'Lab'),
+    ('LECTURE', 'Lecture'),
     ('RECURRING_DAY', 'Recurring Day'),
     ('DAYFROM', 'Date From'),
     ('DAYTO', 'Date To'),
@@ -84,8 +84,8 @@ SCHEDULE_TEMPLATE_FIELDS = [
     ('ROOM', 'Room'),
 ]
 SCHEDULE_REQUIRED_FIELDS = {
-    'OFFERING_ID', 'SUBJ_CODE', 'SECTION', 'SUBJECT_TITLE',
-    'DAYFROM', 'DAYTO', 'TIMEFROM', 'TIMETO',
+    'OFFERING_ID', 'SUBJ_CODE', 'SUBJECT_TITLE',
+    'RECURRING_DAY', 'DAYFROM', 'DAYTO', 'TIMEFROM', 'TIMETO', 'ROOM',
 }
 LEGACY_SCHEDULE_CSV_HEADERS = [header for header in SCHEDULE_CSV_HEADERS if header != 'RECURRING_DAY']
 OLDER_SCHEDULE_CSV_HEADERS = [
@@ -357,6 +357,11 @@ def schedule_template_columns(template=None):
         label = str(item.get('label', '')).strip()
         if key and label and key not in {column['key'] for column in columns}:
             columns.append({'key': key, 'label': label})
+    # Older saved templates may have removed this now-required column.
+    if columns and not any(column['key'] == 'RECURRING_DAY' for column in columns):
+        columns.append({'key': 'RECURRING_DAY', 'label': 'RECURRING_DAY'})
+    if columns and not any(column['key'] == 'ROOM' for column in columns):
+        columns.append({'key': 'ROOM', 'label': 'ROOM'})
     return columns or [
         {'key': field, 'label': field} for field in SCHEDULE_CSV_HEADERS
     ]
@@ -387,9 +392,7 @@ def _parse_schedule_csv(uploaded_file, template=None):
     if headers == OLDER_SCHEDULE_CSV_HEADERS:
         return _parse_older_schedule_csv(csv_rows)
     if headers not in (SCHEDULE_CSV_HEADERS, LEGACY_SCHEDULE_CSV_HEADERS, expected_headers):
-        expected = ', '.join(expected_headers)
-        actual = ', '.join(headers or []) or 'none'
-        raise ValueError(f'Invalid CSV headers. Expected: {expected}. Found: {actual}.')
+        raise ValueError('Invalid Headers, use the CSV Template.')
 
     header_map = (
         {column['key']: header for column, header in zip(columns, headers)}
@@ -486,6 +489,7 @@ def _parse_schedule_csv(uploaded_file, template=None):
             'status': 'Class',
             'event_type': 'busy',
             'room': values['ROOM'],
+            'extra_attributes': extra_attributes,
         })
 
     for (day, day_from, day_to), intervals in intervals_by_day.items():
@@ -505,6 +509,12 @@ def _parse_schedule_csv(uploaded_file, template=None):
     return parsed
 
 
+from .services.schedule_uploads import (
+    save_uploaded_schedule as _save_uploaded_schedule,
+    ScheduleUploadConfirmationRequired, ScheduleUploadConflict,
+)
+
+
 def _parse_older_schedule_csv(csv_rows):
     """Accept the original compact schedule CSV format for existing files."""
     parsed = []
@@ -514,7 +524,7 @@ def _parse_older_schedule_csv(csv_rows):
         if row is None or all(not str(value or '').strip() for value in row.values() if value is not None):
             continue
         values = {key: (value or '').strip() for key, value in row.items()}
-        missing = [key for key in OLDER_SCHEDULE_CSV_HEADERS if key != 'room_location' and not values.get(key)]
+        missing = [key for key in OLDER_SCHEDULE_CSV_HEADERS if not values.get(key)]
         if missing:
             errors.append(_csv_error(row_number, f'Missing required value(s): {", ".join(missing)}.'))
             continue
@@ -924,7 +934,7 @@ def schedule_template(request):
 @role_required('faculty')
 @csrf_protect
 def upload_schedule(request):
-    """Validate and atomically append rows to the signed-in faculty member's schedule."""
+    """Preview and apply validated changes to the faculty member's uploaded schedule."""
     if request.method != 'POST':
         return HttpResponse(status=405)
     faculty = _faculty_for_request(request)
@@ -943,57 +953,17 @@ def upload_schedule(request):
         return JsonResponse({'error': 'The schedule was not saved.', 'errors': errors}, status=400)
 
     updated_at = timezone.now()
-    with transaction.atomic():
-        existing_keys = {
-            schedule_event_key(values)
-            for values in ScheduleEvent.objects.filter(faculty=faculty).values(
-                'title', 'date', 'day_of_week', 'start_month', 'end_month',
-                'recurrence_start_date', 'recurrence_end_date', 'start_time', 'end_time',
+    try:
+        with transaction.atomic():
+            events, skipped_count = _save_uploaded_schedule(
+                faculty, rows, request.user,
+                confirm=request.POST.get('confirm_upload') == 'true',
+                token=request.POST.get('preview_token', ''), template=template,
             )
-        }
-        new_rows = []
-        skipped_count = 0
-        for row in rows:
-            key = schedule_event_key(row)
-            if key in existing_keys:
-                skipped_count += 1
-                continue
-            existing_keys.add(key)
-            new_rows.append(row)
-        events = ScheduleEvent.objects.bulk_create([
-            ScheduleEvent(
-                faculty=faculty,
-                title=row['title'],
-                offering_id=row['offering_id'],
-                subject_code=row['subject_code'],
-                section=row['section'],
-                units=row['units'],
-                lecture=row['lecture'],
-                lab=row['lab'],
-                extra_attributes=row.get('extra_attributes', {}),
-                uploaded_by=request.user,
-                is_csv_upload=True,
-                description=row['description'],
-                location=row['room'],
-                schedule_status=row['status'],
-                event_type=row['event_type'],
-                date=row['date'],
-                day_of_week=row['day_of_week'],
-                start_month=row['start_month'],
-                end_month=row['end_month'],
-                recurrence_start_date=row['recurrence_start_date'],
-                recurrence_end_date=row['recurrence_end_date'],
-                start_time=row['start_time'],
-                end_time=row['end_time'],
-                managed_by_facsync=True,
-                sync_state='local',
-            )
-            for row in new_rows
-        ])
-        if events:
-            faculty.schedule_last_updated_at = updated_at
-            faculty.save(update_fields=['schedule_last_updated_at'])
-
+    except ScheduleUploadConfirmationRequired as exc:
+        return JsonResponse({'error': 'Confirmation required.', 'requires_confirmation': True, 'changes': exc.changes, 'preview_token': exc.token}, status=409)
+    except ScheduleUploadConflict as exc:
+        return JsonResponse({'error': str(exc)}, status=409)
     calendar_sync = {
         'requested': request.POST.get('sync_to_google') == 'true',
         'status': 'not_requested',
@@ -1043,7 +1013,7 @@ def upload_schedule(request):
 
     return JsonResponse({
         'message': (
-            f'Schedule uploaded successfully. {len(events)} row(s) added.'
+            f'Schedule synchronized successfully. {len(events)} row(s) processed.'
             + (f" {calendar_sync['message']}" if calendar_sync.get('message') else '')
         ),
         'added_count': len(events),

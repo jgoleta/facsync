@@ -17,10 +17,73 @@
         const addScheduleTemplateAttribute = document.getElementById('addScheduleTemplateAttribute');
         const scheduleTemplateForm = scheduleTemplateModal?.querySelector('form');
         const requiredTemplateAttributes = new Set([
-            'OFFERING_ID', 'SUBJ_CODE', 'SECTION', 'SUBJECT_TITLE',
-            'DAYFROM', 'DAYTO', 'TIMEFROM', 'TIMETO',
+            'OFFERING_ID', 'SUBJ_CODE', 'SUBJECT_TITLE',
+            'RECURRING_DAY', 'DAYFROM', 'DAYTO', 'TIMEFROM', 'TIMETO', 'ROOM',
         ]);
         let pendingRemoveForm = null;
+
+        function askScheduleUploadConfirmation(changes) {
+            return new Promise((resolve) => {
+                const overlay = document.createElement('div');
+                overlay.className = 'modal-overlay schedule-upload-confirm-overlay';
+                overlay.setAttribute('role', 'dialog');
+                overlay.setAttribute('aria-modal', 'true');
+                overlay.setAttribute('aria-labelledby', 'scheduleUploadConfirmTitle');
+                overlay.innerHTML = `
+                  <div class="modal-content schedule-upload-confirm-modal">
+                    <h2 id="scheduleUploadConfirmTitle">Review schedule changes</h2>
+                    <p>This CSV will change the uploaded schedule in FacSync only. Admin uploads are not sent to Google Calendar. Existing manual and Google Calendar entries will be protected.</p>
+                    <div class="schedule-upload-change-summary">
+                      <span><strong>${changes.added?.length || 0}</strong> Added</span>
+                      <span><strong>${changes.updated?.length || 0}</strong> Updated</span>
+                      <span><strong>${changes.removed?.length || 0}</strong> Missing — kept</span>
+                    </div>
+                    <div class="schedule-upload-confirm-actions">
+                      <button type="button" class="secondary-button" data-upload-cancel>Cancel</button>
+                      <button type="button" class="primary-button" data-upload-confirm>Continue</button>
+                    </div>
+                  </div>`;
+                const finish = (confirmed) => {
+                    overlay.remove();
+                    resolve(confirmed);
+                };
+                overlay.addEventListener('click', (event) => {
+                    if (event.target === overlay || event.target.closest('[data-upload-cancel]')) finish(false);
+                    if (event.target.closest('[data-upload-confirm]')) finish(true);
+                });
+                window.renderScheduleUploadDetails(overlay, changes);
+                document.body.appendChild(overlay);
+                overlay.querySelector('[data-upload-cancel]')?.focus();
+            });
+        }
+
+        function askSimpleScheduleConfirmation(title, message, confirmLabel = 'Continue') {
+            return new Promise((resolve) => {
+                const overlay = document.createElement('div');
+                overlay.className = 'modal-overlay schedule-upload-confirm-overlay';
+                overlay.setAttribute('role', 'dialog');
+                overlay.setAttribute('aria-modal', 'true');
+                overlay.innerHTML = `
+                  <div class="modal-content schedule-upload-confirm-modal">
+                    <h2>${title}</h2>
+                    <p>${message}</p>
+                    <div class="schedule-upload-confirm-actions">
+                      <button type="button" class="secondary-button" data-simple-cancel>Cancel</button>
+                      <button type="button" class="primary-button" data-simple-confirm>${confirmLabel}</button>
+                    </div>
+                  </div>`;
+                const finish = (confirmed) => {
+                    overlay.remove();
+                    resolve(confirmed);
+                };
+                overlay.addEventListener('click', (event) => {
+                    if (event.target === overlay || event.target.closest('[data-simple-cancel]')) finish(false);
+                    if (event.target.closest('[data-simple-confirm]')) finish(true);
+                });
+                document.body.appendChild(overlay);
+                overlay.querySelector('[data-simple-cancel]')?.focus();
+            });
+        }
 
         document.querySelectorAll('#serverMessages [data-level]').forEach((message) => {
             showCrudToast(message.textContent.trim(), message.dataset.level.includes('error'));
@@ -41,7 +104,7 @@
                 const defaults = [
                     ['OFFERING_ID', 'OFFERING_ID'], ['SUBJ_CODE', 'SUBJ_CODE'],
                     ['SECTION', 'SECTION'], ['SUBJECT_TITLE', 'SUBJECT_TITLE'],
-                    ['UNITS', 'UNITS'], ['LECTURE', 'LECTURE'], ['LAB', 'LAB'],
+                    ['UNITS', 'UNITS'], ['LAB', 'LAB'], ['LECTURE', 'LECTURE'],
                     ['RECURRING_DAY', 'RECURRING_DAY'], ['DAYFROM', 'DAYFROM'],
                     ['DAYTO', 'DAYTO'], ['TIMEFROM', 'TIMEFROM'], ['TIMETO', 'TIMETO'],
                     ['ROOM', 'ROOM'],
@@ -53,15 +116,28 @@
         }
 
         function addTemplateAttributeRow(key, label) {
+            if (scheduleTemplateFields.querySelectorAll('.schedule-template-attribute').length >= 13) return;
             const row = document.createElement('div');
             row.className = 'modal-form-group schedule-template-attribute';
             row.dataset.key = key;
             row.innerHTML = `<label><span class="schedule-template-attribute-label">${label}</span><span class="schedule-template-field-key">${key}</span></label><div class="schedule-template-input-row"><input type="text" class="schedule-template-attribute-input" value="${label}" maxlength="64" required><button type="button" class="schedule-template-remove">Remove</button></div>`;
+            if (requiredTemplateAttributes.has(key)) row.querySelector('.schedule-template-remove')?.remove();
             scheduleTemplateFields.appendChild(row);
+            updateTemplateAttributeLimit();
             return row;
         }
 
+        function updateTemplateAttributeLimit() {
+            if (!scheduleTemplateFields || !addScheduleTemplateAttribute) return;
+            const count = scheduleTemplateFields.querySelectorAll('.schedule-template-attribute').length;
+            addScheduleTemplateAttribute.disabled = count >= 13;
+            addScheduleTemplateAttribute.textContent = count >= 13 ? 'Maximum 13 attributes' : '+ Add attribute';
+        }
+
+        updateTemplateAttributeLimit();
+
         function syncScheduleTemplateColumns() {
+            updateTemplateAttributeLimit();
             if (!scheduleTemplateFields || !scheduleTemplateColumns) return;
             const columns = [...scheduleTemplateFields.querySelectorAll('.schedule-template-attribute')]
                 .map((row) => ({
@@ -91,6 +167,10 @@
         });
 
         addScheduleTemplateAttribute?.addEventListener('click', () => {
+            if (scheduleTemplateFields.querySelectorAll('.schedule-template-attribute').length >= 13) {
+                showCrudToast('Maximum 13 attributes. Remove an optional attribute before adding another.', true);
+                return;
+            }
             const used = new Set([...scheduleTemplateFields.querySelectorAll('.schedule-template-attribute')]
                 .map((row) => row.dataset.key));
             let index = 1;
@@ -100,7 +180,12 @@
             scheduleTemplateFields.lastElementChild.querySelector('input').focus();
         });
 
-        scheduleTemplateForm?.addEventListener('submit', () => {
+        scheduleTemplateForm?.addEventListener('submit', (event) => {
+            if (scheduleTemplateFields.querySelectorAll('.schedule-template-attribute').length > 13) {
+                event.preventDefault();
+                showCrudToast('Maximum 13 attributes. Remove optional attributes before saving.', true);
+                return;
+            }
             syncScheduleTemplateColumns();
             const submitButton = scheduleTemplateForm.querySelector('button[type="submit"]');
             if (submitButton) submitButton.disabled = true;
@@ -417,7 +502,11 @@ document.querySelectorAll('.view-faculty-schedule-preview-btn').forEach((button)
 if (deleteUploadedScheduleButton) {
     deleteUploadedScheduleButton.addEventListener('click', async () => {
         if (!selectedFacultyDeleteUrl || deleteUploadedScheduleButton.disabled) return;
-        if (!window.confirm('Delete the uploaded schedule for this faculty member? This will not remove consultation events.')) return;
+        if (!(await askSimpleScheduleConfirmation(
+            'Delete uploaded schedule?',
+            'This will delete the uploaded schedule for this faculty member. Consultation events will not be removed.',
+            'Delete schedule',
+        ))) return;
 
         deleteUploadedScheduleButton.disabled = true;
         setCrudLoading(true, 'Deleting uploaded schedule...');
@@ -461,50 +550,54 @@ if (scheduleFileInput) {
             setScheduleUploadStatus('Unable to identify the selected faculty member.', true);
             return;
         }
-        if (schedulePreviewModal) schedulePreviewModal.classList.remove('hidden');
         if (!file.name.toLowerCase().endsWith('.csv')) {
-            setScheduleUploadStatus('Please choose a .csv file.', true);
+            showCrudToast('Please choose a .csv file.', true);
             return;
         }
-        const syncToGoogle = window.confirm(
-            "Do you want this schedule to also be reflected in this faculty's Google Calendar?",
-        );
+        // Keep the results dialog closed while the upload decisions are pending.
+        if (schedulePreviewModal) schedulePreviewModal.classList.add('hidden');
         const formData = new FormData();
         formData.append('file', file);
-        formData.append('sync_to_google', syncToGoogle ? 'true' : 'false');
         setScheduleUploadStatus('Validating and saving schedule...');
         setCrudLoading(true, 'Uploading faculty schedule...');
         try {
-            const response = await fetch(
-                selectedFacultyUploadUrl,
-                {
+            let data;
+            let confirmed = false;
+            while (true) {
+                const response = await fetch(selectedFacultyUploadUrl, {
                     method: 'POST',
                     headers: { 'X-CSRFToken': getCsrfToken() },
                     body: formData,
-                },
-            );
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                const details = (data.errors || [data.error || 'Unable to upload schedule.']).join(' ');
-                throw new Error(details);
+                });
+                data = await response.json().catch(() => ({}));
+                if (response.status === 409 && data.requires_confirmation && !confirmed) {
+                    const changes = data.changes || {};
+                    setCrudLoading(false);
+                    const shouldContinue = await askScheduleUploadConfirmation(changes);
+                    if (!shouldContinue) throw new Error('Schedule upload cancelled.');
+                    setCrudLoading(true, 'Uploading faculty schedule...');
+                    formData.append('confirm_upload', 'true');
+                    formData.set('preview_token', data.preview_token);
+                    confirmed = true;
+                    continue;
+                }
+                if (!response.ok) {
+                    const details = (data.errors || [data.error || 'Unable to upload schedule.']).join(' ');
+                    throw new Error(details);
+                }
+                break;
             }
             schedulePreviewColumns = data.template_columns || schedulePreviewColumns;
             schedulePreviewRows = data.preview || [];
+            if (schedulePreviewSearch) schedulePreviewSearch.value = '';
             renderSchedulePreview(schedulePreviewRows);
-            const calendarSync = data.calendar_sync || {};
-            const syncMessage = calendarSync.status === 'synced'
-                ? ` ${calendarSync.synced_count} event(s) also synced to Google Calendar.`
-                : calendarSync.status === 'not_connected'
-                    ? ` ${calendarSync.message || 'Google Calendar is not connected.'}`
-                    : calendarSync.status === 'failed'
-                        ? ` Google Calendar sync failed: ${calendarSync.message || 'Unable to sync.'}`
-                        : '';
+            if (schedulePreviewModal) schedulePreviewModal.classList.remove('hidden');
             setScheduleUploadStatus(
-                `${data.message || 'Schedule uploaded successfully.'}${syncMessage}`,
-                calendarSync.status === 'failed',
+                data.message || 'Schedule saved in FacSync only. It was not sent to Google Calendar.',
             );
         } catch (error) {
             setScheduleUploadStatus(error.message, true);
+            showCrudToast(error.message, true);
         } finally {
             setCrudLoading(false);
             scheduleFileInput.value = '';

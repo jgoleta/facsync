@@ -261,6 +261,10 @@ table tbody tr:last-child td {
   z-index: 1300;
 }
 
+.modal-overlay.schedule-upload-confirm-overlay {
+  z-index: 1400;
+}
+
 #facultySchedulePreviewModal .schedule-preview-modal {
   position: relative;
 }
