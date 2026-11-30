@@ -392,6 +392,11 @@
   background: #fef2f2;
 }
 
+.integration-actions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 .biography-section {
   margin-top: 22px;
   padding-top: 22px;

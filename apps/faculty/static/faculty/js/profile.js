@@ -150,6 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const calendarConfirmMessage = document.getElementById('calendarConfirmMessage');
     let calendarConfirmResolver = null;
     let calendarConfirmPreviousFocus = null;
+    let calendarConnectPending = false;
 
     function closeCalendarConfirmModal(confirmed = false) {
         calendarConfirmModal?.classList.add('hidden');
@@ -209,9 +210,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (connectBtn && disconnectBtn && calendarStatus) {
         connectBtn.addEventListener('click', async () => {
-            if (await askCalendarConfirmation('connect')) {
-                window.location.href = '/faculty/calendar/connect';
+            if (calendarConnectPending) return;
+            calendarConnectPending = true;
+            connectBtn.disabled = true;
+            const confirmed = await askCalendarConfirmation('connect');
+            if (!confirmed) {
+                calendarConnectPending = false;
+                connectBtn.disabled = false;
+                return;
             }
+            confirmCalendarAction.disabled = true;
+            confirmCalendarAction.textContent = 'Connecting...';
+            facultyFeedback?.showLoading('Connecting Google Calendar...');
+            window.location.href = '/faculty/calendar/connect';
         });
 
         disconnectBtn.addEventListener('click', async () => {
