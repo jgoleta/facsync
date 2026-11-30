@@ -47,7 +47,7 @@ function renderFacultyCard(item) {
       </div>
       <button type="button" class="view-schedule-btn" data-faculty-id="${escapeHtml(item.id)}" data-faculty-name="${escapeHtml(item.name)}">View Schedule</button>
       <div class="faculty-card-footer">
-        <span class="status-line"><i></i>Currently ${escapeHtml((item.status_label || "").toLowerCase())}</span>
+        <span class="status-line"><i></i>${escapeHtml(item.status_label || "")}</span>
         <span class="updated-time">${timeAgo(item.updated_at_iso)}</span>
       </div>
     </div>
