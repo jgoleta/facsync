@@ -54,7 +54,7 @@ def _deliver(invite):
 @login_required
 @role_required('superadmin')
 def manage_superadmins(request):
-    accounts = list(User.objects.filter(role='superadmin', school=request.user.school).order_by('first_name', 'email', 'pk'))
+    accounts = list(User.objects.filter(role__in=['schooladmin', 'superadmin'], school=request.user.school).order_by('first_name', 'email', 'pk'))
     invites = SuperAdminInvite.objects.filter(school=request.user.school, used=False).select_related('invited_by')
     return render(request, 'schooladmin/manageSchoolAdmins.html', {
         'superadmin_count': len(accounts),
@@ -128,7 +128,7 @@ def edit_school_admin_permissions(request, user_id):
     with transaction.atomic():
         _school_lock(request)
         target = get_object_or_404(User.objects.select_for_update(), pk=user_id,
-            school=request.user.school, role='superadmin')
+            school=request.user.school, role__in=['schooladmin', 'superadmin'])
         if target.pk == request.user.pk:
             return JsonResponse({'success': False, 'error': 'You cannot restrict your own full-access account.'}, status=400)
         from apps.systemadmin.services import require_replacement_superadmin

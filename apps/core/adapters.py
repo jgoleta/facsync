@@ -129,7 +129,7 @@ class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
             # Bootstrap creates the account through a management command; signup
             # must never manufacture this role from serialized/session data.
             self._deny_invite(request)
-        if sociallogin.user.role == 'superadmin':
+        if sociallogin.user.role in {'schooladmin', 'superadmin'}:
             email = self._verified_google_email(sociallogin)
             invite = SuperAdminInvite.objects.filter(email__iexact=email, used=False, is_active=True).first() if email else None
             if invite is None:
@@ -157,7 +157,7 @@ class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
                             or User._base_manager.filter(email__iexact=email).exists()):
                         self._deny_invite(request)
                     sociallogin.user.school = school
-                    sociallogin.user.role = 'superadmin'
+                    sociallogin.user.role = 'schooladmin'
                     sociallogin.user.school_admin_full_access = invite.school_admin_full_access
                     sociallogin.user.school_admin_permissions = list(invite.school_admin_permissions)
                     sociallogin.user.account_status = 'active'
@@ -308,7 +308,7 @@ class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
             if (not self._verified_google_email(sociallogin) or superadmin_invite.used
                     or not superadmin_invite.is_active or not superadmin_invite.school.is_active):
                 self._deny_invite(request)
-            sociallogin.user.role = 'superadmin'
+            sociallogin.user.role = 'schooladmin'
             sociallogin.user.school_admin_full_access = superadmin_invite.school_admin_full_access
             sociallogin.user.school_admin_permissions = list(superadmin_invite.school_admin_permissions)
             sociallogin.user.account_status = 'active'

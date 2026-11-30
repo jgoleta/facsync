@@ -58,7 +58,7 @@ def overview(request):
         'total_schools': schools['total'],
         'active_schools': schools['active'],
         'suspended_schools': schools['total'] - schools['active'],
-        'total_superadmins': User.objects.filter(role='superadmin').count(),
+        'total_superadmins': User.objects.filter(role__in=['schooladmin', 'superadmin']).count(),
         'pending_invitations': SuperAdminInvite.objects.filter(
             used=False, is_active=True, school__is_active=True,
         ).count(),
@@ -69,7 +69,7 @@ def overview(request):
 @role_required('systemadmin')
 def manage_school(request):
     schools = School.objects.order_by('name', 'pk').prefetch_related('domains').annotate(
-        superadmin_count=Count('users', filter=Q(users__role='superadmin'), distinct=True))
+        superadmin_count=Count('users', filter=Q(users__role__in=['schooladmin', 'superadmin']), distinct=True))
     return render(request, 'systemadmin/manage_school.html', {
         'schools': Paginator(schools, 10).get_page(request.GET.get('page')),
         'tab': 'schools', 'title': 'Manage Schools',
@@ -121,7 +121,7 @@ def school_status(request, school_id):
 @login_required
 @role_required('systemadmin')
 def manage_schooladmins(request):
-    administrators = User.objects.filter(role='superadmin').select_related('school').order_by('school__name', 'email')
+    administrators = User.objects.filter(role__in=['schooladmin', 'superadmin']).select_related('school').order_by('school__name', 'email')
     invitations = SuperAdminInvite.objects.filter(used=False).select_related('school', 'invited_by')
     school_filter = request.GET.get('school', 'all')
     if school_filter == 'unassigned':
@@ -210,7 +210,7 @@ def invite_resend(request, invite_id):
 @login_required
 @role_required('systemadmin')
 def superadmin_edit(request, user_id):
-    user = get_object_or_404(User, pk=user_id, role='superadmin')
+    user = get_object_or_404(User, pk=user_id, role__in=['schooladmin', 'superadmin'])
     form = SuperAdminEditForm(request.POST or None, instance=user)
     if request.method == 'POST' and form.is_valid():
         try:
@@ -241,11 +241,11 @@ def superadmin_edit(request, user_id):
 @require_POST
 def superadmin_status(request, user_id):
     # Lock the school first so two concurrent deactivations cannot remove its last admin.
-    initial = get_object_or_404(User, pk=user_id, role='superadmin')
+    initial = get_object_or_404(User, pk=user_id, role__in=['schooladmin', 'superadmin'])
     notify_deactivation = False
     with transaction.atomic():
         school = get_object_or_404(School.objects.select_for_update(), pk=initial.school_id)
-        user = get_object_or_404(User.objects.select_for_update(), pk=user_id, role='superadmin', school=school)
+        user = get_object_or_404(User.objects.select_for_update(), pk=user_id, role__in=['schooladmin', 'superadmin'], school=school)
         action = request.POST.get('action')
         try:
             if action not in {'deactivate', 'remove', 'reactivate'}:

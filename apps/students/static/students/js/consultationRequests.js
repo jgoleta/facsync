@@ -118,6 +118,74 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     requestList?.addEventListener('click', async (event) => {
+        const hideButton = event.target.closest('.request-hide-btn');
+        if (hideButton && !hideButton.disabled) {
+            if (!(await showActionModal('Hide consultation request?', 'This hides the request from your list. The consultation record is preserved.', 'Hide Request'))) return;
+            hideButton.disabled = true;
+            const feedback = window.studentFeedback;
+            feedback?.showLoading('Hiding consultation request...');
+            try {
+                const cookie = document.cookie.split('; ').find(value => value.startsWith('csrftoken='));
+                const response = await fetch(hideButton.dataset.hideUrl, {method: 'POST', headers: {'X-CSRFToken': cookie ? decodeURIComponent(cookie.slice('csrftoken='.length)) : ''}});
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Unable to hide this request. Please try again.');
+                hideButton.closest('.request-item').remove();
+                if (!requestList.querySelector('.request-item') && !requestList.querySelector('.empty-state')) {
+                    const empty = document.createElement('li');
+                    empty.className = 'empty-state';
+                    empty.textContent = 'You have no visible consultation requests.';
+                    requestList.appendChild(empty);
+                }
+                applyFilter();
+                feedback?.showToast('Consultation request hidden.');
+            } catch (error) {
+                feedback?.showToast(error.message, true);
+                hideButton.disabled = false;
+            } finally {
+                feedback?.hideLoading();
+            }
+            return;
+        }
+        const cancelButton = event.target.closest('.request-cancellation-btn');
+        if (cancelButton && !cancelButton.disabled) {
+            if (!(await showActionModal('Cancel consultation request?', 'This past consultation request will be marked as cancelled. Any linked calendar appointment will also be removed.', 'Cancel Consultation'))) return;
+            cancelButton.disabled = true;
+            const feedback = window.studentFeedback;
+            feedback?.showLoading('Cancelling consultation request...');
+            try {
+                const cookie = document.cookie.split('; ').find(value => value.startsWith('csrftoken='));
+                const response = await fetch(cancelButton.dataset.cancelUrl, {method: 'POST', headers: {'X-CSRFToken': cookie ? decodeURIComponent(cookie.slice('csrftoken='.length)) : ''}});
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Unable to cancel this request. Please try again.');
+                const item = cancelButton.closest('.request-item');
+                item.dataset.status = 'cancelled';
+                const badge = item.querySelector('.status-badge');
+                badge.className = 'status-badge status-cancelled';
+                badge.textContent = 'Cancelled';
+                const status = item.querySelector('.request-status');
+                const select = document.createElement('label');
+                select.className = 'request-select-label';
+                select.innerHTML = `<input type="checkbox" class="request-select" aria-label="Select cancelled consultation for deletion">`;
+                const deleteButton = document.createElement('button');
+                deleteButton.type = 'button';
+                deleteButton.className = 'delete-request-btn';
+                deleteButton.setAttribute('aria-label', 'Delete cancelled consultation request');
+                deleteButton.title = 'Delete request';
+                deleteButton.dataset.deleteUrl = cancelButton.dataset.deleteUrl;
+                deleteButton.textContent = 'Delete';
+                status.insertBefore(select, badge);
+                status.appendChild(deleteButton);
+                cancelButton.remove();
+                applyFilter();
+                feedback?.showToast('Consultation request cancelled.');
+            } catch (error) {
+                feedback?.showToast(error.message, true);
+                cancelButton.disabled = false;
+            } finally {
+                feedback?.hideLoading();
+            }
+            return;
+        }
         const button = event.target.closest('.delete-request-btn');
         if (!button || button.disabled) return;
         if (!(await showActionModal(

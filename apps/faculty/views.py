@@ -60,6 +60,7 @@ from .models import (
     WalkInQueue,
 )
 from .constants import CONSULTATION_NOTE_LIMIT_ERROR, CONSULTATION_NOTE_MAX_LENGTH
+from apps.students.models import StudentWalkInRestriction
 
 
 SCHEDULE_CSV_HEADERS = [
@@ -1233,6 +1234,24 @@ def api_walk_in_detail(request, queue_id):
     if action == 'cancel' and is_student:
         if queue.status not in ['waiting', 'called']:
             return JsonResponse({'error': 'This queue entry is no longer active.'}, status=409)
+        restriction, _ = StudentWalkInRestriction.objects.select_for_update().get_or_create(
+            student=queue.user,
+            defaults={'cancellation_count': 0},
+        )
+        now = timezone.now()
+        if restriction.banned_until and restriction.banned_until > now:
+            return JsonResponse({
+                'error': 'You are temporarily unable to cancel walk-in queues during your one-hour cooldown.',
+                'banned_until': restriction.banned_until.isoformat(),
+            }, status=429)
+        if restriction.banned_until and restriction.banned_until <= now:
+            restriction.cancellation_count = 0
+            restriction.banned_until = None
+        restriction.cancellation_count += 1
+        if restriction.cancellation_count >= 3:
+            restriction.banned_until = now + timedelta(hours=1)
+            restriction.cancellation_count = 0
+        restriction.save(update_fields=['cancellation_count', 'banned_until'])
         queue.status = 'cancelled'
         queue.save(update_fields=['status'])
         return JsonResponse(_walk_in_json(queue))

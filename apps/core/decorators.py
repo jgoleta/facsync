@@ -22,7 +22,7 @@ def role_required(role):
                     if not FacultyProfile.objects.filter(user=user).exists():
                         from django.shortcuts import redirect
                         return redirect('core:faculty_profile_setup')
-                if role == 'superadmin':
+                if role in {'schooladmin', 'superadmin'}:
                     from .school_admin_access import has_school_admin_permission, VIEW_FEATURES
                     feature = VIEW_FEATURES.get(view_func.__name__, 'school_admins')
                     allowed = (any(has_school_admin_permission(user, item) for item in feature)

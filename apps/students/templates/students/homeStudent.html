@@ -9,6 +9,7 @@
     <title>FacSync | Student Home</title>
     <link rel="stylesheet" href="{% static 'core/css/dashboardPublic.css' %}">
     <link rel="stylesheet" href="{% static 'students/css/homeStudent.css' %}?v=20260903-right-quick-actions">
+    <link rel="stylesheet" href="{% static 'css/announcements.css' %}?v=20261130-home-modal">
     <link rel="stylesheet" href="{% static 'css/notifications.css' %}?v=20260819-responsive">
     {% include 'components/_student_navigation_loading.html' %}
 </head>
@@ -27,24 +28,29 @@
         </header>
 
         <main class="container">
-            <section class="announcement-banner">
-                <div class="announcement-icon">!</div>
-                <div>
-                    <p class="announcement-title">Today's Announcement</p>
-                    {% if college_announcement %}
-                    <p class="announcement-text">{{ college_announcement.message }}</p>
-                    {% else %}
-                    <p class="announcement-text">There are no announcements for your educational level today.</p>
-                    {% endif %}
-                </div>
-            </section>
-
             <section class="page-intro">
                 <div class="intro-copy">
                     <p class="eyebrow">Student Portal</p>
                     <h1>Welcome, {{ request.user.get_full_name|default:request.user.username }}!</h1>
                     <p class="intro-text">Access your faculty status, consultation requests, and schedule in one polished hub designed to keep your academic coordination smooth.</p>
                 </div>
+                <section class="announcement-banner">
+                    <div>
+                        <p class="announcement-title">Active announcements</p>
+                    </div>
+                    {% if student_announcements %}
+                    <div class="student-announcements-list">
+                        {% for announcement in student_announcements %}
+                        <article class="student-announcement-item">
+                            <p class="announcement-text">{{ announcement.message }}</p>
+                            <small>{{ announcement.department.name|default:announcement.get_college_display }} &middot; Expires {{ announcement.expiry|date:"M d, Y" }}</small>
+                        </article>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="announcement-text announcement-empty-text">There are no announcements for your educational level today.</p>
+                    {% endif %}
+                </section>
                 <div class="intro-visual">
                     <div class="visual-card">
                         <span class="visual-chip">Quick summary</span>
@@ -107,7 +113,6 @@
                     </div>
                 </a>
             </section>
-
             <section class="student-services" aria-labelledby="studentServicesTitle">
                 <div class="services-header">
                     <div>

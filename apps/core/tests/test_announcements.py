@@ -95,6 +95,10 @@ class AnnouncementTests(TestCase):
                 if route == 'core:dashboard_public':
                     self.assertNotContains(response, 'id="announcementModal"')
                     self.assertNotContains(response, 'js/announcements.js')
+                elif route == 'students:dashboard':
+                    self.assertNotContains(response, 'id="announcementModal"')
+                    self.assertNotContains(response, 'js/announcements.js')
+                    self.assertEqual({a['message'] for a in response.context['announcements']}, expected)
                 else:
                     self.assertContains(response, 'id="announcementModal"')
                     self.assertContains(response, f'data-fetch-url="{reverse(endpoint)}"')

@@ -242,6 +242,10 @@
 .college-settings-page .form-group input:not([type="checkbox"]),
 .college-settings-page .form-group textarea,
 .college-settings-page .form-group select { box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid #cbd5e1; border-radius: 10px; padding: 11px 12px; background-color: #fff; color: #1e293b; font: inherit; font-size: .9rem; line-height: 1.5; }
+.college-settings-page .form-group input:not([type="checkbox"]):not(:disabled),
+.college-settings-page .form-group textarea:not(:disabled) { cursor: text; }
+.college-settings-page .form-group select:not(:disabled),
+.college-settings-page .toggle-switch:not(:disabled) { cursor: pointer; }
 .college-settings-page .form-group select { padding-right: 44px; }
 .college-settings-page .form-group input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
 .college-settings-page .form-group textarea { resize: vertical; }
@@ -261,7 +265,10 @@
 .college-settings-page .toggle-switch:checked::before { transform: translateX(20px); }
 .college-settings-page .closure-date-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .college-settings-page .announcements-heading { margin: 28px 0 14px; padding-top: 24px; border-top: 1px solid #edf1f7; font-size: .95rem; }
-.college-settings-page .announcements-list { margin-top: 0; }
+.college-settings-page .announcements-list { margin-top: 0; max-height: 330px; overflow-y: auto; padding: 4px 8px 4px 0; scrollbar-width: thin; scrollbar-color: #93c5fd transparent; }
+.college-settings-page .announcements-list::-webkit-scrollbar { width: 8px; }
+.college-settings-page .announcements-list::-webkit-scrollbar-track { background: transparent; }
+.college-settings-page .announcements-list::-webkit-scrollbar-thumb { border-radius: 999px; background: #93c5fd; }
 .college-settings-page .announcement-item { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #93c5fd; border-radius: 10px; padding: 16px; overflow-wrap: anywhere; }
 .college-settings-page .announcement-item p { margin: 0; font-size: .9rem; line-height: 1.7; white-space: pre-wrap; }
 .college-settings-page .announcement-item small { color: #64748b; font-size: .75rem; line-height: 1.6; }
@@ -269,6 +276,7 @@
 @media (max-width: 1100px) { .college-settings-page .settings-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 540px) {
   .college-settings-page .settings-card { padding: 20px 16px; }
+  .college-settings-page .announcements-list { max-height: 280px; padding-right: 6px; }
   .college-settings-page .closure-date-pair { grid-template-columns: 1fr; }
   .college-settings-page .form-actions .primary-button { width: 100%; }
 }

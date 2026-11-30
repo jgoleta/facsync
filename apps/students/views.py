@@ -20,7 +20,7 @@ from django.views.decorators.csrf import csrf_protect
 from apps.core.colleges import get_college_label
 from apps.faculty.models import ConsultationRequest, FacultyProfile, ScheduleEvent, WalkInQueue
 from apps.faculty.services.calendar_events import serialize_consultation_event, serialize_schedule_event
-from .models import FacultyStatusSubscription
+from .models import AnnouncementDismissal, FacultyStatusSubscription, StudentConsultationHide, StudentWalkInRestriction
 from .availability_browser import QUESTIONS, availability_answer
 from apps.core.department_updates import UPDATE_QUESTIONS
 from django.views.decorators.http import require_GET
@@ -228,8 +228,40 @@ def api_schedule_events(request):
 
 @login_required
 @role_required('student')
+@require_GET
+@never_cache
 def active_announcements(request):
-    return JsonResponse({'announcements': get_active_announcements(request.user.college, audience='students', student=request.user)})
+    announcements = active_announcement_queryset(audience='students', student=request.user)
+    if request.GET.get('unseen') == '1':
+        announcements = announcements.exclude(pk__in=AnnouncementDismissal.objects.filter(
+            student=request.user).values('announcement_id'))
+    return JsonResponse({'announcements': [
+        {'id': item.pk, 'college': item.department.name if item.department_id else item.get_college_display(),
+         'message': item.message, 'posted_at': timezone.localtime(item.posted_at).strftime('%b %d, %Y')}
+        for item in announcements.select_related('department')
+    ]})
+
+
+@login_required
+@role_required('student')
+@require_http_methods(['POST'])
+@csrf_protect
+def dismiss_announcements(request):
+    try:
+        ids = _json_body(request).get('announcement_ids')
+        if not isinstance(ids, list) or not ids or any(type(pk) is not int or pk <= 0 for pk in ids):
+            raise ValueError()
+    except ValueError:
+        return JsonResponse({'error': 'Provide valid announcement IDs.'}, status=400)
+    ids = set(ids)
+    eligible = active_announcement_queryset(audience='students', student=request.user).filter(pk__in=ids)
+    with transaction.atomic():
+        announcements = list(eligible)
+        if {item.pk for item in announcements} != ids:
+            return JsonResponse({'error': 'An announcement is no longer available. Refresh the page to see current announcements.'}, status=404)
+        for item in announcements:
+            AnnouncementDismissal.objects.get_or_create(student=request.user, announcement=item)
+    return JsonResponse({'success': True})
 
 
 @login_required
@@ -239,7 +271,8 @@ def consultation_requests(request):
     """Show only the signed-in student's consultation requests."""
     consultations = ConsultationRequest.objects.filter(
         user=request.user,
-    ).select_related('faculty__user').order_by(
+    ).exclude(pk__in=StudentConsultationHide.objects.filter(
+        student=request.user).values('consultation_id')).select_related('faculty__user').order_by(
         'date', 'start_time', 'requested_at', 'request_id',
     )
     for consultation in consultations:
@@ -247,9 +280,28 @@ def consultation_requests(request):
             connection = GoogleCalendarConnection.objects.filter(user_id=consultation.faculty.user_id).first()
             if connection:
                 refresh_consultation_meet_link(connection, consultation)
+        if consultation.status in {'pending', 'approved'}:
+            appointment_end = consultation.end_time or consultation.start_time
+            today = timezone.localdate()
+            current_time = timezone.localtime().time()
+            consultation.student_can_cancel = bool(
+                consultation.date < today
+                or (consultation.date == today and appointment_end and appointment_end < current_time)
+            )
     return render(request, 'students/consultationRequests.html', {
         'consultations': consultations,
     })
+
+
+@login_required
+@role_required('student')
+@require_http_methods(['POST'])
+@csrf_protect
+def api_hide_consultation(request, request_id):
+    """Hide an owned consultation from the student's list without deleting it."""
+    consultation = get_object_or_404(ConsultationRequest, request_id=request_id, user=request.user)
+    StudentConsultationHide.objects.get_or_create(student=request.user, consultation=consultation)
+    return JsonResponse({'success': True, 'request_id': request_id})
 
 
 @login_required
@@ -340,11 +392,40 @@ def api_bulk_delete_consultations(request):
 @require_http_methods(['POST'])
 @csrf_protect
 def api_request_consultation_cancellation(request, request_id):
-    """Reject student cancellation attempts; consultations cannot be cancelled by students."""
-    return JsonResponse(
-        {'error': 'Students cannot cancel consultations.'},
-        status=403,
-    )
+    """Cancel an owned pending/approved request after its appointment has passed."""
+    with transaction.atomic():
+        consultation = get_object_or_404(
+            ConsultationRequest.objects.select_for_update().select_related('faculty__user'),
+            request_id=request_id, user=request.user,
+        )
+        if consultation.status not in {'pending', 'approved'}:
+            return JsonResponse({'error': 'Only pending or approved consultations can be cancelled.'}, status=409)
+        appointment_end = consultation.end_time or consultation.start_time
+        now = timezone.localtime()
+        appointment_passed = consultation.date < now.date() or (
+            consultation.date == now.date() and appointment_end and appointment_end < now.time()
+        )
+        if not appointment_passed:
+            return JsonResponse({'error': 'You can cancel this consultation after its scheduled time has passed.'}, status=409)
+        if consultation.status == 'approved' and consultation.google_event_id:
+            connection = GoogleCalendarConnection.objects.filter(user=consultation.faculty.user).first()
+            if not connection or (consultation.google_calendar_id and consultation.google_calendar_id != connection.calendar_id):
+                return JsonResponse({'error': 'Reconnect the faculty calendar before cancelling this appointment.'}, status=409)
+            try:
+                delete_consultation_event(connection, consultation)
+            except GoogleCalendarError:
+                return JsonResponse({'error': 'Unable to remove the calendar event. Please try again later.'}, status=502)
+        consultation.status = 'cancelled'
+        consultation.google_event_id = None
+        consultation.google_calendar_id = None
+        consultation.google_meet_link = ''
+        consultation.calendar_sync_status = 'cancelled'
+        consultation.calendar_sync_error = ''
+        consultation.save(update_fields=['status', 'google_event_id', 'google_calendar_id', 'google_meet_link', 'calendar_sync_status', 'calendar_sync_error'])
+        create_notification(recipient=consultation.faculty.user, notification_type='booking_confirmation',
+            title='Consultation cancelled', message=f'{request.user.get_full_name() or request.user.username} cancelled consultation {consultation.request_id}.',
+            url='/faculty/dashboard/')
+    return JsonResponse({'success': True, 'status': consultation.status, 'request_id': consultation.request_id})
 
 def _consultation_json(consultation):
     """Serialize a student's consultation for the booking and listing APIs."""
@@ -528,7 +609,7 @@ def home(request):
     )
 
     student_college = request.user.department.name if request.user.department_id else request.user.school.name
-    college_announcement = active_announcement_queryset(request.user.college, audience='students', student=request.user).first()
+    student_announcements = list(active_announcement_queryset(request.user.college, audience='students', student=request.user))
     eligible_faculty = StudentEligibility(request.user).faculty()
     available_faculty = eligible_faculty.filter(current_status='available')
     available_faculty_count = available_faculty.count()
@@ -542,7 +623,7 @@ def home(request):
         'available_faculty_count': available_faculty_count,
         'department_faculty_count': department_faculty_count,
         'student_college': student_college,
-        'college_announcement': college_announcement,
+        'student_announcements': student_announcements,
     })
 
 
@@ -616,6 +697,8 @@ def api_walk_in_status(request):
     if allowed:
         refresh_faculty_status(faculty)
     closure = unit_closures(faculty.user).filter(is_closed=True).first() if allowed else None
+    restriction = StudentWalkInRestriction.objects.filter(student=request.user).first()
+    banned_until = restriction.banned_until if restriction and restriction.banned_until and restriction.banned_until > timezone.now() else None
     return JsonResponse({
         'faculty_id': faculty.faculty_id,
         'faculty_name': faculty.user.get_full_name() or faculty.user.username,
@@ -624,6 +707,7 @@ def api_walk_in_status(request):
         'walk_ins_enabled': faculty.walk_ins_enabled if allowed else False,
         'college_closed': bool(closure),
         'closure_reason': closure.reason if closure else '',
+        'walk_in_banned_until': banned_until.isoformat() if banned_until else None,
         'queue': _walk_in_json(queue) if queue else None,
     })
 
@@ -649,6 +733,17 @@ def api_join_walk_in_queue(request):
         from apps.core.models import School
         School.objects.select_for_update().get(pk=request.user.school_id)
         student = User.objects.select_for_update().get(pk=request.user.pk)
+        restriction = StudentWalkInRestriction.objects.filter(student=student).first()
+        now = timezone.now()
+        if restriction and restriction.banned_until and restriction.banned_until > now:
+            return JsonResponse({
+                'error': 'You are temporarily unable to join walk-in queues after three cancellations.',
+                'banned_until': restriction.banned_until.isoformat(),
+            }, status=429)
+        if restriction and restriction.banned_until:
+            restriction.cancellation_count = 0
+            restriction.banned_until = None
+            restriction.save(update_fields=['cancellation_count', 'banned_until'])
         faculty = get_object_or_404(
             FacultyProfile.objects.select_for_update().select_related('user'),
             faculty_id=faculty_id, user__is_active=True, user__account_status='active',

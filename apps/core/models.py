@@ -21,7 +21,7 @@ class User(AbstractUser, SchoolScopedModel):
         ('faculty', 'Faculty'),
         ('depthead', 'College Head'),
         ('officeadmin', 'Office Admin'),
-        ('superadmin', 'School Admin'),
+        ('schooladmin', 'School Admin'),
         ('systemadmin', 'Super Admin'),
     ]
     

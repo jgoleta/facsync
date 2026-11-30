@@ -19,7 +19,7 @@ class SystemAwareUserChangeForm(UserChangeForm):
             raise ValidationError('School accounts must be assigned to a school.')
         if self.instance.pk:
             prior = User.objects.get(pk=self.instance.pk)
-            removes_school_admin = (data.get('role') != 'superadmin' or not data.get('is_active')
+            removes_school_admin = (data.get('role') not in {'schooladmin', 'superadmin'} or not data.get('is_active')
                 or data.get('account_status') != 'active' or data.get('school') != prior.school)
             if removes_school_admin:
                 require_replacement_superadmin(prior)
