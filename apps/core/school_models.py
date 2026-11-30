@@ -142,7 +142,10 @@ class School(models.Model):
             locked = type(self).objects.select_for_update().get(pk=self.pk)
             removed = set(locked.educational_levels) - set(levels)
             if User._base_manager.filter(school_id=self.pk, role='student', educational_level__in=removed).exists():
-                raise ValidationError('A level cannot be removed while students are assigned to it.')
+                raise ValidationError(
+                    'A level cannot be removed while students are assigned to it. '
+                    'This does not change existing student profiles.'
+                )
             before = locked.educational_levels
             if before != levels:
                 locked.educational_levels = levels
