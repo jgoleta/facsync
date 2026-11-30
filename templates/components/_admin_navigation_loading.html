@@ -1,5 +1,5 @@
 {% load static %}
-<link rel="stylesheet" href="{% static 'css/admin_navigation_loading.css' %}?v=20261112-directory-actions">
+<link rel="stylesheet" href="{% static 'css/admin_navigation_loading.css' %}?v=20261130-schedule-matching">
 <script id="admin-navigation-destinations" type="application/json">
 {
   "{% url 'depthead:admin_dashboard' %}": ["{% if request.user.role == 'officeadmin' %}Office Overview{% else %}Department Overview{% endif %}", "dashboard"],
@@ -17,7 +17,8 @@
   "{% url 'superadmin:manage_admins' %}": ["Manage Admins", "table"],
   "{% url 'superadmin:manage_superadmins' %}": ["Manage School Admins", "superadmins"],
   "{% url 'superadmin:manage_faculty' %}": ["Manage Faculty", "table"],
-  "{% url 'superadmin:manage_students' %}": ["Manage Students", "table"]
+  "{% url 'superadmin:manage_students' %}": ["Manage Students", "table"],
+  "{% url 'superadmin:faculty_schedule_matching' %}": ["Faculty Schedule Matching", "schedule-matching"]
 }
 </script>
-<script src="{% static 'js/admin_navigation_loading.js' %}?v=20261112-directory-actions" defer></script>
+<script src="{% static 'js/admin_navigation_loading.js' %}?v=20261130-schedule-matching" defer></script>
