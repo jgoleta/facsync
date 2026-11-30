@@ -23,7 +23,7 @@ from apps.faculty.models import (
 )
 
 from .schedule_conflicts import (
-    eligible_schedule_events, schedule_intervals, occurrence_interval,
+    eligible_schedule_events, schedule_intervals, occurrence_interval, occurs_on,
 )
 
 
@@ -745,6 +745,33 @@ def sync_google_calendar(user):
                     date__isnull=True,
                     managed_by_facsync=True,
                 ).first()
+                if not recurring_master:
+                    recurring_values = _google_event_values(item)
+                    occurrence_date = recurring_values['date'] if recurring_values else None
+                    if recurring_values and occurrence_date:
+                        candidates = ScheduleEvent.objects.filter(
+                            faculty=faculty,
+                            is_csv_upload=True,
+                            uploaded_by_id=faculty.user_id,
+                            google_event_id__isnull=True,
+                            date__isnull=True,
+                            title=recurring_values['title'],
+                            start_time=recurring_values['start_time'],
+                            end_time=recurring_values['end_time'],
+                        )
+                        recurring_master = next(
+                            (candidate for candidate in candidates if occurs_on(candidate, occurrence_date)),
+                            None,
+                        )
+                        if recurring_master:
+                            recurring_master.google_event_id = recurring_event_id
+                            recurring_master.google_calendar_id = connection.calendar_id
+                            recurring_master.sync_state = 'synced'
+                            recurring_master.sync_error = ''
+                            recurring_master.save(update_fields=[
+                                'google_event_id', 'google_calendar_id', 'sync_state',
+                                'sync_error', 'updated_at',
+                            ])
                 if recurring_master:
                     ScheduleEvent.objects.filter(
                         faculty=faculty,
@@ -762,6 +789,27 @@ def sync_google_calendar(user):
             values = _google_event_values(item, existing=event)
             if values is None:
                 continue
+
+            if event is None:
+                event = ScheduleEvent.objects.filter(
+                    faculty=faculty,
+                    is_csv_upload=True,
+                    uploaded_by_id=faculty.user_id,
+                    google_event_id__isnull=True,
+                    date=values['date'],
+                    title=values['title'],
+                    start_time=values['start_time'],
+                    end_time=values['end_time'],
+                    location=values['location'],
+                ).first()
+            if event is not None and event.is_csv_upload:
+                # A prior sync may have imported this same Google event as a
+                # separate local row before the CSV row could be matched.
+                ScheduleEvent.objects.filter(
+                    faculty=faculty,
+                    google_calendar_id=connection.calendar_id,
+                    google_event_id=event_id,
+                ).exclude(pk=event.pk).delete()
 
             if event_kind == 'consultation':
                 consultation_id = private.get('facsync_id')

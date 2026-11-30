@@ -48,6 +48,41 @@ document.addEventListener("DOMContentLoaded", () => {
   let scheduleCrudLoadingCount = 0;
   let deleteEventConfirmResolver = null;
 
+  function askScheduleUploadConfirmation(changes) {
+    return new Promise((resolve) => {
+      const overlay = document.createElement("div");
+      overlay.className = "modal-overlay schedule-upload-confirm-overlay";
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-labelledby", "scheduleUploadConfirmTitle");
+      overlay.innerHTML = `
+        <div class="modal-content schedule-upload-confirm-modal">
+          <h2 id="scheduleUploadConfirmTitle">Review schedule changes</h2>
+          <p>This CSV will change your uploaded schedule. Existing manual and Google Calendar entries will be protected.</p>
+          <div class="schedule-upload-change-summary">
+            <span><strong>${changes.added?.length || 0}</strong> Added</span>
+            <span><strong>${changes.updated?.length || 0}</strong> Updated</span>
+            <span><strong>${changes.removed?.length || 0}</strong> Missing — kept</span>
+          </div>
+          <div class="schedule-upload-confirm-actions">
+            <button type="button" class="secondary-button" data-upload-cancel>Cancel</button>
+            <button type="button" class="primary-button" data-upload-confirm>Continue</button>
+          </div>
+        </div>`;
+      const finish = (confirmed) => {
+        overlay.remove();
+        resolve(confirmed);
+      };
+      overlay.addEventListener("click", (event) => {
+        if (event.target === overlay || event.target.closest("[data-upload-cancel]")) finish(false);
+        if (event.target.closest("[data-upload-confirm]")) finish(true);
+      });
+      window.renderScheduleUploadDetails(overlay, changes);
+      document.body.appendChild(overlay);
+      overlay.querySelector("[data-upload-cancel]")?.focus();
+    });
+  }
+
   function askDeleteConfirmation(message, recurring = false) {
     return new Promise((resolve) => {
       deleteEventConfirmResolver = resolve;
@@ -524,15 +559,31 @@ document.addEventListener("DOMContentLoaded", () => {
     setScheduleUploadStatus("Validating and saving schedule...");
     showScheduleCrudLoading("Uploading schedule...");
     try {
-      const response = await fetch("/faculty/api/schedule/upload/", {
-        method: "POST",
-        headers: requestHeaders(),
-        body: formData,
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const details = (data.errors || [data.error || "Unable to upload schedule."]).join(" ");
-        throw new Error(details);
+      let data;
+      let confirmed = false;
+      while (true) {
+        const response = await fetch("/faculty/api/schedule/upload/", {
+          method: "POST",
+          headers: requestHeaders(),
+          body: formData,
+        });
+        data = await response.json().catch(() => ({}));
+        if (response.status === 409 && data.requires_confirmation && !confirmed) {
+          const changes = data.changes || {};
+          hideScheduleCrudLoading();
+          const shouldContinue = await askScheduleUploadConfirmation(changes);
+          if (!shouldContinue) throw new Error("Schedule upload cancelled.");
+          showScheduleCrudLoading("Uploading schedule...");
+          formData.append("confirm_upload", "true");
+          formData.set("preview_token", data.preview_token);
+          confirmed = true;
+          continue;
+        }
+        if (!response.ok) {
+          const details = (data.errors || [data.error || "Unable to upload schedule."]).join(" ");
+          throw new Error(details);
+        }
+        break;
       }
       setScheduleUploadStatus(data.message || "Schedule uploaded successfully.");
       facultyFeedback?.showToast(data.message || "Schedule uploaded successfully.");

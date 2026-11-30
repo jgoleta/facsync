@@ -14,13 +14,12 @@ from apps.core.models import User, UserRole, FacultyInvite, OfficeClosure, Colle
 from apps.core.forms import CollegeAnnouncementForm, CollegeDescriptionForm, OfficeDescriptionForm
 from django.contrib import messages
 from .forms import FacultyInviteForm, OfficeClosureForm, SharedWindowForm
-from apps.faculty.models import FacultyProfile, GoogleCalendarConnection, ScheduleEvent
-from apps.faculty.services.google_calendar import GoogleCalendarError, create_google_event
-from apps.faculty.services.schedule_duplicates import schedule_event_key
+from apps.faculty.models import FacultyProfile, ScheduleEvent
 from apps.core.services import send_schedule_uploaded_email
 from apps.faculty.views import (
     SCHEDULE_CSV_HEADERS, SCHEDULE_REQUIRED_FIELDS, SCHEDULE_TEMPLATE_FIELDS, _event_json,
-    _parse_schedule_csv, _schedule_csv_row, schedule_template_headers,
+    _parse_schedule_csv, _schedule_csv_row, _save_uploaded_schedule, ScheduleUploadConfirmationRequired,
+    ScheduleUploadConflict, schedule_template_headers,
     schedule_template_columns,
 )
 from django.utils import timezone
@@ -111,6 +110,18 @@ def _user_scope(request):
 def _profile_scope(request):
     scope = request.managed_scope
     return {'user__department_id__in': scope.department_ids} if isinstance(scope, DepartmentScope) else {'college_id__iexact': scope}
+
+
+TEMPLATE_UPLOAD_LOCK_MESSAGE = (
+    'Template editing is locked while uploaded schedules exist. Delete all uploaded '
+    'schedules for faculty in your managed departments before editing the template, '
+    'including schedules uploaded by faculty or admins.'
+)
+
+
+def _has_uploaded_schedules(request):
+    profiles = FacultyProfile.objects.filter(**_profile_scope(request))
+    return ScheduleEvent.objects.filter(faculty__in=profiles, is_csv_upload=True).exists()
 
 
 def _target_department(request):
@@ -497,6 +508,9 @@ def admin_faculty(request):
             for field, label in SCHEDULE_TEMPLATE_FIELDS
         ],
         'schedule_template_columns': schedule_template_columns(college.schedule_template if college else None),
+        'schedule_required_fields': SCHEDULE_REQUIRED_FIELDS,
+        'schedule_template_locked': _has_uploaded_schedules(request),
+        'schedule_template_lock_message': TEMPLATE_UPLOAD_LOCK_MESSAGE,
     })
 
 
@@ -534,7 +548,7 @@ def faculty_schedule_template(request):
 @role_required('depthead')
 @csrf_protect
 def upload_faculty_schedule(request, faculty_id):
-    """Append a validated CSV schedule to a selected faculty member in this college."""
+    """Preview and apply system-only CSV changes for a faculty member in this college."""
     if request.method != 'POST':
         return JsonResponse({'error': 'Only POST requests are allowed.'}, status=405)
     faculty = get_object_or_404(
@@ -554,103 +568,39 @@ def upload_faculty_schedule(request, faculty_id):
         return JsonResponse({'error': 'The schedule was not saved.', 'errors': errors}, status=400)
 
     updated_at = timezone.now()
-    with transaction.atomic():
-        existing_keys = {
-            schedule_event_key(values)
-            for values in ScheduleEvent.objects.filter(faculty=faculty).values(
-                'title', 'date', 'day_of_week', 'start_month', 'end_month',
-                'recurrence_start_date', 'recurrence_end_date', 'start_time', 'end_time',
+    try:
+        with transaction.atomic():
+            events, skipped_count = _save_uploaded_schedule(
+                faculty, rows, request.user,
+                confirm=request.POST.get('confirm_upload') == 'true',
+                token=request.POST.get('preview_token', ''),
+                template=college.schedule_template if college else None,
             )
-        }
-        new_rows = []
-        skipped_count = 0
-        for row in rows:
-            key = schedule_event_key(row)
-            if key in existing_keys:
-                skipped_count += 1
-                continue
-            existing_keys.add(key)
-            new_rows.append(row)
-        events = ScheduleEvent.objects.bulk_create([
-            ScheduleEvent(
-                faculty=faculty,
-                title=row['title'],
-                offering_id=row['offering_id'],
-                subject_code=row['subject_code'],
-                section=row['section'],
-                units=row['units'],
-                lecture=row['lecture'],
-                lab=row['lab'],
-                extra_attributes=row.get('extra_attributes', {}),
-                uploaded_by=request.user,
-                is_csv_upload=True,
-                description=row['description'],
-                location=row['room'],
-                schedule_status=row['status'],
-                event_type=row['event_type'],
-                date=row['date'],
-                day_of_week=row['day_of_week'],
-                start_month=row['start_month'],
-                end_month=row['end_month'],
-                recurrence_start_date=row['recurrence_start_date'],
-                recurrence_end_date=row['recurrence_end_date'],
-                start_time=row['start_time'],
-                end_time=row['end_time'],
-                managed_by_facsync=True,
-                sync_state='local',
-            )
-            for row in new_rows
-        ])
-        if events:
-            faculty.schedule_last_updated_at = updated_at
-            faculty.save(update_fields=['schedule_last_updated_at'])
-
+    except ScheduleUploadConfirmationRequired as exc:
+        return JsonResponse({'error': 'Confirmation required.', 'requires_confirmation': True, 'changes': exc.changes, 'preview_token': exc.token}, status=409)
+    except ScheduleUploadConflict as exc:
+        return JsonResponse({'error': str(exc)}, status=409)
     calendar_sync = {
-        'requested': request.POST.get('sync_to_google') == 'true',
-        'status': 'not_requested',
+        'requested': False,
+        'status': 'system_only',
         'synced_count': 0,
     }
-    if calendar_sync['requested']:
-        connection = GoogleCalendarConnection.objects.filter(user=faculty.user).first()
-        if connection is None:
-            calendar_sync.update(
-                status='not_connected',
-                message='The faculty member has not connected a Google Calendar.',
-            )
-        else:
-            try:
-                for event in events:
-                    google_event = create_google_event(connection, event)
-                    event.google_event_id = google_event.get('id')
-                    event.google_calendar_id = connection.calendar_id
-                    event.sync_state = 'synced'
-                    event.sync_error = ''
-                    event.save(update_fields=[
-                        'google_event_id', 'google_calendar_id', 'sync_state', 'sync_error',
-                    ])
-                    calendar_sync['synced_count'] += 1
-                calendar_sync['status'] = 'synced'
-            except GoogleCalendarError as exc:
-                calendar_sync.update(status='failed', message=str(exc))
-                logger.exception(
-                    'Failed to sync uploaded schedule to Google Calendar for faculty %s',
-                    faculty.faculty_id,
-                )
 
     email_sent = False
     try:
-        email_sent = send_schedule_uploaded_email(faculty.user, events, request.user)
+        if events:
+            email_sent = send_schedule_uploaded_email(faculty.user, events, request.user)
     except Exception:
         logger.exception('Failed to send schedule upload email for faculty %s', faculty.faculty_id)
 
     return JsonResponse({
-        'message': f'Schedule uploaded for {faculty.user.get_full_name() or faculty.user.username}. {len(events)} row(s) added.',
+        'message': f'Schedule saved in FacSync for {faculty.user.get_full_name() or faculty.user.username}. {len(events)} row(s) processed. Admin uploads are stored only in the system calendar and are not sent to Google Calendar.',
         'email_sent': email_sent,
         'added_count': len(events),
         'skipped_count': skipped_count,
         'calendar_sync': calendar_sync,
         'last_updated_at': updated_at.isoformat(),
-        'preview': [_schedule_csv_row(event) for event in events],
+        'preview': [_schedule_csv_row(event) for event in ScheduleEvent.objects.filter(faculty=faculty, is_csv_upload=True).order_by('pk')],
         'template_columns': schedule_template_columns(college.schedule_template if college else None),
         'events': [_event_json(event) for event in events],
     }, status=201)
@@ -1111,8 +1061,8 @@ def save_schedule_template(request):
         submitted_columns = json.loads(request.POST.get('template_columns', '[]'))
     except (TypeError, ValueError):
         submitted_columns = []
-    if not isinstance(submitted_columns, list) or not submitted_columns or len(submitted_columns) > 32:
-        messages.error(request, 'Add between 1 and 32 schedule template attributes.')
+    if not isinstance(submitted_columns, list) or not submitted_columns or len(submitted_columns) > 13:
+        messages.error(request, 'Schedule templates can contain at most 13 attributes.')
         return redirect('depthead:admin_faculty')
 
     columns = []
@@ -1155,6 +1105,13 @@ def save_schedule_template(request):
         messages.error(request, 'No department or college was found for this admin account.')
         return redirect('depthead:admin_faculty')
     with transaction.atomic():
+        # Uploads take the same faculty-user lock before saving. Recheck after
+        # acquiring it so an upload cannot slip between this check and the save.
+        profile_users = FacultyProfile.objects.filter(**_profile_scope(request)).values('user_id')
+        list(User.objects.select_for_update().filter(pk__in=profile_users).order_by('pk'))
+        if _has_uploaded_schedules(request):
+            messages.error(request, TEMPLATE_UPLOAD_LOCK_MESSAGE)
+            return redirect('depthead:admin_faculty')
         for target in targets:
             target.schedule_template = {'columns': columns}
             target.save(update_fields=['schedule_template'])

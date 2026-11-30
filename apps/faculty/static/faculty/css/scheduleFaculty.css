@@ -275,6 +275,45 @@
   padding-right: 34px;
 }
 
+.schedule-upload-confirm-modal {
+  max-height: 90vh;
+  overflow-y: auto;
+  width: min(460px, calc(100% - 32px));
+  padding: 26px;
+  box-sizing: border-box;
+  background-color: #fff;
+  border: 1px solid #e2ebf6;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.2);
+  border-radius: 16px;
+}
+
+.schedule-upload-confirm-modal h2 { margin: 0 0 8px; color: var(--text); }
+.schedule-upload-details { max-height: 40vh; overflow-y: auto; margin: 16px 0; }
+.schedule-upload-details section { border-bottom: 1px solid #e2ebf6; padding: 12px 0; overflow-wrap: anywhere; }
+.schedule-upload-confirm-modal p { margin: 0; color: var(--muted); line-height: 1.55; }
+.schedule-upload-change-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 20px 0;
+}
+.schedule-upload-change-summary span {
+  padding: 12px 8px;
+  border: 1px solid #e2ebf6;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: .78rem;
+  text-align: center;
+}
+.schedule-upload-change-summary strong { display: block; margin-bottom: 3px; color: var(--text); font-size: 1.2rem; }
+.schedule-upload-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+@media (max-width: 480px) {
+  .schedule-upload-change-summary { gap: 6px; }
+  .schedule-upload-confirm-actions { flex-direction: column-reverse; }
+  .schedule-upload-confirm-actions button { width: 100%; }
+}
+
 .schedule-preview-header {
   display: flex;
   align-items: center;
