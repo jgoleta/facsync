@@ -3,12 +3,12 @@
     href="{% url 'systemadmin:invite_add' %}">+ Invite School Admin</a>{% endblock %}
 {% block content %}
 <div data-system-directory="superadmins">
-    <div class="system-directory-toolbar"><label class="system-school-filter" for="system-school-filter"><span>School —
-                accounts and invitations</span><select id="system-school-filter">
-                <option value="all">All schools</option>{% for school in filter_schools %}<option
-                    value="{{ school.pk }}">{{ school.name }}{% if not school.is_active %} (suspended){% endif %}
-                </option>{% endfor %}<option value="unassigned">Unassigned</option>
-            </select></label></div>
+    <div class="system-directory-toolbar"><form method="get" data-school-filter><label class="system-school-filter" for="system-school-filter"><span>School —
+                accounts and invitations</span><select id="system-school-filter" name="school">
+                <option value="all"{% if school_filter == 'all' %} selected{% endif %}>All schools</option>{% for school in filter_schools %}<option
+                    value="{{ school.pk }}"{% if school_filter == school.pk|stringformat:'s' %} selected{% endif %}>{{ school.name }}{% if not school.is_active %} (suspended){% endif %}
+                </option>{% endfor %}<option value="unassigned"{% if school_filter == 'unassigned' %} selected{% endif %}>Unassigned</option>
+            </select></label><noscript><button type="submit" class="btn-secondary">Apply school</button></noscript></form></div>
     <section class="management-table-wrapper system-directory-card" data-directory-section
         aria-labelledby="superadmin-directory-title">
         <div class="management-table-header">
@@ -74,7 +74,7 @@
             </table>
         </div>
         <nav class="management-pagination" aria-label="Registered School Admins pagination"><span>Page {{ administrators.number }} of {{ administrators.paginator.num_pages }}</span>
-            <div>{% if administrators.has_previous %}<a class="btn-secondary" href="?accounts_page={{ administrators.previous_page_number }}&amp;invitations_page={{ request.GET.invitations_page|default:1 }}" aria-label="Previous Registered School Admins page">&lt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&lt;</span>{% endif %}{% if administrators.has_next %}<a class="btn-secondary" href="?accounts_page={{ administrators.next_page_number }}&amp;invitations_page={{ request.GET.invitations_page|default:1 }}" aria-label="Next Registered School Admins page">&gt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&gt;</span>{% endif %}</div>
+            <div>{% if administrators.has_previous %}<a class="btn-secondary" href="{% querystring school=school_filter accounts_page=administrators.previous_page_number invitations_page=invitations.number %}" aria-label="Previous Registered School Admins page">&lt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&lt;</span>{% endif %}{% if administrators.has_next %}<a class="btn-secondary" href="{% querystring school=school_filter accounts_page=administrators.next_page_number invitations_page=invitations.number %}" aria-label="Next Registered School Admins page">&gt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&gt;</span>{% endif %}</div>
         </nav>
     </section>
     <section class="management-table-wrapper system-directory-card" data-directory-section
@@ -149,7 +149,7 @@
             </table>
         </div>
         <nav class="management-pagination" aria-label="School Admin Invitations pagination"><span>Page {{ invitations.number }} of {{ invitations.paginator.num_pages }}</span>
-            <div>{% if invitations.has_previous %}<a class="btn-secondary" href="?invitations_page={{ invitations.previous_page_number }}&amp;accounts_page={{ request.GET.accounts_page|default:1 }}" aria-label="Previous School Admin Invitations page">&lt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&lt;</span>{% endif %}{% if invitations.has_next %}<a class="btn-secondary" href="?invitations_page={{ invitations.next_page_number }}&amp;accounts_page={{ request.GET.accounts_page|default:1 }}" aria-label="Next School Admin Invitations page">&gt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&gt;</span>{% endif %}</div>
+            <div>{% if invitations.has_previous %}<a class="btn-secondary" href="{% querystring school=school_filter invitations_page=invitations.previous_page_number accounts_page=administrators.number %}" aria-label="Previous School Admin Invitations page">&lt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&lt;</span>{% endif %}{% if invitations.has_next %}<a class="btn-secondary" href="{% querystring school=school_filter invitations_page=invitations.next_page_number accounts_page=administrators.number %}" aria-label="Next School Admin Invitations page">&gt;</a>{% else %}<span class="btn-secondary pagination-disabled" aria-disabled="true">&gt;</span>{% endif %}</div>
         </nav>
     </section>
 </div>

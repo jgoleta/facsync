@@ -2,7 +2,7 @@
 {% block content %}
 <div id="system-form-content" data-form-title="{{ title }}">
 <section class="management-table-wrapper system-form-card">
-    <form method="post" action="{{ request.path }}" class="system-form" data-system-action data-processing-label="{% if form.email and form.school %}Sending invitation email…{% else %}Saving changes…{% endif %}">
+    <form method="post" action="{{ request.path }}" class="system-form" data-system-action data-current-domain="{{ form.saved_domain|default:'' }}" data-processing-label="{% if form.email and form.school %}Sending invitation email…{% else %}Saving changes…{% endif %}">
         {% csrf_token %}
         {{ form.non_field_errors }}
         {% for field in form %}<div class="system-field">
