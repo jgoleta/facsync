@@ -20,7 +20,7 @@
         <a href="{% url 'faculty:profile' %}" class="nav-btn">Profile</a>
         {% elif workspace == 'depthead' or workspace == 'officeadmin' %}
         <a href="{% url 'depthead:admin_dashboard' %}" class="nav-btn">Dashboard</a>
-        {% elif workspace == 'superadmin' %}
+        {% elif workspace == 'schooladmin' or workspace == 'superadmin' %}
         <a href="{% url 'superadmin:superadmin_dashboard' %}" class="nav-btn">Dashboard</a>
         {% endif %}
         <a href="{% url 'account_logout' %}" class="nav-btn logout-btn">Logout</a>

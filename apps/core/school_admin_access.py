@@ -18,7 +18,7 @@ def validate_school_admin_permissions(value):
 
 
 def has_school_admin_permission(user, feature):
-    if (not user.is_authenticated or user.role != 'superadmin' or not user.school_id
+    if (not user.is_authenticated or user.role not in {'schooladmin', 'superadmin'} or not user.school_id
             or not user.is_active or user.account_status != 'active'):
         return False
     if user.school_admin_full_access:

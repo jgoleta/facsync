@@ -35,11 +35,11 @@ class Command(BaseCommand):
             if user:
                 if not options['convert_existing']:
                     raise CommandError('Account exists. Preview again with --convert-existing to convert it.')
-                if user.role != 'superadmin' or not user.school_id or not user.is_active or user.account_status != 'active':
+                if user.role not in {'schooladmin', 'superadmin'} or not user.school_id or not user.is_active or user.account_status != 'active':
                     raise CommandError('Only an active school-assigned School Admin can be converted.')
                 school = School.objects.select_for_update().get(pk=user.school_id)
                 user = User.objects.select_for_update().get(pk=user.pk)
-                if (user.role != 'superadmin' or user.school_id != school.pk
+                if (user.role not in {'schooladmin', 'superadmin'} or user.school_id != school.pk
                         or not user.is_active or user.account_status != 'active'):
                     raise CommandError('The account assignment changed. Review it and preview again.')
                 try:

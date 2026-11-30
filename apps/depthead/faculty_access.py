@@ -27,7 +27,7 @@ def add_faculty_access(actor, user_id, department=None):
     target = User.objects.select_for_update().get(pk=user_id, school_id=actor.school_id)
     if has_role(target, 'faculty'):
         raise ValidationError('This account already has Faculty access. Use Edit Faculty Assignment to change its department.')
-    if target.role in {'student', 'superadmin'} or not any(has_role(target, role) for role in ('depthead', 'officeadmin')):
+    if target.role in {'student', 'schooladmin', 'superadmin'} or not any(has_role(target, role) for role in ('depthead', 'officeadmin')):
         raise ValidationError('Faculty access can only be added to Department Head or Office Admin accounts. Student and School Admin accounts must remain single-role accounts.')
     if not target.is_active or target.account_status != 'active':
         raise ValidationError('Reactivate this account before adding Faculty access.')

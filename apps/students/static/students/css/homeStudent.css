@@ -34,13 +34,20 @@ body {
   box-shadow: var(--shadow);
 }
 
+.home-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+
 .page-intro {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1fr));
   gap: 24px;
   padding: 36px;
   margin-bottom: 22px;
-  align-items: center;
+  align-items: stretch;
 }
 
 .page-intro .intro-copy {
@@ -49,11 +56,13 @@ body {
 
 .intro-visual {
   display: grid;
-  place-items: center;
+  align-items: stretch;
 }
 
 .visual-card {
   width: 100%;
+  height: 100%;
+  box-sizing: border-box;
   min-height: 220px;
   padding: 24px;
   border-radius: 24px;
@@ -155,31 +164,51 @@ body {
 }
 
 .announcement-banner {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 18px;
-  padding: 24px 28px;
-  align-items: center;
-  margin-bottom: 28px;
-  background: linear-gradient(180deg, rgba(255, 242, 235, 0.95), rgba(255, 242, 235, 0.7));
-  border-color: rgba(252, 211, 77, 0.4);
+  min-width: 0;
+  min-height: 340px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 26px 24px 24px;
+  align-items: stretch;
+  margin: 0;
+  overflow: hidden;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.06);
 }
+
+.announcement-banner::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  content: '';
+  background: #93c5fd;
+}
+
+.announcement-banner > div:nth-child(2) {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.announcement-banner .student-announcements-list { grid-column: 1 / -1; }
+.announcement-empty-text { grid-column: 2; }
 
 .announcement-title,
 .page-intro .eyebrow {
   color: #d97706;
 }
 
-.announcement-icon {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 1.2rem;
+.announcement-banner .announcement-title {
+  margin-top: 0;
+  margin-bottom: 10px;
+  color: #2563eb;
+  font-size: 0.76rem;
 }
 
 .announcement-text {
@@ -187,7 +216,78 @@ body {
   color: var(--text);
   font-size: 0.98rem;
   line-height: 1.7;
+  overflow-wrap: anywhere;
 }
+
+.student-announcements-list {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  gap: 10px;
+  max-height: none;
+  margin-top: 14px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #93c5fd transparent;
+}
+
+.student-announcements-list::-webkit-scrollbar { width: 7px; }
+.student-announcements-list::-webkit-scrollbar-track { background: transparent; }
+.student-announcements-list::-webkit-scrollbar-thumb { border-radius: 999px; background: #93c5fd; }
+
+.student-announcement-item {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #93c5fd;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.student-announcement-item small {
+  display: block;
+  margin-top: 8px;
+  color: #64748b;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.announcement-list-trigger {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 9px 14px 9px 16px;
+  border: 1px solid rgba(22, 113, 197, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #155e9f;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(22, 113, 197, 0.08);
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.announcement-list-trigger:hover,
+.announcement-list-trigger:focus-visible {
+  border-color: rgba(22, 113, 197, 0.55);
+  background: #ffffff;
+  box-shadow: 0 8px 18px rgba(22, 113, 197, 0.14);
+  transform: translateY(-1px);
+}
+
+.announcement-list-trigger:focus-visible {
+  outline: 3px solid rgba(22, 113, 197, 0.2);
+  outline-offset: 2px;
+}
+
 
 .student-home-grid {
   display: grid;
@@ -464,6 +564,27 @@ body {
     grid-template-columns: 1fr;
     padding: 24px;
   }
+
+  .home-highlights {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .announcement-banner {
+    min-height: 0;
+    height: auto;
+  }
+
+  .announcement-banner > div:nth-child(2) {
+    height: auto;
+  }
+
+  .student-announcements-list {
+    max-height: 280px;
+    flex: initial;
+  }
+
+  .announcement-empty-text { grid-column: 1; }
 
   .intro-actions {
     justify-content: flex-start;

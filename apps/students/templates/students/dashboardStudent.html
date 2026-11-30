@@ -93,9 +93,6 @@
     <script src="{% static 'students/js/studentFeedback.js' %}?v=20261129-toast-layer"></script>
     <script src="{% static 'students/js/dashboardStudent.js' %}?v=20261127-schedule-loading"></script>
     <script src="{% static 'js/notifications.js' %}"></script>
-{% url 'students:active_announcements' as announcement_fetch_url %}
-    {% include 'partials/announcementModal.html' %}
-    <script src="{% static 'js/announcements.js' %}?v=20260927-login-session"></script>
     {% include 'students/partials/availability_browser.html' %}
     <script src="{% static 'depthead/js/analytics_browser.js' %}?v=20261014-modal" defer></script>
 </body>

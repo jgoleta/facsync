@@ -18,9 +18,11 @@ urlpatterns = [
     path('api/consultation-requests/<str:request_id>/', views.api_delete_consultation, name='api_delete_consultation'),
     path('api/consultation-requests/<str:request_id>/rating/', views.rate_consultation, name='rate_consultation'),
     path('api/consultation-requests/<str:request_id>/request-cancellation/', views.api_request_consultation_cancellation, name='api_request_consultation_cancellation'),
+    path('api/consultation-requests/<str:request_id>/hide/', views.api_hide_consultation, name='api_hide_consultation'),
     path('api/walk-ins/status/', views.api_walk_in_status, name='api_walk_in_status'),
     path('api/walk-ins/join/', views.api_join_walk_in_queue, name='api_join_walk_in_queue'),
     path('api/faculty-statuses/', views.api_faculty_statuses, name='api_faculty_statuses'),
     path('api/faculty/<str:faculty_id>/notification-subscription/', views.api_faculty_status_subscription, name='api_faculty_status_subscription'),
     path('announcements/active/', views.active_announcements, name='active_announcements'),
+    path('announcements/dismiss/', views.dismiss_announcements, name='dismiss_announcements'),
 ]

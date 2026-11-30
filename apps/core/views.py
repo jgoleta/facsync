@@ -129,7 +129,7 @@ def post_login_redirect(request):
         return redirect('depthead:admin_dashboard')
     elif selected == 'officeadmin':
         return redirect('depthead:admin_dashboard')
-    elif selected == 'superadmin':
+    elif selected in {'schooladmin', 'superadmin'}:
         return redirect('superadmin:superadmin_dashboard')
 
     return redirect('core:landing')

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FacSync | My Consultations</title>
-    <link rel="stylesheet" href="{% static 'students/css/consultationRequests.css' %}?v=20261127-centered-status-badge">
+    <link rel="stylesheet" href="{% static 'students/css/consultationRequests.css' %}?v=20261130-hide-request">
     <link rel="stylesheet" href="{% static 'css/consultation_notes.css' %}?v=20261021-consultation-notes">
     <link rel="stylesheet" href="{% static 'students/css/consultationRatings.css' %}?v=20261127-rating-centered">
     <link rel="stylesheet" href="{% static 'css/notifications.css' %}?v=20260819-responsive">
@@ -43,8 +43,6 @@
                         <p id="requestResultCount">{{ consultations|length }} request{{ consultations|length|pluralize }}</p>
                     </div>
                     <div class="filter-control">
-                        <label class="bulk-select-control"><input type="checkbox" id="selectAllConsultations"> Select all deletable</label>
-                        <button type="button" id="bulkDeleteConsultations" class="bulk-delete-btn" disabled>Delete selected</button>
                         <label for="statusFilter">Filter by status</label>
                         <select id="statusFilter" class="filter-dropdown" aria-controls="consultationRequestList">
                             <option value="all">All</option>
@@ -60,13 +58,8 @@
                     {% for consultation in consultations %}
                     <li class="request-item" data-request-id="{{ consultation.request_id }}" data-status="{{ consultation.status }}" data-meet-link="{{ consultation.google_meet_link }}">
                         <div class="request-status">
-                            {% if consultation.status != 'pending' and consultation.status != 'approved' and consultation.status != 'cancellation_requested' %}<label class="request-select-label"><input type="checkbox" class="request-select" aria-label="Select consultation with {{ consultation.faculty.user.get_full_name|default:consultation.faculty.user.username }} for deletion"></label>{% endif %}
                             <span class="status-badge status-{{ consultation.status }}">{{ consultation.get_status_display }}</span>
-                            {% if consultation.status != 'pending' and consultation.status != 'approved' and consultation.status != 'cancellation_requested' %}<button type="button" class="delete-request-btn" aria-label="Delete request with {{ consultation.faculty.user.get_full_name|default:consultation.faculty.user.username }}" title="Delete request" data-delete-url="{% url 'students:api_delete_consultation' consultation.request_id %}">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                                    <path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7M14 10v7" />
-                                </svg>
-                            </button>{% endif %}
+                            <button type="button" class="request-hide-btn" aria-label="Hide consultation request" title="Hide request" data-hide-url="{% url 'students:api_hide_consultation' consultation.request_id %}">Hide</button>
                         </div>
                         <div class="request-info">
                             <div class="request-card-heading">
@@ -149,7 +142,7 @@
     <script src="{% static 'students/js/consultationRatings.js' %}?v=20261127-rating-overlay" defer></script>
     <script src="{% static 'students/js/studentFeedback.js' %}?v=20261129-toast-layer"></script>
     <script src="{% static 'js/consultation_notes.js' %}?v=20261021-consultation-notes"></script>
-    <script src="{% static 'students/js/consultationRequests.js' %}?v=20261108-pagination"></script>
+    <script src="{% static 'students/js/consultationRequests.js' %}?v=20261130-hide-request"></script>
     <script src="{% static 'js/notifications.js' %}"></script>
 </body>
 </html>

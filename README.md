@@ -14,6 +14,10 @@ Google Calendar integration.
 - `apps/schooladmin` - school-scoped School Admin management
 - `apps/systemadmin` - platform Super Admin school onboarding and recovery
 
+The platform administrator role is `systemadmin`. School administrators use the
+`schooladmin` role and the `apps/schooladmin` application; existing `superadmin`
+records remain accepted during the migration for compatibility.
+
 See [docs/project_structure.md](docs/project_structure.md) for detailed file
 placement and naming conventions.
 

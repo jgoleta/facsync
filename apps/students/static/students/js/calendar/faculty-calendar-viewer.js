@@ -205,17 +205,25 @@ function renderWalkInState(data) {
   queueActiveState?.classList.add("hidden");
   queueActiveState?.classList.remove("is-called");
   if (joinQueueBtn) {
-    const facultyAvailable = data.faculty_status === "available";
-    const walkInsUnavailable =
-      !facultyAvailable || !data.walk_ins_enabled;
-    joinQueueBtn.classList.toggle("faculty-unavailable", walkInsUnavailable);
-    joinQueueBtn.disabled = walkInsUnavailable;
-    joinQueueBtn.textContent = facultyAvailable && data.walk_ins_enabled
-      ? "Join Walk-in Queue"
-      : "Walk-ins Unavailable";
+    if (data.walk_in_banned_until) {
+      joinQueueBtn.classList.add("faculty-unavailable");
+      joinQueueBtn.disabled = true;
+      joinQueueBtn.textContent = "Walk-in Cooldown Active";
+    } else {
+      const facultyAvailable = data.faculty_status === "available";
+      const walkInsUnavailable =
+        !facultyAvailable || !data.walk_ins_enabled;
+      joinQueueBtn.classList.toggle("faculty-unavailable", walkInsUnavailable);
+      joinQueueBtn.disabled = walkInsUnavailable;
+      joinQueueBtn.textContent = facultyAvailable && data.walk_ins_enabled
+        ? "Join Walk-in Queue"
+        : "Walk-ins Unavailable";
+    }
   }
   if (walkInNote) {
-    walkInNote.textContent = data.faculty_status !== "available"
+    walkInNote.textContent = data.walk_in_banned_until
+      ? "Walk-in access is temporarily unavailable after three cancellations. Please try again after one hour."
+      : data.faculty_status !== "available"
       ? "Walk-ins are available only when the faculty status is Available."
       : data.walk_ins_enabled
         ? "This faculty is currently accepting walk-ins."

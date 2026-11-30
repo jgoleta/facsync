@@ -13,11 +13,14 @@ ROLE_LABELS = {
     'faculty': 'Faculty',
     'depthead': 'Department Head',
     'officeadmin': 'Office Admin',
+    'schooladmin': 'School Admin',
+    # Retained while existing installations finish the role migration.
     'superadmin': 'School Admin',
     'systemadmin': 'Super Admin',
 }
 
-SINGLE_ROLES = {'student', 'superadmin'}
+SCHOOL_ADMIN_ROLES = {'schooladmin', 'superadmin'}
+SINGLE_ROLES = {'student', *SCHOOL_ADMIN_ROLES}
 
 
 def validate_role_combination(primary, assigned):
@@ -31,10 +34,14 @@ def has_role(user, role):
     if not getattr(user, 'is_authenticated', False):
         return False
     primary = getattr(user, 'role', None)
+    if role in SCHOOL_ADMIN_ROLES and primary in SCHOOL_ADMIN_ROLES:
+        return True
     if (primary in SINGLE_ROLES or role in SINGLE_ROLES) and primary != role:
         return False
     assignment = user.role_assignments.filter(role=role).values_list('is_active', flat=True).first() if user.pk else None
-    return assignment if assignment is not None else primary == role
+    if assignment is not None:
+        return assignment
+    return primary == role
 
 
 def can_access_role(user, role):
@@ -77,10 +84,11 @@ def role_filter(role, prefix=''):
     """Match role membership without multiplying outer rows by assignments."""
     from .models import UserRole
 
-    explicit_users = UserRole.objects.filter(role=role).values('user_id')
-    fallback = Q(**{f'{prefix}role': role}) & ~Q(**{f'{prefix}pk__in': explicit_users})
+    role_values = SCHOOL_ADMIN_ROLES if role in SCHOOL_ADMIN_ROLES else {role}
+    explicit_users = UserRole.objects.filter(role__in=role_values).values('user_id')
+    fallback = Q(**{f'{prefix}role__in': role_values}) & ~Q(**{f'{prefix}pk__in': explicit_users})
     if role in SINGLE_ROLES:
-        assigned_users = UserRole.objects.filter(role=role, is_active=True, user__role=role).values('user_id')
+        assigned_users = UserRole.objects.filter(role__in=role_values, is_active=True, user__role__in=role_values).values('user_id')
     else:
         assigned_users = UserRole.objects.filter(role=role, is_active=True).exclude(user__role__in=SINGLE_ROLES).values('user_id')
     return fallback | Q(**{f'{prefix}pk__in': assigned_users})

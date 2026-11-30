@@ -24,7 +24,7 @@
             <button type="submit" name="role" value="{{ role }}" class="role-button">
                 <span class="role-button-copy">
                     <strong>{{ label }}</strong>
-                    <small>{% if role == 'faculty' %}Manage your schedule and consultations{% elif role == 'depthead' %}Manage your department and faculty{% elif role == 'officeadmin' %}Manage your office operations{% elif role == 'superadmin' %}Manage school-wide settings{% elif role == 'student' %}Browse faculty and request consultations{% else %}Manage FacSync schools{% endif %}</small>
+                    <small>{% if role == 'faculty' %}Manage your schedule and consultations{% elif role == 'depthead' %}Manage your department and faculty{% elif role == 'officeadmin' %}Manage your office operations{% elif role == 'schooladmin' or role == 'superadmin' %}Manage school-wide settings{% elif role == 'student' %}Browse faculty and request consultations{% else %}Manage FacSync schools{% endif %}</small>
                 </span>
                 <span class="role-arrow" aria-hidden="true">&rarr;</span>
             </button>

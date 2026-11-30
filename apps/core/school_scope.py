@@ -30,6 +30,9 @@ PATHS = {
     'faculty.walkinqueue': ('user__school_id', 'faculty__user__school_id'),
     'faculty.statusemaildelivery': ('recipient__school_id', 'history__faculty__user__school_id'),
     'students.facultystatussubscription': ('student__school_id', 'faculty__user__school_id'),
+    'students.announcementdismissal': ('student__school_id', 'announcement__school_id'),
+    'students.studentconsultationhide': ('student__school_id', 'consultation__user__school_id'),
+    'students.studentwalkinrestriction': ('student__school_id',),
     'depthead.collegeaiinsight': ('school_id',),
     'core.department': ('school_id',),
     'core.departmentheadassignment': ('user__school_id', 'department__school_id'),
@@ -88,11 +91,11 @@ def prepare_school_write(instance):
     if instance._meta.label_lower == 'core.superadmininvite':
         from .school_models import require_system_admin
         actor = instance.invited_by
-        if actor is not None and actor.role == 'superadmin':
+        if actor is not None and actor.role in {'schooladmin', 'superadmin'}:
             from .models import User
             valid_scope = scope is None or (scope is not ALL_SCHOOLS and scope.pk == actor.school_id)
             if (not valid_scope or not actor.school_id or instance.school_id != actor.school_id
-                    or not User._base_manager.filter(pk=actor.pk, role='superadmin', school_id=actor.school_id,
+                    or not User._base_manager.filter(pk=actor.pk, role__in=['schooladmin', 'superadmin'], school_id=actor.school_id,
                         school_admin_full_access=True,
                         school__is_active=True, is_active=True, account_status='active').exists()):
                 raise PermissionDenied('School Admins can manage invitations only for their own active school.')
