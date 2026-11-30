@@ -1,0 +1,9 @@
+/* Shared by every navigation loader, including initial content loading.
+   Tying the lock to the loader keeps overlapping loads locked and restores
+   the page's existing overflow rules as soon as the last loader is removed. */
+html:has(.admin-navigation-loading, .faculty-skeleton, .loading-overlay.show),
+html:has(.admin-navigation-loading, .faculty-skeleton, .loading-overlay.show) :is(body, main, .page-shell, .sidebar, .faculty-loading-region, .admin-navigation-loading, .faculty-skeleton, .loading-overlay) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: none;
+}
