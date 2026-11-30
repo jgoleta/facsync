@@ -165,7 +165,7 @@
         data-create-url="{% url 'superadmin:invite_depthead' %}" data-managed-form data-toast-errors="true" class="modal-form">{% csrf_token %}<p
             data-form-error class="assignment-error" role="alert" hidden></p>
         <div class="modal-form-group"><label for="headInviteEmail">Google email</label><input id="headInviteEmail"
-                name="email" type="email" required></div>
+                name="email" type="email" required><small>Use an institutional Google account on your school’s configured email domain.</small></div>
         <div class="modal-form-group"><label for="headInviteEducationalLevel">Educational level</label><select id="headInviteEducationalLevel" name="educational_level" data-educational-level-filter required><option value="">Select an educational level</option>{% for value,label in education_level_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
         <div class="modal-form-group"><label for="headInviteTitle">Title</label><select id="headInviteTitle"
                 name="title" required>{% for value,label in title_choices %}<option value="{{ value }}">{{ label }}
@@ -209,7 +209,7 @@
     </div>
     <form method="post" action="{% url 'superadmin:invite_office_admin' %}" data-managed-form class="modal-form">{% csrf_token %}<p data-form-error class="assignment-error" role="alert" hidden></p>
         <div class="modal-form-group"><label for="officeAdminEmail">Google email</label><input id="officeAdminEmail"
-                type="email" name="email" required></div>
+                type="email" name="email" required><small>{{ office_admin_form.email.help_text }}</small></div>
         <div class="modal-form-group"><label for="officeAdminOffice">Office</label><select id="officeAdminOffice"
                 name="office" required>{% for value,label in office_admin_form.office.field.choices %}<option
                     value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>

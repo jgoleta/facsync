@@ -101,7 +101,7 @@
     <form method="post" action="{% url 'superadmin:invite_faculty_superadmin' %}" data-create-url="{% url 'superadmin:invite_faculty_superadmin' %}" data-managed-form data-toast-errors="true" class="modal-form">
         {% csrf_token %}<p data-form-error class="assignment-error" role="alert" hidden></p>
         <div class="modal-form-group"><label for="facultyInviteEmail">Google email</label><input id="facultyInviteEmail"
-                type="email" name="email" required></div>
+                type="email" name="email" required><small>{{ faculty_invite_form.email.help_text }}</small></div>
         <div class="modal-form-group"><label for="{{ faculty_invite_form.educational_level.id_for_label }}">Educational level or office</label>{{ faculty_invite_form.educational_level }}</div>
         <div class="modal-form-group"><label for="{{ faculty_invite_form.unit.id_for_label }}">Department or office</label>{{ faculty_invite_form.unit }}</div>
         <div class="modal-actions"><button class="btn-secondary" type="button" data-close-modal>Cancel</button><button

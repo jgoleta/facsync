@@ -4,7 +4,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from apps.core.invitations import validate_invite_identity
+from apps.core.invitations import validate_invite_identity, validate_school_invite_email
 from apps.core.models import School, SchoolDomain, SuperAdminInvite, User
 from apps.core.school_models import validate_school_domain
 from apps.core.school_admin_access import FEATURES
@@ -77,7 +77,16 @@ class SuperAdminInviteForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['school'].queryset = School.objects.filter(is_active=True)
-        self.fields['email'].help_text = 'Use the Google account they will sign in with. Any email domain is allowed.'
+        self.fields['email'].help_text = 'Use an institutional Google account on the selected school’s configured email domain.'
+
+    def clean(self):
+        data = super().clean()
+        if data.get('email') and data.get('school'):
+            try:
+                data['email'] = validate_school_invite_email(data['email'], data['school'])
+            except ValidationError as error:
+                self.add_error('email', error)
+        return data
 
     def clean_school_admin_permissions(self):
         return ['overview', *[key for key in self.cleaned_data['school_admin_permissions'] if key != 'overview']]

@@ -253,6 +253,7 @@
               placeholder="maria.santos@university.edu"
               required
             />
+            <small>{{ faculty_invite_form.email.help_text }}</small>
           </div>
           {% if faculty_invite_form.department %}<div class="modal-form-group"><label for="{{ faculty_invite_form.department.id_for_label }}">Department</label>{{ faculty_invite_form.department }}<small class="assignment-muted">Currently Active Department in Settings.</small></div>{% endif %}
           <div class="modal-actions">
