@@ -300,6 +300,11 @@ def consultation_requests(request):
 def api_hide_consultation(request, request_id):
     """Hide an owned consultation from the student's list without deleting it."""
     consultation = get_object_or_404(ConsultationRequest, request_id=request_id, user=request.user)
+    if consultation.status in {'pending', 'approved'}:
+        return JsonResponse(
+            {'error': 'Pending or approved consultation requests cannot be hidden.'},
+            status=409,
+        )
     StudentConsultationHide.objects.get_or_create(student=request.user, consultation=consultation)
     return JsonResponse({'success': True, 'request_id': request_id})
 

@@ -1295,11 +1295,7 @@ h2 {
 }
 
 .completed-modal-toolbar { display: flex; align-items: center; gap: 14px; padding: 12px 26px; border-bottom: 1px solid var(--border); background: #f8fbff; }
-.completed-select-all { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: .82rem; font-weight: 700; }
-.completed-selection-summary { margin-right: auto; color: var(--muted); font-size: .8rem; }
 .completed-consultation-person { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.completed-select-label { display: inline-flex; align-items: center; margin-right: 0; }
-.completed-select { width: 17px; height: 17px; accent-color: var(--accent); }
 
 .completed-modal-header h2 {
   margin: 0 0 5px;
@@ -1369,7 +1365,6 @@ h2 {
 }
 
 .completed-consultation-item:hover { border-color: #a9c7e8; box-shadow: 0 8px 18px rgba(15, 38, 71, .07); transform: translateY(-1px); }
-.completed-consultation-item:has(.completed-select:checked) { border-color: var(--accent); background: #f4f9ff; box-shadow: 0 0 0 3px rgba(37, 99, 235, .1); }
 
 .completed-consultation-topline {
   display: flex;
@@ -1385,35 +1380,26 @@ h2 {
   gap: 8px;
 }
 
-.delete-completed-btn {
-  padding: 6px 10px;
-  border: 1px solid #fecaca;
+.hide-completed-btn {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
   background: #fff;
-  color: #b91c1c;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
+  color: #475569;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-
-.delete-completed-btn:hover,
-.delete-completed-btn:focus-visible {
-  border-color: #f87171;
-  background: #fef2f2;
-  outline: none;
-}
-
-.delete-completed-btn:disabled {
+.hide-completed-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.hide-completed-btn:hover,
+.hide-completed-btn:focus-visible { border-color: #94a3b8; background: #f1f5f9; color: #1e293b; outline: none; }
+.hide-completed-btn:disabled {
   cursor: not-allowed;
   opacity: 0.65;
-}
-
-.completed-delete-confirm-modal {
-  width: min(440px, calc(100vw - 32px));
-  padding: 24px;
 }
 
 .calendar-connection-modal {
@@ -1446,15 +1432,6 @@ h2 {
 @media (max-width: 480px) {
   .calendar-connection-actions { flex-direction: column-reverse; }
   .calendar-connection-actions button { width: 100%; }
-}
-
-.completed-delete-confirm-modal h2 { margin: 0 0 8px; }
-.completed-delete-confirm-modal p { color: var(--muted); line-height: 1.5; }
-.completed-delete-confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 22px;
 }
 
 .completed-consultation-item p {
@@ -1521,8 +1498,6 @@ h2 {
     padding-right: 18px;
   }
 
-  .completed-modal-toolbar { flex-wrap: wrap; }
-  .completed-selection-summary { margin-right: 0; }
   .completed-consultation-pagination { padding-left: 18px; padding-right: 18px; }
   .completed-consultation-item { padding: 14px; }
   .completed-consultation-item p { overflow-wrap: anywhere; }
@@ -1553,8 +1528,6 @@ h2 {
 
   .completed-consultation-actions { width: 100%; justify-content: space-between; }
   .completed-modal-toolbar { align-items: stretch; flex-direction: column; gap: 10px; }
-  .completed-selection-summary { order: 3; }
-  #bulkDeleteCompletedConsultations { width: 100%; }
 }
 
 @media (max-width: 480px) {

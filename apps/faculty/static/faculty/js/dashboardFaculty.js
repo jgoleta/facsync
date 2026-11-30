@@ -49,16 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const completedConsultationPagination = document.getElementById('completedConsultationPagination');
     const COMPLETED_CONSULTATIONS_PER_PAGE = 8;
     let completedConsultationPage = 1;
-    const deleteCompletedModal = document.getElementById('deleteCompletedConsultationModal');
-    const cancelDeleteCompletedButton = document.getElementById('cancelDeleteCompletedConsultation');
-    const confirmDeleteCompletedButton = document.getElementById('confirmDeleteCompletedConsultation');
-    const deleteCompletedConsultationTitle = document.getElementById('deleteCompletedConsultationTitle');
-    const deleteCompletedConsultationMessage = document.getElementById('deleteCompletedConsultationMessage');
-    const selectAllCompletedConsultations = document.getElementById('selectAllCompletedConsultations');
-    const bulkDeleteCompletedConsultations = document.getElementById('bulkDeleteCompletedConsultations');
-    const completedSelectionSummary = document.getElementById('completedSelectionSummary');
     const completedConsultationCount = document.getElementById('completedConsultationCount');
-    let pendingCompletedDelete;
     let selectedStatus = document.querySelector('.status-btn.active')?.dataset.status || 'not_set';
 
     if (statusExpiresAt?.dataset.currentExpiry) {
@@ -261,9 +252,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.key === 'Escape' && !completedModal?.classList.contains('hidden')) {
             setCompletedModalOpen(false);
         }
-        if (event.key === 'Escape' && !deleteCompletedModal?.classList.contains('hidden')) {
-            closeCompletedDeleteConfirmation(false);
-        }
         if (event.key === 'Escape' && !calendarConnectionModal?.classList.contains('hidden')) {
             closeCalendarConnection(false);
         }
@@ -315,51 +303,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     applyCompletedConsultationPagination();
 
-    function closeCompletedDeleteConfirmation(confirmed) {
-        deleteCompletedModal?.classList.add('hidden');
-        document.body.style.overflow = '';
-        if (pendingCompletedDelete) {
-            const resolve = pendingCompletedDelete;
-            pendingCompletedDelete = null;
-            resolve(confirmed);
-        }
-    }
-
-    function showCompletedDeleteConfirmation(title, message) {
-        return new Promise((resolve) => {
-            pendingCompletedDelete = resolve;
-            if (deleteCompletedConsultationTitle) deleteCompletedConsultationTitle.textContent = title;
-            if (deleteCompletedConsultationMessage) deleteCompletedConsultationMessage.textContent = message;
-            deleteCompletedModal?.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-            cancelDeleteCompletedButton?.focus();
-        });
-    }
-
-    cancelDeleteCompletedButton?.addEventListener('click', () => closeCompletedDeleteConfirmation(false));
-    confirmDeleteCompletedButton?.addEventListener('click', () => closeCompletedDeleteConfirmation(true));
-    deleteCompletedModal?.addEventListener('click', (event) => {
-        if (event.target === deleteCompletedModal) closeCompletedDeleteConfirmation(false);
-    });
-
-    document.querySelectorAll('[data-delete-completed]').forEach((button) => {
+    document.querySelectorAll('[data-hide-completed]').forEach((button) => {
         button.addEventListener('click', async () => {
             const item = button.closest('.completed-consultation-item');
             const requestId = item?.dataset.requestId;
-            if (!requestId || !(await showCompletedDeleteConfirmation(
-                'Delete completed consultation?',
-                'This consultation will be permanently deleted. This action cannot be undone.',
-            ))) return;
+            if (!requestId) return;
 
             button.disabled = true;
-            facultyFeedback?.showLoading('Deleting completed consultation...');
+            facultyFeedback?.showLoading('Hiding completed consultation...');
             try {
-                const response = await fetch(`/faculty/api/consultations/${encodeURIComponent(requestId)}/`, {
-                    method: 'DELETE',
+                const response = await fetch(`/faculty/api/consultations/${encodeURIComponent(requestId)}/hide/`, {
+                    method: 'POST',
                     headers: { 'X-CSRFToken': getCsrfToken() },
                 });
                 const data = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(data.error || 'Unable to delete the consultation.');
+                if (!response.ok) throw new Error(data.error || 'Unable to hide the consultation.');
 
                 item.remove();
                 const remaining = document.querySelectorAll('.completed-consultation-item').length;
@@ -372,7 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     );
                 }
                 applyCompletedConsultationPagination();
-                facultyFeedback?.showToast('Completed consultation deleted.');
+                facultyFeedback?.showToast('Completed consultation hidden.');
             } catch (error) {
                 button.disabled = false;
                 facultyFeedback?.showToast(error.message, true);
@@ -382,73 +340,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    function selectedCompletedItems() {
-        return [...(completedConsultationList?.querySelectorAll('.completed-select:checked') || [])]
-            .map(input => input.closest('.completed-consultation-item')).filter(Boolean);
-    }
-
-    function updateCompletedSelection() {
-        const selectable = [...(completedConsultationList?.querySelectorAll('.completed-select') || [])];
-        const selected = selectedCompletedItems();
-        if (bulkDeleteCompletedConsultations) {
-            bulkDeleteCompletedConsultations.disabled = selected.length === 0;
-            bulkDeleteCompletedConsultations.textContent = selected.length ? `Delete selected (${selected.length})` : 'Delete selected';
-        }
-        if (completedSelectionSummary) {
-            completedSelectionSummary.textContent = selected.length
-                ? `${selected.length} consultation${selected.length === 1 ? '' : 's'} selected`
-                : 'No consultations selected';
-        }
-        if (selectAllCompletedConsultations) {
-            selectAllCompletedConsultations.checked = selectable.length > 0 && selected.length === selectable.length;
-            selectAllCompletedConsultations.indeterminate = selected.length > 0 && selected.length < selectable.length;
-            selectAllCompletedConsultations.disabled = selectable.length === 0;
-        }
-    }
-
-    completedConsultationList?.addEventListener('change', event => {
-        if (event.target.matches('.completed-select')) updateCompletedSelection();
-    });
-    selectAllCompletedConsultations?.addEventListener('change', () => {
-        completedConsultationList?.querySelectorAll('.completed-select').forEach(input => {
-            input.checked = selectAllCompletedConsultations.checked;
-        });
-        updateCompletedSelection();
-    });
-    bulkDeleteCompletedConsultations?.addEventListener('click', async () => {
-        const items = selectedCompletedItems();
-        if (!items.length || !(await showCompletedDeleteConfirmation(
-            'Delete selected completed consultations?',
-            `You are about to permanently delete ${items.length} completed consultation${items.length === 1 ? '' : 's'}. This action cannot be undone.`,
-        ))) return;
-        const feedback = window.facultyFeedback;
-        bulkDeleteCompletedConsultations.disabled = true;
-        feedback?.showLoading('Deleting completed consultations...');
-        try {
-            const response = await fetch('/faculty/api/consultations/bulk-delete/', {
-                method: 'POST',
-                headers: {'X-CSRFToken': getCsrfToken(), 'Content-Type': 'application/json'},
-                body: JSON.stringify({request_ids: items.map(item => item.dataset.requestId)}),
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || 'Unable to delete the selected consultations.');
-            items.forEach(item => item.remove());
-            const remaining = document.querySelectorAll('.completed-consultation-item').length;
-            if (openCompletedModalButton) openCompletedModalButton.textContent = `Completed (${remaining})`;
-            if (completedConsultationCount) completedConsultationCount.textContent = remaining;
+    /*
             if (!remaining) completedConsultationList?.insertAdjacentHTML('beforeend', '<li class="completed-empty-state"><span class="completed-empty-icon" aria-hidden="true">✓</span><strong>No completed consultations yet</strong><span>Completed consultations will appear here for easy reference.</span></li>');
-            completedConsultationPage = 1;
-            applyCompletedConsultationPagination();
-            updateCompletedSelection();
-            feedback?.showToast(`${data.deleted || items.length} completed consultations deleted.`);
-        } catch (error) {
-            updateCompletedSelection();
-            feedback?.showToast(error.message, true);
-        } finally {
-            feedback?.hideLoading();
-        }
-    });
-
+    */
     // --- Consultation Request Filtering and Actions ---
 
     // Filter visible consultation requests by their current status.

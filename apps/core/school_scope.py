@@ -27,6 +27,7 @@ PATHS = {
     'faculty.statushistory': ('faculty__user__school_id',),
     'faculty.scheduleevent': ('faculty__user__school_id',),
     'faculty.consultationrequest': ('user__school_id', 'faculty__user__school_id'),
+    'faculty.facultyconsultationhide': ('faculty__school_id', 'consultation__user__school_id'),
     'faculty.walkinqueue': ('user__school_id', 'faculty__user__school_id'),
     'faculty.statusemaildelivery': ('recipient__school_id', 'history__faculty__user__school_id'),
     'students.facultystatussubscription': ('student__school_id', 'faculty__user__school_id'),

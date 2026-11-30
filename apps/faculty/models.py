@@ -300,6 +300,19 @@ class ConsultationRequest(SchoolScopedModel):
         return f"Consultation request {self.request_id} for {self.faculty} on {self.date}"
 
 
+class FacultyConsultationHide(SchoolScopedModel):
+    """Stores completed consultations hidden from one faculty member's history."""
+
+    faculty = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    consultation = models.ForeignKey(ConsultationRequest, on_delete=models.CASCADE)
+    hidden_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=['faculty', 'consultation'], name='unique_faculty_consultation_hide',
+        )]
+
+
 class WalkInQueue(SchoolScopedModel):
     department = models.ForeignKey('core.Department', on_delete=models.PROTECT, null=True, blank=True,
                                    related_name='walk_ins')

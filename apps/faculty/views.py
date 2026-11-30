@@ -54,6 +54,7 @@ from .services.schedule_duplicates import schedule_event_duplicate, schedule_eve
 from .services.consultation_conflicts import booking_conflict_payload
 from .models import (
     ConsultationRequest,
+    FacultyConsultationHide,
     FacultyProfile,
     GoogleCalendarConnection,
     ScheduleEvent,
@@ -620,6 +621,10 @@ def dashboard(request):
     ).select_related('user').order_by('date', 'start_time', 'requested_at', 'request_id')
     completed_consultations = faculty_consultations.filter(
         status='completed',
+    ).exclude(
+        request_id__in=FacultyConsultationHide.objects.filter(
+            faculty=request.user,
+        ).values('consultation_id'),
     ).select_related('user').order_by('date', 'start_time', 'requested_at', 'request_id')
     today = timezone.localdate()
     consultation_counts = faculty_consultations.aggregate(
@@ -1949,38 +1954,20 @@ def _notify_consultation_student(consultation, subject, body):
 @role_required('faculty')
 @csrf_protect
 @require_http_methods(['POST'])
-def api_bulk_delete_consultations(request):
-    """Delete multiple completed consultations owned by the signed-in faculty member."""
-    try:
-        payload = _json_body(request)
-    except ValueError as exc:
-        return HttpResponseBadRequest(str(exc))
-    request_ids = payload.get('request_ids') if isinstance(payload, dict) else None
-    if not isinstance(request_ids, list) or not request_ids:
-        return JsonResponse({'error': 'Select at least one completed consultation.'}, status=400)
-    request_ids = list(dict.fromkeys(str(item) for item in request_ids if item))
-    if not request_ids or len(request_ids) > 100:
-        return JsonResponse({'error': 'Select between 1 and 100 consultations.'}, status=400)
-    with transaction.atomic():
-        consultations = list(ConsultationRequest.objects.select_for_update().filter(
-            request_id__in=request_ids, faculty__user=request.user, status='completed',
-        ).select_related('faculty'))
-        if len(consultations) != len(request_ids):
-            return JsonResponse({'error': 'Only your completed consultations can be deleted.'}, status=409)
-        for consultation in consultations:
-            if consultation.google_event_id:
-                connection = GoogleCalendarConnection.objects.filter(user=request.user).first()
-                if not connection or (
-                    consultation.google_calendar_id
-                    and consultation.google_calendar_id != connection.calendar_id
-                ):
-                    return JsonResponse({'error': 'Reconnect the original calendar before deleting the selected consultations.'}, status=409)
-                try:
-                    delete_consultation_event(connection, consultation)
-                except GoogleCalendarError:
-                    return JsonResponse({'error': 'Unable to remove a linked calendar event. Please try again later.'}, status=502)
-        ConsultationRequest.objects.filter(request_id__in=request_ids, faculty__user=request.user).delete()
-    return JsonResponse({'success': True, 'deleted': len(request_ids)})
+@transaction.atomic
+def api_hide_completed_consultation(request, request_id):
+    """Hide one completed consultation from the signed-in faculty member's history."""
+    consultation = get_object_or_404(
+        ConsultationRequest.objects.select_for_update(),
+        request_id=request_id,
+        faculty__user=request.user,
+        status='completed',
+    )
+    FacultyConsultationHide.objects.get_or_create(
+        faculty=request.user,
+        consultation=consultation,
+    )
+    return JsonResponse({'success': True, 'request_id': request_id})
 
 
 @login_required
@@ -2153,10 +2140,7 @@ def api_consultation(request, request_id):
 
     if request.method == 'DELETE':
         if consultation.status == 'completed':
-            if not is_faculty:
-                return JsonResponse({'error': 'Only the faculty member can delete completed consultations.'}, status=403)
-            consultation.delete()
-            return JsonResponse({'status': 'deleted', 'request_id': request_id})
+            return JsonResponse({'error': 'Completed consultations can only be hidden from history.'}, status=405)
 
         if consultation.status == 'approved' and connection and consultation.google_event_id:
             try:

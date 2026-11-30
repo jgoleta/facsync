@@ -255,17 +255,18 @@
                     aria-label="Close completed consultations">&times;</button>
             </div>
             <div class="completed-modal-toolbar">
-                <label class="completed-select-all"><input type="checkbox" id="selectAllCompletedConsultations"> <span>Select all on this page</span></label>
-                <span id="completedSelectionSummary" class="completed-selection-summary">No consultations selected</span>
-                <button type="button" id="bulkDeleteCompletedConsultations" class="delete-completed-btn" disabled>Delete selected</button>
+                <span>Completed consultations are kept for your records. Hide any item you no longer want displayed here.</span>
             </div>
             <ul class="completed-consultation-list">
                 {% for consultation in completed_consultations %}
                 <li class="completed-consultation-item" data-request-id="{{ consultation.request_id }}">
                     <div class="completed-consultation-topline">
-                        <div class="completed-consultation-person"><label class="completed-select-label"><input type="checkbox" class="completed-select" aria-label="Select completed consultation for deletion"></label><strong>{{ consultation.user.get_full_name|default:consultation.user.username }}</strong></div>
+                        <div class="completed-consultation-person"><strong>{{ consultation.user.get_full_name|default:consultation.user.username }}</strong></div>
                         <div class="completed-consultation-actions">
                             <span class="consultation-status status-completed">Completed</span>
+                            <button type="button" class="hide-completed-btn" data-hide-completed aria-label="Hide completed consultation" title="Hide completed consultation">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 4.3A10.7 10.7 0 0 1 12 4c5.2 0 8.8 4.2 10 8a12.7 12.7 0 0 1-3.1 5.2M6.1 6.1C3.8 7.8 2.5 10.1 2 12c1.2 3.8 4.8 8 10 8 1.4 0 2.7-.3 3.9-.8"/></svg>
+                            </button>
                         </div>
                     </div>
                     <p>
@@ -289,18 +290,6 @@
                 {% endfor %}
             </ul>
             <nav id="completedConsultationPagination" class="completed-consultation-pagination" aria-label="Completed consultation pages"></nav>
-        </div>
-    </div>
-
-    <div id="deleteCompletedConsultationModal" class="modal-overlay hidden" role="dialog" aria-modal="true"
-        aria-labelledby="deleteCompletedConsultationTitle">
-        <div class="modal completed-delete-confirm-modal">
-            <h2 id="deleteCompletedConsultationTitle">Delete completed consultation?</h2>
-            <p id="deleteCompletedConsultationMessage">This consultation will be permanently deleted. This action cannot be undone.</p>
-            <div class="completed-delete-confirm-actions">
-                <button type="button" id="cancelDeleteCompletedConsultation" class="btn-secondary">Keep consultation</button>
-                <button type="button" id="confirmDeleteCompletedConsultation" class="btn-danger">Delete consultation</button>
-            </div>
         </div>
     </div>
 
