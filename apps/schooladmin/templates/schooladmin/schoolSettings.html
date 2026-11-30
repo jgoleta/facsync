@@ -64,12 +64,24 @@ Settings{% endblock %} {% block content %}
       {% csrf_token %}
       <fieldset>
         <legend>Educational levels offered</legend>
-        {{ form.educational_levels }}
+        <div id="{{ form.educational_levels.auto_id }}">
+          {% for choice in form.educational_levels %}
+          <div>
+            {% if choice.data.value in locked_educational_levels %}
+            <label for="{{ choice.id_for_label }}">
+              <input type="checkbox" name="educational_levels" value="{{ choice.data.value }}"
+                id="{{ choice.id_for_label }}" checked disabled aria-describedby="{{ choice.id_for_label }}_reason" />
+              {{ choice.choice_label }}
+            </label>
+            <input type="hidden" name="educational_levels" value="{{ choice.data.value }}" />
+            <small id="{{ choice.id_for_label }}_reason" class="assignment-muted">Cannot remove: students are assigned to this level.</small>
+            {% else %}
+            {{ choice }}
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
       </fieldset>
-      <p>
-        A level cannot be removed while students are assigned to it. This does
-        not change existing student profiles.
-      </p>
       <p data-form-error class="assignment-error" role="alert" hidden></p>
       <div class="school-settings-actions">
         <button type="submit" class="btn-primary">

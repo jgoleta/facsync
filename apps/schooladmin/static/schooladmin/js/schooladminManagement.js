@@ -9,7 +9,7 @@
   function showToast(message, isError = false) {
     document.querySelector('.management-toast')?.remove();
     const toast = document.createElement('div');
-    toast.className = `management-toast${isError ? ' error' : ''}`;
+    toast.className = `management-toast show${isError ? ' error' : ''}`;
     toast.setAttribute('role', isError ? 'alert' : 'status');
     toast.textContent = message;
     // Native dialogs render in the browser top layer. Put the toast inside

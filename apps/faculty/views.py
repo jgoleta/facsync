@@ -770,6 +770,8 @@ def update_status(request):
         return HttpResponseBadRequest(str(exc))
 
     submitted_status = payload.get('status', faculty_profile.manual_status)
+    if not isinstance(submitted_status, str):
+        return JsonResponse({'error': 'Invalid faculty status.'}, status=400)
     status_aliases = {'virtual': 'virtual_only', 'on-leave': 'on_leave'}
     status_css_classes = {
         'not_set': 'not-set',
@@ -1998,7 +2000,7 @@ def api_consultation(request, request_id):
             return HttpResponseBadRequest(str(exc))
         new_status = payload.get('status')
         allowed_statuses = {'approved', 'declined', 'cancelled', 'completed'}
-        if new_status not in allowed_statuses:
+        if not isinstance(new_status, str) or new_status not in allowed_statuses:
             return JsonResponse({'error': 'Invalid consultation status.'}, status=400)
         faculty_note = str(payload.get('faculty_note') or '').strip()
         if len(faculty_note) > CONSULTATION_NOTE_MAX_LENGTH:

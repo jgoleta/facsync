@@ -101,6 +101,10 @@ def school_settings(request):
         return form_error(form)
     return render(request, 'schooladmin/schoolSettings.html', {
         'form': form, 'details_form': details_form, 'identifier_form': identifier_form,
+        'locked_educational_levels': set(User.objects.filter(
+            school=request.user.school, role='student',
+            educational_level__in=request.user.school.educational_levels,
+        ).values_list('educational_level', flat=True)),
     })
 
 
