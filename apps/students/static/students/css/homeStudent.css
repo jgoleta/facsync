@@ -188,14 +188,6 @@ body {
   background: #93c5fd;
 }
 
-.announcement-banner > div:nth-child(2) {
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
 .announcement-banner .student-announcements-list { grid-column: 1 / -1; }
 .announcement-empty-text { grid-column: 2; }
 
@@ -225,7 +217,8 @@ body {
   flex: 1;
   display: grid;
   gap: 10px;
-  max-height: none;
+  align-content: start;
+  max-height: 350px;
   margin-top: 14px;
   overflow-y: auto;
   padding-right: 6px;
@@ -572,10 +565,6 @@ body {
 
   .announcement-banner {
     min-height: 0;
-    height: auto;
-  }
-
-  .announcement-banner > div:nth-child(2) {
     height: auto;
   }
 
