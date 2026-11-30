@@ -51,25 +51,10 @@ python manage.py runserver
 
 ```powershell
 python manage.py check
-python manage.py test --settings=config.settings.test
 ```
 
-The test settings use an isolated in-memory SQLite database and never connect
-to the configured PostgreSQL database.
-
-Browser checks are opt-in and require Playwright and Chromium in addition to
-the development dependencies:
-
-```powershell
-python -m pip install playwright
-python -m playwright install chromium
-$env:DEPARTMENT_BROWSER_TESTS = '1'
-python manage.py test --settings=config.settings.test
-Remove-Item Env:DEPARTMENT_BROWSER_TESTS
-```
-
-The environment flag enables the browser checks alongside the rest of the suite.
-Local tests do not establish that live external integrations work correctly.
+This version does not include the automated test suite or its test settings.
+The system check does not establish that live external integrations work correctly.
 
 ## Settings and deployment
 
@@ -90,10 +75,5 @@ After supplying production environment values, check the configuration with:
 ```powershell
 python manage.py check --deploy --settings=config.settings.production
 ```
-
-## Email utility
-
-Run the standalone email utility from the repository root with
-`python -m scripts.test_email` so the project packages are importable.
 
 Gemini settings, including `GEMINI_MODEL`, are documented in `.env.example`.
