@@ -34,6 +34,10 @@
 .admin-navigation-row { width: 100%; height: 26px; margin: 22px 0; }
 .admin-navigation-form { height: 52px; width: 90%; }
 .admin-navigation-title { width:45%; height:24px; }
+.admin-navigation-matching-fields { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:16px; margin-top:24px; }
+.admin-navigation-matching-fields .admin-navigation-placeholder { width:100%; height:48px; margin:8px 0; }
+.admin-navigation-matching-results { border:0; padding:0; }
+@media(max-width:700px) { .admin-navigation-matching-fields { grid-template-columns:minmax(0,1fr); gap:8px; } }
 .admin-navigation-school-settings .admin-navigation-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .admin-navigation-levels .admin-navigation-checkbox { height:24px; width:75%; margin:24px 0; }
 .admin-navigation-departments-table { overflow:hidden; }

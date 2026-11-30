@@ -60,7 +60,20 @@
     const shapes = document.createElement('div');
     shapes.setAttribute('aria-hidden', 'true');
     overlay.append(shapes);
-    if (type === 'school-settings') {
+    if (type === 'schedule-matching') {
+      shapes.className = 'admin-navigation-schedule-matching';
+      placeholder(shapes, 'admin-navigation-title');
+      placeholder(shapes);
+      const planner = document.createElement('div');
+      planner.className = 'admin-navigation-block'; shapes.append(planner);
+      placeholder(planner, 'admin-navigation-title');
+      placeholder(planner);
+      const fields = document.createElement('div');
+      fields.className = 'admin-navigation-matching-fields'; planner.append(fields);
+      for (let i = 0; i < 4; i++) placeholder(fields, 'admin-navigation-form');
+      const results = block(planner, 'table');
+      results.classList.add('admin-navigation-matching-results');
+    } else if (type === 'school-settings') {
       shapes.className = 'admin-navigation-school-settings';
       placeholder(shapes, 'admin-navigation-title');
       const grid = document.createElement('div');
