@@ -58,7 +58,7 @@
                     <div class="status-fields">
                         <div class="status-note">
                             <label for="statusMessage">Set a status note: <span>(optional)</span></label>
-                            <input type="text" id="statusMessage" value="{{ faculty_profile.status_note|default:'' }}" placeholder="e.g., In a meeting until 3 PM">
+                            <input type="text" id="statusMessage" maxlength="30" value="{{ faculty_profile.status_note|default:'' }}" placeholder="e.g., In a meeting until 3 PM">
                         </div>
                         <div class="status-note status-expiry">
                             <label for="statusExpiresAt">Keep this status until: <span>(optional)</span></label>

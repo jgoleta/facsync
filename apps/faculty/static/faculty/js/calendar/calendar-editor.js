@@ -580,12 +580,12 @@ document.addEventListener("DOMContentLoaded", () => {
           continue;
         }
         if (!response.ok) {
-          const details = (data.errors || [data.error || "Unable to upload schedule."]).join(" ");
+          const details = [data.error || "Unable to upload schedule.", ...(data.errors || [])].join(" ");
           throw new Error(details);
         }
         break;
       }
-      setScheduleUploadStatus(data.message || "Schedule uploaded successfully.");
+      setScheduleUploadStatus([data.message || "Schedule uploaded successfully.", ...(data.errors || [])].join(' '));
       facultyFeedback?.showToast(data.message || "Schedule uploaded successfully.");
       await fetchEventsFromApi();
       await loadSchedulePreview();
@@ -1242,10 +1242,19 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Reset and open the form for creating a new event.
+  function setTextLimits(imported) {
+    for (const [id, limit, required] of [['eventTitle', 40, true], ['eventDescription', 200, false], ['eventLocation', 20, true]]) {
+      const field = document.getElementById(id);
+      field.required = required && !imported;
+      if (imported) field.removeAttribute('maxlength');
+      else field.maxLength = limit;
+    }
+  }
   if (openModalBtn && addEventModal) {
     openModalBtn.addEventListener("click", () => {
       isEditing = false;
       activeEventContext = null;
+      setTextLimits(false);
       addEventModal.classList.remove("hidden");
 
       addEventModal.querySelector('h1').textContent = 'Add a New Event';
@@ -1322,7 +1331,7 @@ document.addEventListener("DOMContentLoaded", () => {
           invalidField.focus();
           return;
         }
-        const syncToGoogle = await askGoogleCalendarSync();
+        const syncToGoogle = activeEventContext?.eventData?.isGoogleImport ? undefined : await askGoogleCalendarSync();
         if (syncToGoogle === null) {
           facultyFeedback?.showToast("Saving changes was cancelled.", true);
           document.getElementById("eventTitle")?.focus();
@@ -1465,6 +1474,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     isEditing = true;
     const { dateKey, eventData } = activeEventContext;
+    setTextLimits(eventData.isGoogleImport);
 
     eventDetailModal.classList.add("hidden");
     addEventModal.classList.remove("hidden");

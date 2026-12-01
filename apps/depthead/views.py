@@ -596,6 +596,8 @@ def upload_faculty_schedule(request, faculty_id):
     return JsonResponse({
         'message': f'Schedule saved in FacSync for {faculty.user.get_full_name() or faculty.user.username}. {len(events)} row(s) processed. Admin uploads are stored only in the system calendar and are not sent to Google Calendar.',
         'email_sent': email_sent,
+        'errors': rows.errors,
+        'rejected_count': rows.rejected_count,
         'added_count': len(events),
         'skipped_count': skipped_count,
         'calendar_sync': calendar_sync,
@@ -1073,8 +1075,8 @@ def save_schedule_template(request):
             return redirect('depthead:admin_faculty')
         field = str(item.get('key', '')).strip().upper()
         label = ' '.join(str(item.get('label', '')).split())
-        if not field or not label or len(label) > 64:
-            messages.error(request, 'Every schedule template attribute needs a name of 1 to 64 characters.')
+        if not field or not label or len(label) > 20:
+            messages.error(request, 'Every schedule template attribute needs a name of 1 to 20 characters.')
             return redirect('depthead:admin_faculty')
         if field not in SCHEDULE_CSV_HEADERS and not field.startswith('CUSTOM_'):
             messages.error(request, 'Invalid schedule template attribute.')

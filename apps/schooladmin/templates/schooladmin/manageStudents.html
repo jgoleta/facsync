@@ -123,8 +123,8 @@
                 {% csrf_token %}
                 <div id="editStudentSALoading" class="student-edit-loading" role="status"><div class="loading-spinner" aria-hidden="true"></div><p>Loading student details&hellip;</p></div>
                 <div id="editStudentSAFields">
-                <div class="modal-form-group"><label for="editStudentFirstName">First name</label><input id="editStudentFirstName" name="first_name" type="text"></div>
-                <div class="modal-form-group"><label for="editStudentLastName">Last name</label><input id="editStudentLastName" name="last_name" type="text"></div>
+                <div class="modal-form-group"><label for="editStudentFirstName">First name</label><input id="editStudentFirstName" name="first_name" type="text" readonly></div>
+                <div class="modal-form-group"><label for="editStudentLastName">Last name</label><input id="editStudentLastName" name="last_name" type="text" readonly></div>
                 <div class="modal-form-group"><label for="editStudentEmail">Email (read-only)</label><input id="editStudentEmail" name="email" type="email" readonly><small>Google sign-in email cannot be changed here.</small></div>
                 <div class="modal-form-group"><label for="editStudentId">Student ID</label><input id="editStudentId" name="student_id" type="text" required></div>
                 <div class="modal-form-group"><label for="editStudentLevel">Educational level</label><select id="editStudentLevel" name="educational_level" required>{% for key, label in student_edit_levels %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>

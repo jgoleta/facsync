@@ -108,6 +108,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (biographyGroup) {
         const bioText = document.getElementById('biography-text');
         const bioInput = document.getElementById('biography-input');
+        const bioCount = document.getElementById('biography-count');
+        const updateBioCount = () => {
+            bioCount.textContent = `${bioInput.value.length} / ${bioInput.maxLength} characters`;
+        };
+        bioInput.addEventListener('input', updateBioCount);
+        updateBioCount();
         const editBtn = document.getElementById('edit-bio-btn');
         const saveBtn = document.getElementById('save-bio-btn');
 
@@ -116,6 +122,8 @@ document.addEventListener('DOMContentLoaded', () => {
             editBtn.classList.add('hidden');
 
             bioInput.classList.remove('hidden');
+            bioCount.classList.remove('hidden');
+            updateBioCount();
             saveBtn.classList.remove('hidden');
             bioInput.focus();
         });
@@ -128,6 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 bioText.classList.remove('hidden');
                 editBtn.classList.remove('hidden');
                 bioInput.classList.add('hidden');
+                bioCount.classList.add('hidden');
                 saveBtn.classList.add('hidden');
                 facultyFeedback?.showToast('Biography saved successfully.');
             } catch (error) {

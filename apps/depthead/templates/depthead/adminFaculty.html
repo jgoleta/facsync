@@ -210,7 +210,7 @@
                 <span class="schedule-template-field-key">{{ item.key }}</span>
               </label>
               <div class="schedule-template-input-row">
-                <input type="text" class="schedule-template-attribute-input" value="{{ item.label }}" maxlength="64" required>
+                <input type="text" class="schedule-template-attribute-input" value="{{ item.label }}" maxlength="20" required>
                 {% if item.key not in schedule_required_fields %}
                 <button type="button" class="schedule-template-remove" aria-label="Remove {{ item.label }}">Remove</button>
                 {% endif %}

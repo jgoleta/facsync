@@ -95,7 +95,7 @@
                             <label for="office-location-input">Office location</label>
                             <div class="editable-field">
                                 <p id="office-location-text">{{ faculty_profile.office_location|default:"Not assigned" }}</p>
-                                <input type="text" id="office-location-input" class="hidden" maxlength="128" value="{{ faculty_profile.office_location|default:'' }}">
+                                <input type="text" id="office-location-input" class="hidden" maxlength="40" value="{{ faculty_profile.office_location|default:'' }}">
                                 <div class="field-actions">
                                     <button type="button" id="edit-office-btn" class="edit-btn">Edit</button>
                                     <button type="button" id="save-office-btn" class="save-btn hidden">Save</button>
@@ -117,7 +117,8 @@
                         </div>
                         <div class="editable-field-bio">
                             <p id="biography-text">{{ faculty_profile.biography|default:"No biography added yet." }}</p>
-                            <textarea id="biography-input" class="hidden" rows="6">{{ faculty_profile.biography|default:'' }}</textarea>
+                            <textarea id="biography-input" class="hidden" rows="6" maxlength="255" aria-describedby="biography-count">{{ faculty_profile.biography|default:'' }}</textarea>
+                            <small id="biography-count" class="hidden" aria-live="polite"></small>
                         </div>
                     </div>
                 </section>

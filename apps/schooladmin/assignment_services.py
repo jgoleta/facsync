@@ -45,6 +45,23 @@ def ensure_unique_college_head(school, departments, title, *, exclude_user_id=No
             raise ValidationError('This college already has a pending College Head invitation.')
 
 
+def validate_faculty_head_assignment(faculty, departments, title):
+    """Keep a Faculty member's Head assignment aligned with their academic home."""
+    home = faculty.department
+    if home is None:
+        raise ValidationError('Assign this Faculty account to a department before adding Head access.')
+    if title == 'chairperson' and {department.pk for department in departments} != {home.pk}:
+        raise ValidationError(f'Faculty Department Heads must manage their Faculty department: {home.name}.')
+    if title == 'dean' and (
+            not home.college_id
+            or any(department.college_id != home.college_id for department in departments)
+    ):
+        raise ValidationError(
+            f'Faculty College Heads must manage departments within their Faculty college: '
+            f'{home.college.name if home.college_id else "their assigned college"}.'
+        )
+
+
 def faculty_has_activity(user):
     return (ConsultationRequest.objects.filter(faculty__user=user).exists()
             or WalkInQueue.objects.filter(faculty__user=user).exists()
@@ -64,6 +81,7 @@ def add_head_access_to_faculty(actor, user_id, departments, title):
     if not target.is_active or target.account_status != 'active':
         raise ValidationError('Reactivate this Faculty account before adding Head access.')
     locked_departments = lock_departments(departments, actor.school)
+    validate_faculty_head_assignment(target, locked_departments, title)
     ensure_unique_college_head(
         actor.school,
         locked_departments,

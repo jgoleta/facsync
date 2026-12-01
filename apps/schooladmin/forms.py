@@ -88,6 +88,12 @@ class DeptHeadInviteForm(SchoolBoundModelForm):
             self.add_error('title', 'College Head is only available for College departments.')
         if data.get('title') == 'chairperson' and len(departments) > 1:
             self.add_error('departments', 'Department Heads can be assigned to only one department.')
+        if data.get('title') == 'dean' and departments:
+            college_ids = {department.college_id for department in departments}
+            if len(college_ids) != 1:
+                self.add_error('departments', 'College Heads can only manage departments within one college.')
+            elif data.get('assigned_college') and data['assigned_college'].pk not in college_ids:
+                self.add_error('assigned_college', 'Choose the college that contains all selected departments.')
         existing_faculty = getattr(self, 'existing_faculty', None)
         if existing_faculty and departments:
             home_department = existing_faculty.department
@@ -287,7 +293,10 @@ class StudentAdminForm(StudentProfileForm):
         current_department_id = self.instance.department_id
         self.original_department_id = current_department_id
         self.original_level = self.instance.educational_level
-        self.fields['email'].disabled = True
+        for field in ('first_name', 'last_name', 'email'):
+            self.fields[field].disabled = True
+        self.fields['first_name'].help_text = 'Name is managed by the connected Google account.'
+        self.fields['last_name'].help_text = 'Name is managed by the connected Google account.'
         self.fields['email'].help_text = 'Google sign-in email cannot be changed here.'
         for attr in ('minlength', 'pattern', 'title'):
             self.fields['student_id'].widget.attrs.pop(attr, None)
@@ -343,6 +352,7 @@ class FacultyAdminForm(forms.Form):
     last_name = forms.CharField(max_length=150, required=False)
     email = forms.EmailField(required=False)
     faculty_id = forms.CharField(disabled=True)
+    department = forms.ModelChoiceField(queryset=Department.objects.none(), required=False, empty_label='No department')
 
     def __init__(self, *args, faculty, **kwargs):
         self.faculty = faculty
@@ -352,7 +362,27 @@ class FacultyAdminForm(forms.Form):
             'last_name': faculty.user.last_name,
             'email': faculty.user.email,
             'faculty_id': faculty.faculty_id,
+            'department': faculty.user.department_id,
         })
+        for field in ('first_name', 'last_name', 'email'):
+            self.fields[field].disabled = True
+        school = faculty.user.school
+        self.fields['department'].queryset = Department.objects.filter(
+            school=school,
+        ).filter(Q(is_active=True) | Q(pk=faculty.user.department_id)).select_related('college')
+        self.department_locked = (
+            faculty.user.role != 'faculty'
+            or faculty.user.role_assignments.filter(is_active=True).exclude(role='faculty').exists()
+        )
+        if self.department_locked:
+            self.fields['department'].disabled = True
+
+    def clean(self):
+        data = super().clean()
+        department = data.get('department')
+        if department and (not department.is_active or (department.college_id and not department.college.is_active)):
+            self.add_error('department', 'Choose an active department and college.')
+        return data
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()

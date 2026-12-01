@@ -13,6 +13,50 @@ from apps.faculty.services.schedule_uploads import (
     save_uploaded_schedule, ScheduleUploadConfirmationRequired, ScheduleUploadConflict,
 )
 from apps.faculty.views import _parse_schedule_csv, SCHEDULE_CSV_HEADERS
+from apps.faculty.views import _event_values
+from apps.faculty.services.event_validation import text_errors
+
+
+class InputLimitTests(TestCase):
+    def test_boundaries_and_required_values(self):
+        self.assertEqual(text_errors('T' * 40, 'D' * 200, 'R' * 20), [])
+        self.assertEqual(len(text_errors('T' * 41, 'D' * 201, 'R' * 21)), 3)
+        self.assertEqual(len(text_errors(' ', '', ' ')), 2)
+
+    def test_import_edit_and_conversion(self):
+        event = ScheduleEvent(title='T' * 80, description='D' * 300, location='',
+                              date=date(2026, 12, 1), google_event_id='google', managed_by_facsync=False)
+        self.assertEqual(_event_values({}, existing=event)['title'], event.title)
+        with self.assertRaises(ValueError):
+            _event_values({'sync_to_google': True}, existing=event)
+        with self.assertRaises(ValueError):
+            _event_values({'sync_to_google': False}, existing=event)
+
+    def test_any_invalid_row_rejects_entire_csv(self):
+        def upload(titles):
+            stream = io.StringIO()
+            writer = csv.DictWriter(stream, fieldnames=SCHEDULE_CSV_HEADERS)
+            writer.writeheader()
+            for index, title in enumerate(titles):
+                writer.writerow(dict(OFFERING_ID=str(index), SUBJECT_TITLE=title, SUBJ_CODE='CS',
+                    ROOM='101', RECURRING_DAY='Monday', DAYFROM='2026-01-01', DAYTO='2026-06-30',
+                    TIMEFROM='09:00', TIMETO='10:00'))
+            return _parse_schedule_csv(SimpleUploadedFile('test.csv', stream.getvalue().encode()))
+        with self.assertRaises(ValueError) as result:
+            upload(['T' * 41, 'Valid'])
+        self.assertIn('Row 2:', result.exception.args[0][0])
+        with self.assertRaises(ValueError):
+            upload(['T' * 41])
+        self.assertEqual(len(upload(['Valid'])), 1)
+
+    def test_legacy_mixed_rows_are_rejected(self):
+        from apps.faculty.views import _parse_older_schedule_csv
+        valid = dict(event_title='Class', short_description='', room_location='101',
+                     recurring_day='Monday', start_month='1', end_month='6',
+                     start_time='09:00', end_time='10:00', status_type='Class')
+        with self.assertRaises(ValueError) as result:
+            _parse_older_schedule_csv([valid, {**valid, 'room_location': 'R' * 21}])
+        self.assertTrue(any('Row 3:' in error for error in result.exception.args[0]))
 
 
 class ScheduleUploadTests(TestCase):
@@ -36,6 +80,31 @@ class ScheduleUploadTests(TestCase):
 
     def test_preview_does_not_write(self):
         self.preview([self.row])
+        self.assertFalse(ScheduleEvent.objects.exists())
+
+    def test_invalid_upload_does_not_save_or_sync(self):
+        from apps.faculty import views
+        stream = io.StringIO()
+        writer = csv.DictWriter(stream, fieldnames=SCHEDULE_CSV_HEADERS)
+        writer.writeheader()
+        for index, title in enumerate(['Math', 'T' * 41]):
+            writer.writerow(dict(OFFERING_ID=str(index), SUBJECT_TITLE=title, SUBJ_CODE='CS',
+                ROOM='101', RECURRING_DAY='Monday', DAYFROM='2026-01-01', DAYTO='2026-06-30',
+                TIMEFROM='09:00', TIMETO='10:00'))
+        request = RequestFactory().post('/upload/', {
+            'file': SimpleUploadedFile('test.csv', stream.getvalue().encode()),
+            'confirm_upload': 'true', 'sync_to_google': 'true',
+        })
+        request.user = self.user
+        with patch.object(views, '_faculty_for_request', return_value=self.faculty), \
+             patch.object(views, '_faculty_schedule_template', return_value=None), \
+             patch.object(views, '_save_uploaded_schedule') as save, \
+             patch.object(views, 'create_google_event') as sync:
+            response = inspect.unwrap(views.upload_schedule)(request)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Row 3:', json.loads(response.content)['errors'][0])
+        save.assert_not_called()
+        sync.assert_not_called()
         self.assertFalse(ScheduleEvent.objects.exists())
 
     def test_template_save_blocked_for_either_uploader(self):

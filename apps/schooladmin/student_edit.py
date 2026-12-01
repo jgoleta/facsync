@@ -11,7 +11,7 @@ from apps.core.student_access import StudentEligibility
 from apps.students.models import FacultyStatusSubscription
 from .forms import StudentAdminForm
 
-EDITABLE = ('first_name', 'last_name', 'student_id', 'educational_level', 'year_level', 'department')
+EDITABLE = ('student_id', 'educational_level', 'year_level', 'department')
 STATE_FIELDS = ('first_name', 'last_name', 'email', 'student_id', 'educational_level', 'year_level',
                 'department_id', 'college', 'role', 'school_id', 'is_active', 'account_status', 'profile_completed')
 SALT = 'school-admin-student-edit'
@@ -49,8 +49,13 @@ def edit_student_profile(request, user_id):
         snapshot = signing.dumps({'user': student.pk, 'school': school.pk, 'state': original}, salt=SALT)
         if request.method == 'GET' and ajax:
             return JsonResponse({'success': True, 'snapshot': snapshot,
-                'values': {**{key: getattr(student, key) for key in EDITABLE if key != 'department'},
-                           'department': student.department_id, 'email': student.email}})
+                'values': {
+                    'first_name': student.first_name,
+                    'last_name': student.last_name,
+                    'email': student.email,
+                    **{key: getattr(student, key) for key in EDITABLE if key != 'department'},
+                    'department': student.department_id,
+                }})
         data = request.POST if request.method == 'POST' else None
         confirmation = request.POST.get('review_token') if request.method == 'POST' else None
         error = None
