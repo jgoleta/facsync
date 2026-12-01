@@ -7,3 +7,9 @@ html:has(.admin-navigation-loading, .faculty-skeleton, .loading-overlay.show) :i
   overscroll-behavior: none;
   touch-action: none;
 }
+
+/* Native dialogs live in the browser top layer. The shared script moves an
+   active loader inside the open dialog so the loader remains above its form. */
+.loading-overlay.show {
+  z-index: 2147483647;
+}

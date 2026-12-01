@@ -264,6 +264,14 @@ table td:first-child { color: var(--text-primary); font-weight: 750; }
 .student-edit-loading[hidden] { display:none; }
 .student-edit-loading p { margin:0; }
 #editStudentSAFields[hidden], #editStudentSAReview[hidden], #backEditStudentSA[hidden] { display:none !important; }
+body:has(dialog[open]),
+body:has(.modal-overlay:not(.hidden)),
+body:has(.loading-overlay.show),
+body:has(.loading-overlay[aria-hidden="false"]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -282,6 +290,12 @@ table td:first-child { color: var(--text-primary); font-weight: 750; }
   padding: 30px;
   background: #fff;
   box-shadow: 0 12px 30px rgba(20, 33, 61, 0.1);
+}
+
+/* Keep the College create form aligned with the Department edit dialog. */
+#addCollegeModal .modal,
+#departmentModal {
+  width: min(90vw, 500px);
 }
 
 .modal-header {
@@ -326,6 +340,14 @@ table td:first-child { color: var(--text-primary); font-weight: 750; }
   justify-content: flex-end;
   gap: 12px;
   margin-top: 4px;
+}
+
+/* Forms already have an X close control in their modal header. Keep the
+   confirmation dialog's Cancel action, but avoid duplicate form controls. */
+.management-dialog .modal-actions > [data-close-modal],
+.management-dialog .modal-actions > [data-close-faculty-edit],
+.modal-overlay .modal-actions > #cancelEditStudentSA {
+  display: none;
 }
 
 @media (max-width: 760px) {
@@ -388,7 +410,8 @@ table td:first-child { color: var(--text-primary); font-weight: 750; }
 .department-management .table-scroll tbody td { border-bottom:0; }
 .assignment-muted { color:var(--text-secondary); font-size:.85rem; margin:6px 0 0; white-space:normal; max-width:28rem; }
 .assignment-error { color:var(--danger); white-space:pre-line; }
-.management-dialog { width:min(560px,calc(100vw - 32px)); max-height:85vh; overflow:auto; padding:24px; border:1px solid var(--border-color); border-radius:16px; color:var(--text-primary); background:var(--bg-card); }
+.management-dialog { width:min(90vw,500px); max-height:85vh; overflow:auto; padding:24px; border:1px solid var(--border-color); border-radius:16px; color:var(--text-primary); background:var(--bg-card); }
+#departmentModal { width:min(90vw,500px); }
 .management-dialog::backdrop { background:color-mix(in srgb,var(--bg-sidebar) 60%,transparent); }
 .management-dialog select[multiple] { min-height:140px; }
 .management-dialog .department-options { margin:0 0 18px; padding:12px; border:1px solid var(--border-color); border-radius:8px; }
@@ -400,9 +423,9 @@ table td:first-child { color: var(--text-primary); font-weight: 750; }
 .management-dialog .department-checkbox-option small { display:block; margin-top:3px; color:var(--text-secondary); }
 .management-dialog .modal-header { display:flex; justify-content:space-between; gap:16px; }
 .management-dialog .modal-header p { color:var(--text-secondary); }
-.management-dialog .modal-form-group { margin-bottom:18px; }
+.management-dialog .modal-form-group { margin-bottom:0; }
 .management-dialog .modal-form-group[hidden] { display:none !important; }
-.management-dialog .modal-form-group label { display:block; margin-bottom:6px; }
+.management-dialog .modal-form-group label { display:block; margin-bottom:0; }
 .management-dialog .modal-form-group input,.management-dialog .modal-form-group select,.management-dialog .modal-form-group textarea { box-sizing:border-box; width:100%; color:var(--text-primary); background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; padding:10px; }
 .management-dialog .faculty-access-option { display:flex; align-items:flex-start; gap:12px; margin:0 0 18px; padding:14px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-main); cursor:pointer; }
 .management-dialog .faculty-access-option input[type=checkbox] { box-sizing:border-box; width:20px; height:20px; flex:0 0 20px; margin:1px 0 0; padding:0; accent-color:var(--primary); cursor:pointer; }

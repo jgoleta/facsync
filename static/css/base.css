@@ -579,7 +579,8 @@ input:checked + .slider:before {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 3000;
+  /* Keep loading feedback above normal modals and page content. */
+  z-index: 2147483647;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;

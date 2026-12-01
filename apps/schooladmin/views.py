@@ -559,7 +559,8 @@ def manage_faculty(request):
     return render(request, 'schooladmin/manageFaculty.html', {
         'department_filter': department_filter, 'college_filter': college_filter, 'office_filter': office_filter,
         'faculty_level_filter': faculty_level_filter, 'faculty_search': faculty_search,
-        'departments': Department.objects.order_by('name'), 'offices': Office.objects.order_by('name'),
+        'departments': Department.objects.filter(school=request.user.school, is_active=True).select_related('college').order_by('name'),
+        'offices': Office.objects.filter(school=request.user.school).order_by('name'),
         'filter_query': _filter_query(request, ['department', 'college', 'office', 'faculty_level', 'faculty_search']),
         'faculty_count': faculty_count,
         'education_level_choices': [choice for choice in LEVEL_CHOICES if choice[0] in (request.user.school.educational_levels or [])],
@@ -569,6 +570,10 @@ def manage_faculty(request):
         'faculty_invites': Paginator(invites, 12).get_page(request.GET.get('faculty_invites_page')),
         'colleges': College.objects.all(),
         'faculty_filter_levels': [(key, label) for key, label in LEVEL_CHOICES if key in {'shs', 'college'} and key in request.user.school.educational_levels],
+        'faculty_edit_levels': [
+            (key, label) for key, label in LEVEL_CHOICES
+            if key in request.user.school.educational_levels
+        ] + [('office', 'Office')],
     })
 
 
@@ -583,8 +588,9 @@ def edit_faculty_superadmin(request, user_id):
         form = FacultyAdminForm(request.POST, faculty=faculty)
         if form.is_valid():
             data = form.cleaned_data
-            faculty.user.department = data['department']
-            faculty.user.college = data['department'].college.code if data['department'] and data['department'].college_id else ''
+            department, office = data['assignment']
+            faculty.user.department = department
+            faculty.user.college = office.code if office else (department.college.code if department and department.college else '')
             faculty.user.save(update_fields=['department', 'college'])
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'success': True, 'message': 'Faculty account updated.'})

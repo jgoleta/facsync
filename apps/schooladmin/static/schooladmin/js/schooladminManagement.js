@@ -1,4 +1,20 @@
 (() => {
+  function syncLoadingOverlay(overlay) {
+    if (!overlay) return;
+    const active = overlay.classList.contains('show') || overlay.getAttribute('aria-hidden') === 'false';
+    const openDialog = document.querySelector('dialog[open]');
+    if (active && openDialog && !openDialog.contains(overlay)) openDialog.appendChild(overlay);
+    if (!active && overlay.closest('dialog')) document.body.appendChild(overlay);
+  }
+
+  document.querySelectorAll('.loading-overlay').forEach(syncLoadingOverlay);
+  new MutationObserver(mutations => {
+    mutations.forEach(mutation => {
+      if (mutation.type !== 'attributes') return;
+      syncLoadingOverlay(mutation.target);
+    });
+  }).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class', 'aria-hidden']});
+
   function getCsrfToken() {
     const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
     if (input?.value) return input.value;

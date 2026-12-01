@@ -348,41 +348,62 @@ class StudentAdminForm(StudentProfileForm):
 
 
 class FacultyAdminForm(forms.Form):
-    first_name = forms.CharField(max_length=150, required=False)
-    last_name = forms.CharField(max_length=150, required=False)
-    email = forms.EmailField(required=False)
+    first_name = forms.CharField(max_length=150, required=False, disabled=True)
+    last_name = forms.CharField(max_length=150, required=False, disabled=True)
+    email = forms.EmailField(required=False, disabled=True)
     faculty_id = forms.CharField(disabled=True)
-    department = forms.ModelChoiceField(queryset=Department.objects.none(), required=False, empty_label='No department')
+    assignment = forms.ChoiceField(choices=[])
 
     def __init__(self, *args, faculty, **kwargs):
         self.faculty = faculty
         super().__init__(*args, **kwargs)
+        departments = Department.objects.filter(
+            school=faculty.user.school, is_active=True,
+        ).select_related('college')
+        offices = Office.objects.filter(school=faculty.user.school, is_active=True).order_by('name')
+        self.fields['assignment'].choices = [
+            (f'department:{department.pk}', department.name) for department in departments
+        ] + [
+            (f'office:{office.pk}', office.name) for office in offices
+        ]
+        office = offices.filter(code__iexact=faculty.user.college or '').first()
         self.initial.update({
             'first_name': faculty.user.first_name,
             'last_name': faculty.user.last_name,
             'email': faculty.user.email,
             'faculty_id': faculty.faculty_id,
-            'department': faculty.user.department_id,
+            'assignment': f'department:{faculty.user.department_id}' if faculty.user.department_id
+            else f'office:{office.pk}' if office else '',
         })
         for field in ('first_name', 'last_name', 'email'):
             self.fields[field].disabled = True
-        school = faculty.user.school
-        self.fields['department'].queryset = Department.objects.filter(
-            school=school,
-        ).filter(Q(is_active=True) | Q(pk=faculty.user.department_id)).select_related('college')
         self.department_locked = (
             faculty.user.role != 'faculty'
             or faculty.user.role_assignments.filter(is_active=True).exclude(role='faculty').exists()
         )
         if self.department_locked:
-            self.fields['department'].disabled = True
+            self.fields['assignment'].disabled = True
 
     def clean(self):
         data = super().clean()
-        department = data.get('department')
-        if department and (not department.is_active or (department.college_id and not department.college.is_active)):
-            self.add_error('department', 'Choose an active department and college.')
         return data
+
+    def clean_assignment(self):
+        value = self.cleaned_data.get('assignment', '')
+        kind, _, pk = value.partition(':')
+        if kind == 'department':
+            department = Department.objects.filter(
+                pk=pk, school=self.faculty.user.school, is_active=True,
+            ).first()
+            if department:
+                return department, None
+        elif kind == 'office':
+            office = Office.objects.filter(
+                pk=pk, school=self.faculty.user.school, is_active=True,
+            ).first()
+            if office:
+                return None, office
+        raise forms.ValidationError('Choose an active department or office.')
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()

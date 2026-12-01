@@ -15,17 +15,28 @@ document.addEventListener("DOMContentLoaded", () => {
   const editModal = document.getElementById("facultyEditModal");
   const editForm = document.getElementById("facultyEditForm");
   const editError = document.getElementById("facultyEditError");
+  const editLevel = document.getElementById("facultyEditLevel");
+  const editAssignment = document.getElementById("facultyEditAssignment");
   let editUrl = null;
   const closeEdit = () => editModal?.classList.add("hidden");
-  const editLevel = document.getElementById("facultyEditLevel");
-  const editDepartment = document.getElementById("facultyEditDepartment");
-  function updateEditDepartments(selected = "") {
-    const level = editLevel.value;
-    [...editDepartment.options].forEach((option) => {
-      option.hidden = Boolean(option.value && level) && !(option.dataset.levels || '').split(',').includes(level);
+  function filterEditDepartments(selectedDepartment = "") {
+    if (!editAssignment) return;
+    [...editAssignment.options].forEach((option) => {
+      const levels = (option.dataset.levels || "").split(",").filter(Boolean);
+      const kindMatches = editLevel?.value === "office"
+        ? option.dataset.kind === "office"
+        : option.dataset.kind === "department";
+      const levelMatches = editLevel?.value === "office"
+        ? true
+        : (!editLevel?.value || levels.includes(editLevel.value));
+      option.hidden = !kindMatches || !levelMatches;
     });
-    editDepartment.value = selected && [...editDepartment.options].some(option => option.value === selected && !option.hidden) ? selected : '';
+    const selected = [...editAssignment.options].find((option) =>
+      option.value === selectedDepartment && !option.hidden
+    );
+    editAssignment.value = selected ? selected.value : "";
   }
+  editLevel?.addEventListener("change", () => filterEditDepartments());
   document.querySelectorAll(".btn-edit-faculty").forEach((button) => {
     button.addEventListener("click", () => {
       editUrl = button.dataset.editUrl;
@@ -34,19 +45,21 @@ document.addEventListener("DOMContentLoaded", () => {
       editForm.elements.first_name.value = button.dataset.firstName || "";
       editForm.elements.last_name.value = button.dataset.lastName || "";
       editForm.elements.email.value = button.dataset.email || "";
-      const departmentLevels = (button.dataset.departmentLevels || '').split(',').filter(Boolean);
-      editLevel.value = departmentLevels.find(level => [...editLevel.options].some(option => option.value === level))
-        || editLevel.options[0]?.value || "";
-      updateEditDepartments(button.dataset.department || "");
-      const departmentLocked = button.dataset.departmentLocked === "true";
-      editDepartment.disabled = departmentLocked;
-      editDepartment.title = departmentLocked ? "Department cannot be changed while this account has another admin role." : "";
+      const currentUnit = button.dataset.unit || "";
+      const currentOption = [...editAssignment.options].find((option) => option.value === currentUnit);
+      editLevel.value = currentOption?.dataset.kind === "office" ? "office" :
+        (currentOption?.dataset.levels || "").split(",").find((level) =>
+          [...editLevel.options].some((option) => option.value === level)
+        ) || editLevel.options[0]?.value || "";
+      filterEditDepartments(currentUnit);
+      editAssignment.disabled = button.dataset.assignmentLocked === "true";
+      editAssignment.title = editAssignment.disabled ? "Assignment cannot be changed while this account has another admin role." : "";
       editError.hidden = true;
       editModal?.classList.remove("hidden");
     });
   });
   document.querySelectorAll("[data-close-faculty-edit]").forEach((button) => button.addEventListener("click", closeEdit));
-  editLevel?.addEventListener("change", () => updateEditDepartments(editDepartment.value));
+  editLevel?.addEventListener("change", () => filterEditDepartments(editAssignment.value));
   editModal?.addEventListener("click", (event) => { if (event.target === editModal) closeEdit(); });
   editForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
