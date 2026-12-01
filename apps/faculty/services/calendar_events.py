@@ -38,6 +38,7 @@ def serialize_schedule_event(event, include_sync_metadata=False, human_status=Fa
         'start_time': event.start_time.isoformat() if event.start_time else None,
         'end_time': event.end_time.isoformat() if event.end_time else None,
         'is_csv_upload': event.is_csv_upload,
+        'is_google_import': bool(event.google_event_id and not event.managed_by_facsync),
     }
     if include_sync_metadata:
         payload.update({

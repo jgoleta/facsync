@@ -120,7 +120,7 @@
             const row = document.createElement('div');
             row.className = 'modal-form-group schedule-template-attribute';
             row.dataset.key = key;
-            row.innerHTML = `<label><span class="schedule-template-attribute-label">${label}</span><span class="schedule-template-field-key">${key}</span></label><div class="schedule-template-input-row"><input type="text" class="schedule-template-attribute-input" value="${label}" maxlength="64" required><button type="button" class="schedule-template-remove">Remove</button></div>`;
+            row.innerHTML = `<label><span class="schedule-template-attribute-label">${label}</span><span class="schedule-template-field-key">${key}</span></label><div class="schedule-template-input-row"><input type="text" class="schedule-template-attribute-input" value="${label}" maxlength="20" required><button type="button" class="schedule-template-remove">Remove</button></div>`;
             if (requiredTemplateAttributes.has(key)) row.querySelector('.schedule-template-remove')?.remove();
             scheduleTemplateFields.appendChild(row);
             updateTemplateAttributeLimit();
@@ -582,7 +582,7 @@ if (scheduleFileInput) {
                     continue;
                 }
                 if (!response.ok) {
-                    const details = (data.errors || [data.error || 'Unable to upload schedule.']).join(' ');
+                    const details = [data.error || 'Unable to upload schedule.', ...(data.errors || [])].join(' ');
                     throw new Error(details);
                 }
                 break;
@@ -593,7 +593,7 @@ if (scheduleFileInput) {
             renderSchedulePreview(schedulePreviewRows);
             if (schedulePreviewModal) schedulePreviewModal.classList.remove('hidden');
             setScheduleUploadStatus(
-                data.message || 'Schedule saved in FacSync only. It was not sent to Google Calendar.',
+                [data.message || 'Schedule saved in FacSync only. It was not sent to Google Calendar.', ...(data.errors || [])].join(' '),
             );
         } catch (error) {
             setScheduleUploadStatus(error.message, true);

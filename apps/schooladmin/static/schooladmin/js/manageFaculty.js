@@ -16,7 +16,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const editForm = document.getElementById("facultyEditForm");
   const editError = document.getElementById("facultyEditError");
   let editUrl = null;
-  const closeEdit = () => editModal?.close();
+  const closeEdit = () => editModal?.classList.add("hidden");
+  const editLevel = document.getElementById("facultyEditLevel");
+  const editDepartment = document.getElementById("facultyEditDepartment");
+  function updateEditDepartments(selected = "") {
+    const level = editLevel.value;
+    [...editDepartment.options].forEach((option) => {
+      option.hidden = Boolean(option.value && level) && !(option.dataset.levels || '').split(',').includes(level);
+    });
+    editDepartment.value = selected && [...editDepartment.options].some(option => option.value === selected && !option.hidden) ? selected : '';
+  }
   document.querySelectorAll(".btn-edit-faculty").forEach((button) => {
     button.addEventListener("click", () => {
       editUrl = button.dataset.editUrl;
@@ -25,11 +34,20 @@ document.addEventListener("DOMContentLoaded", () => {
       editForm.elements.first_name.value = button.dataset.firstName || "";
       editForm.elements.last_name.value = button.dataset.lastName || "";
       editForm.elements.email.value = button.dataset.email || "";
+      const departmentLevels = (button.dataset.departmentLevels || '').split(',').filter(Boolean);
+      editLevel.value = departmentLevels.find(level => [...editLevel.options].some(option => option.value === level))
+        || editLevel.options[0]?.value || "";
+      updateEditDepartments(button.dataset.department || "");
+      const departmentLocked = button.dataset.departmentLocked === "true";
+      editDepartment.disabled = departmentLocked;
+      editDepartment.title = departmentLocked ? "Department cannot be changed while this account has another admin role." : "";
       editError.hidden = true;
-      editModal?.showModal();
+      editModal?.classList.remove("hidden");
     });
   });
   document.querySelectorAll("[data-close-faculty-edit]").forEach((button) => button.addEventListener("click", closeEdit));
+  editLevel?.addEventListener("change", () => updateEditDepartments(editDepartment.value));
+  editModal?.addEventListener("click", (event) => { if (event.target === editModal) closeEdit(); });
   editForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const submit = editForm.querySelector('button[type="submit"]');

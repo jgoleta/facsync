@@ -62,6 +62,7 @@ from .models import (
 )
 from .constants import CONSULTATION_NOTE_LIMIT_ERROR, CONSULTATION_NOTE_MAX_LENGTH
 from apps.students.models import StudentWalkInRestriction
+from .services.event_validation import text_errors, ParsedRows
 
 
 SCHEDULE_CSV_HEADERS = [
@@ -151,6 +152,13 @@ def _json_body(request):
 def _event_values(payload, existing=None):
     """Validate and normalize schedule-event fields from an API payload."""
     title = payload.get('title', existing.title if existing else '')
+    description = payload.get('description', existing.description if existing else '') or ''
+    room = payload.get('location', existing.location if existing else '') or ''
+    imported = bool(existing and existing.google_event_id and not existing.managed_by_facsync)
+    if not imported or payload.get('sync_to_google') is not None:
+        errors = text_errors(title, description, room)
+        if errors:
+            raise ValueError(' '.join(errors))
     if not title:
         raise ValueError('Missing title')
 
@@ -420,6 +428,11 @@ def _parse_schedule_csv(uploaded_file, template=None):
             elif field.startswith('CUSTOM_'):
                 extra_attributes[field[7:]] = value
         values['extra_attributes'] = extra_attributes
+        row_errors = text_errors(values['SUBJECT_TITLE'], f"{values['SUBJ_CODE']} {values['SECTION']}".strip(), values['ROOM'])
+        row_errors.extend(f'{key} must be 64 characters or fewer.' for key, value in extra_attributes.items() if len(value) > 64)
+        if row_errors:
+            errors.extend(_csv_error(row_number, error) for error in row_errors)
+            continue
         values.setdefault('RECURRING_DAY', '')
         missing = [key for key in SCHEDULE_REQUIRED_FIELDS if not values.get(key)]
         if missing:
@@ -467,6 +480,7 @@ def _parse_schedule_csv(uploaded_file, template=None):
         interval_key = (day_key, day_from, day_to)
         intervals_by_day.setdefault(interval_key, []).append(interval)
         parsed.append({
+            '_row_number': row_number,
             'day': day_label,
             'date': None if day_key else day_from,
             'start_month': day_from.month if day_key else None,
@@ -501,11 +515,13 @@ def _parse_schedule_csv(uploaded_file, template=None):
                     f'{previous[0].strftime("%H:%M")} to {previous[1].strftime("%H:%M")}.',
                 ))
 
+    rejected = {int(error.split(':', 1)[0].split()[1]) for error in errors if error.startswith('Row ')}
+    parsed = [row for row in parsed if row.pop('_row_number') not in rejected]
     if not parsed and not errors:
         errors.append('The CSV contains no schedule rows.')
     if errors:
         raise ValueError(errors)
-    return parsed
+    return ParsedRows(parsed, errors)
 
 
 from .services.schedule_uploads import (
@@ -523,7 +539,11 @@ def _parse_older_schedule_csv(csv_rows):
         if row is None or all(not str(value or '').strip() for value in row.values() if value is not None):
             continue
         values = {key: (value or '').strip() for key, value in row.items()}
-        missing = [key for key in OLDER_SCHEDULE_CSV_HEADERS if not values.get(key)]
+        row_errors = text_errors(values.get('event_title', ''), values.get('short_description', ''), values.get('room_location', ''))
+        if row_errors:
+            errors.extend(_csv_error(row_number, error) for error in row_errors)
+            continue
+        missing = [key for key in OLDER_SCHEDULE_CSV_HEADERS if key != 'short_description' and not values.get(key)]
         if missing:
             errors.append(_csv_error(row_number, f'Missing required value(s): {", ".join(missing)}.'))
             continue
@@ -558,6 +578,7 @@ def _parse_older_schedule_csv(csv_rows):
         interval = (start_value, end_value, row_number)
         intervals_by_day.setdefault(day_key, []).append(interval)
         parsed.append({
+            '_row_number': row_number,
             'day': SCHEDULE_WEEKDAYS[day_key],
             'date': None,
             'start_month': start_month,
@@ -588,11 +609,13 @@ def _parse_older_schedule_csv(csv_rows):
                     f'Overlaps the {SCHEDULE_WEEKDAYS[day]} time slot from '
                     f'{previous[0].strftime("%H:%M")} to {previous[1].strftime("%H:%M")}.',
                 ))
+    rejected = {int(error.split(':', 1)[0].split()[1]) for error in errors if error.startswith('Row ')}
+    parsed = [row for row in parsed if row.pop('_row_number') not in rejected]
     if not parsed and not errors:
         errors.append('The CSV contains no schedule rows.')
     if errors:
         raise ValueError(errors)
-    return parsed
+    return ParsedRows(parsed, errors)
 
 
 def _schedule_csv_row(event):
@@ -806,7 +829,10 @@ def update_status(request):
         if expires_at <= timezone.now():
             return JsonResponse({'error': 'The status end time must be in the future.'}, status=400)
     faculty_profile.manual_status_expires_at = expires_at
-    faculty_profile.status_note = str(payload.get('note') or '').strip()
+    note = str(payload.get('note') or '').strip()
+    if len(note) > 30:
+        return JsonResponse({'error': 'Status note must be 30 characters or fewer.'}, status=400)
+    faculty_profile.status_note = note
     # An explicit status choice (including automatic mode) replaces today's absence.
     faculty_profile.daily_check_in_override_until = None
     faculty_profile.save(update_fields=[
@@ -855,12 +881,18 @@ def profile(request):
             return JsonResponse({'error': 'Faculty profile not found.'}, status=404)
 
         field = request.POST.get('field')
+        value = request.POST.get('value', '').strip()
+        limits = {'office_location': (40, 'Office location'), 'biography': (255, 'Biography')}
+        if field in limits:
+            limit, label = limits[field]
+            if len(value) > limit:
+                return JsonResponse({'error': f'{label} must be {limit} characters or fewer.'}, status=400)
         if field == 'office_location':
-            faculty_profile.office_location = request.POST.get('value', '').strip()[:128]
+            faculty_profile.office_location = value
         elif field == 'consultation_note':
             faculty_profile.consultation_note = request.POST.get('value', '').strip()[:255]
         elif field == 'biography':
-            faculty_profile.biography = request.POST.get('value', '').strip()
+            faculty_profile.biography = value
         else:
             return JsonResponse({'error': 'Invalid profile field.'}, status=400)
 
@@ -1014,6 +1046,8 @@ def upload_schedule(request):
             f'Schedule synchronized successfully. {len(events)} row(s) processed.'
             + (f" {calendar_sync['message']}" if calendar_sync.get('message') else '')
         ),
+        'errors': rows.errors,
+        'rejected_count': rows.rejected_count,
         'added_count': len(events),
         'skipped_count': skipped_count,
         'calendar_sync': calendar_sync,

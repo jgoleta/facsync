@@ -14,7 +14,7 @@ from django.db.models.deletion import ProtectedError
 from apps.core.colleges import get_college_choices, get_unit_choices
 from apps.core.faculty import mark_inactive_faculty
 from .forms import DeptHeadInviteForm, FacultySuperInviteForm, OfficeAdminInviteForm, HeadAssignmentForm, StudentAdminForm, FacultyAdminForm
-from .assignment_services import add_head_access_to_faculty, ensure_unique_college_head, lock_departments
+from .assignment_services import add_head_access_to_faculty, ensure_unique_college_head, lock_departments, validate_faculty_head_assignment
 from .department_views import form_error
 from apps.core.models import User, UserRole, College, Department, DeptHeadInvite, Office, FacultyInvite, OfficeAdminInvite, OfficeClosure, CollegeAnnouncement, School
 from apps.core.role_access import role_filter, available_roles, has_role
@@ -32,6 +32,17 @@ from apps.core.services import (
 from apps.faculty.models import FacultyProfile, ConsultationRequest
 
 logger = logging.getLogger(__name__)
+
+
+def _pending_admin_invitation_exists(school, email):
+    """Return whether an email already appears in the Admin Invitations table."""
+    normalized = (email or '').strip().casefold()
+    if not normalized:
+        return False
+    return (
+        DeptHeadInvite.objects.filter(school=school, used=False, email__iexact=normalized).exists()
+        or OfficeAdminInvite.objects.filter(school=school, used=False, email__iexact=normalized).exists()
+    )
 
 
 def _invite_domain_response(request, invite, back):
@@ -132,6 +143,8 @@ def _save_head_invitation(request):
     try:
         with transaction.atomic():
             school = School.objects.select_for_update().get(pk=request.user.school_id, is_active=True)
+            if _pending_admin_invitation_exists(school, request.POST.get('email')):
+                return JsonResponse({'success': False, 'error': 'This account already appears in Admin Invitations. Use Resend or remove the existing invitation first.'}, status=400)
             form = DeptHeadInviteForm(request.POST, school=school)
             if not form.is_valid():
                 return form_error(form)
@@ -199,6 +212,8 @@ def edit_depthead(request, user_id):
                     form.cleaned_data['title'],
                     exclude_user_id=depthead.pk,
                 )
+                if has_role(depthead, 'faculty'):
+                    validate_faculty_head_assignment(depthead, departments, form.cleaned_data['title'])
                 depthead.title = form.cleaned_data['title']
                 first = departments[0]
                 update_fields = ['title']
@@ -547,6 +562,7 @@ def manage_faculty(request):
         'departments': Department.objects.order_by('name'), 'offices': Office.objects.order_by('name'),
         'filter_query': _filter_query(request, ['department', 'college', 'office', 'faculty_level', 'faculty_search']),
         'faculty_count': faculty_count,
+        'education_level_choices': [choice for choice in LEVEL_CHOICES if choice[0] in (request.user.school.educational_levels or [])],
         'active_faculty': Paginator(faculty_users, 12).get_page(request.GET.get('faculty_page')),
         'college_choices': get_unit_choices(),
         'faculty_invite_form': FacultySuperInviteForm(),
@@ -567,10 +583,9 @@ def edit_faculty_superadmin(request, user_id):
         form = FacultyAdminForm(request.POST, faculty=faculty)
         if form.is_valid():
             data = form.cleaned_data
-            faculty.user.first_name = data['first_name']
-            faculty.user.last_name = data['last_name']
-            faculty.user.email = data['email']
-            faculty.user.save(update_fields=['first_name', 'last_name', 'email'])
+            faculty.user.department = data['department']
+            faculty.user.college = data['department'].college.code if data['department'] and data['department'].college_id else ''
+            faculty.user.save(update_fields=['department', 'college'])
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'success': True, 'message': 'Faculty account updated.'})
             messages.success(request, 'Faculty account updated.')
@@ -735,6 +750,14 @@ def invite_office_admin(request):
             with transaction.atomic():
                 get_object_or_404(School.objects.select_for_update(), pk=request.user.school_id, is_active=True)
                 email = request.POST.get('email', '').strip().lower()
+                school = request.user.school
+                if _pending_admin_invitation_exists(school, email) and not OfficeAdminInvite.objects.filter(
+                        school=school, used=False, email__iexact=email, office=request.POST.get('office')).exists():
+                    message = 'This account already appears in Admin Invitations. Use Resend or remove the existing invitation first.'
+                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                        return JsonResponse({'success': False, 'error': message}, status=400)
+                    messages.error(request, message)
+                    return redirect('superadmin:manage_admins')
                 existing = OfficeAdminInvite.objects.filter(email__iexact=email, used=False,
                                                             office=request.POST.get('office')).first()
                 form = OfficeAdminInviteForm(request.POST, instance=existing)

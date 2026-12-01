@@ -89,7 +89,7 @@ class FacultyProfileSetupForm(forms.Form):
         error_messages={'required': 'Enter your Faculty ID.'},
     )
     office_location = forms.CharField(
-        max_length=128, label="Office / Room", required=True,
+        max_length=40, label="Office / Room", required=True,
         error_messages={'required': 'Enter your office or room.'},
     )
 
