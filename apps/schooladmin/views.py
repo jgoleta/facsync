@@ -336,38 +336,44 @@ def delete_office_admin(request, user_id):
 @login_required
 @role_required('superadmin')
 def superadmin_dashboard(request):
-    colleges = College.objects.all().order_by('name')
-    total_colleges = colleges.count()
+    from django.db.models import Count
+    from django.db.models.functions import Upper
+
+    offers_college = request.user.school.offers_college
+    colleges = list((College if offers_college else Department).objects.order_by('name'))
+    total_colleges = len(colleges)
     total_faculty = User.objects.filter(role_filter('faculty'), account_status='active').distinct().count()
     total_consultations = ConsultationRequest.objects.count()
 
+    # Aggregate all units together; distinct profiles avoid multiplying faculty
+    # totals when the consultation join contains several requests per person.
+    profiles = FacultyProfile.objects.all()
+    if offers_college:
+        profiles = profiles.annotate(unit_key=Upper('college_id'))
+        group_field = 'unit_key'
+    else:
+        group_field = 'user__department_id'
+    summaries = {
+        row[group_field]: row
+        for row in profiles.order_by().values(group_field).annotate(
+            faculty_count=Count('pk', distinct=True),
+            available_count=Count('pk', filter=Q(current_status='available'), distinct=True),
+            consultation_count=Count('consultation_requests',
+                filter=Q(consultation_requests__user__school_id=request.user.school_id)),
+        )
+    }
     college_data = []
     for college in colleges:
-        faculty_qs = FacultyProfile.objects.filter(college_id__iexact=college.code)
-        faculty_ids = list(faculty_qs.values_list('faculty_id', flat=True))
-        consultations = ConsultationRequest.objects.filter(faculty_id__in=faculty_ids)
-        available_count = faculty_qs.filter(current_status='available').count()
-        faculty_count = faculty_qs.count()
+        summary = summaries.get(college.code.upper() if offers_college else college.pk, {})
+        faculty_count = summary.get('faculty_count', 0)
+        available_count = summary.get('available_count', 0)
         college_data.append({
             'code': college.code,
             'name': college.name,
-            'total_consultations': consultations.count(),
+            'total_consultations': summary.get('consultation_count', 0),
             'active_faculty': faculty_count,
             'availability_rate': round((available_count / faculty_count * 100), 0) if faculty_count else 0,
         })
-
-    if not request.user.school.offers_college:
-        departments = Department.objects.all().order_by('name')
-        total_colleges = departments.count()
-        college_data = []
-        for department in departments:
-            faculty_qs = FacultyProfile.objects.filter(user__department=department)
-            count = faculty_qs.count()
-            college_data.append({'code': department.code, 'name': department.name,
-                'total_consultations': ConsultationRequest.objects.filter(faculty__in=faculty_qs).count(),
-                'active_faculty': count,
-                'availability_rate': round(faculty_qs.filter(current_status='available').count() / count * 100, 0) if count else 0})
-        colleges = departments
 
     return render(request, 'schooladmin/schoolAdminDashboard.html', {
         'total_colleges': total_colleges,
@@ -401,12 +407,17 @@ def manage_colleges(request):
 @login_required
 @role_required('superadmin')
 def manage_offices(request):
-    offices = Office.objects.all().order_by('name')
+    from django.db.models.functions import Upper
+
+    offices = list(Office.objects.all().order_by('name'))
+    admins_by_code = {}
+    for admin in User.objects.filter(role='officeadmin').annotate(office_code=Upper('college')):
+        admins_by_code.setdefault(admin.office_code, []).append(admin)
     for office in offices:
-        office.head_users = User.objects.filter(role='officeadmin', college__iexact=office.code)
+        office.head_users = admins_by_code.get(office.code.upper(), [])
     from .forms import OfficeEditForm
     return render(request, 'schooladmin/manageOffices.html', {'offices': offices,
-        'office_count': offices.count(),
+        'office_count': len(offices),
         'office_form': OfficeForm(auto_id='createOffice_%s'),
         'office_edit_form': OfficeEditForm(auto_id='editOffice_%s')})
 
@@ -459,6 +470,7 @@ def manage_admins(request):
 @role_required('superadmin')
 def manage_faculty(request):
     from apps.core.education import LEVEL_CHOICES
+    from apps.core.role_access import ROLE_LABELS, SINGLE_ROLES
     explicit_faculty_users = UserRole.objects.filter(role='faculty').values('user_id')
     faculty_users = list(with_consultation_counts(User.objects.filter(
         role_filter('faculty') | Q(pk__in=explicit_faculty_users),
@@ -471,7 +483,15 @@ def manage_faculty(request):
     for user in faculty_users:
         assignments = {assignment.role: assignment.is_active for assignment in user.role_assignments.all()}
         user.faculty_access_active = assignments.get('faculty', user.role == 'faculty')
-        user.has_other_active_role = any(role != 'faculty' for role, _ in available_roles(user))
+        # Match available_roles() using the assignments already prefetched for
+        # this page, instead of values_list() querying each user's roles again.
+        roles = {role for role, enabled in assignments.items()
+                 if enabled and role in ROLE_LABELS and role not in SINGLE_ROLES}
+        if user.role in SINGLE_ROLES:
+            roles.clear()
+        if user.role in ROLE_LABELS and assignments.get(user.role, True):
+            roles.add(user.role)
+        user.has_other_active_role = bool(roles - {'faculty'})
         office = offices.get(str(user.college or '').casefold()) if not user.department_id else None
         user.unit_value = f'department:{user.department_id}' if user.department_id else f'office:{office.pk}' if office else ''
         user.unit_label = user.department.name if user.department_id else office.name if office else 'Not assigned'
@@ -492,9 +512,8 @@ def manage_faculty(request):
         faculty_users = [user for user in faculty_users if user.college_filter == college_filter]
     if office_filter:
         faculty_users = [user for user in faculty_users if user.unit_value == 'office:' + office_filter]
-    faculty_profiles = FacultyProfile.objects.filter(
-        user_id__in=[user.pk for user in faculty_users],
-    ).in_bulk(field_name='user_id')
+    faculty_profiles = {user.pk: user.faculty_profile for user in faculty_users
+                        if hasattr(user, 'faculty_profile')}
     if faculty_search:
         needle = faculty_search.casefold()
         faculty_users = [
