@@ -810,18 +810,31 @@ def edit_college(request, college_id):
 def delete_college(request, college_id):
     if not request.user.school.offers_college:
         return JsonResponse({'error': 'College is not an offered educational level.'}, status=403)
-    college = get_object_or_404(College, id=college_id)
     if request.method == 'POST':
-        name = college.name
         try:
-            college.delete()
+            with transaction.atomic():
+                get_object_or_404(School.objects.select_for_update(), pk=request.user.school_id, is_active=True)
+                college = get_object_or_404(College.objects.select_for_update(), id=college_id)
+                name = college.name
+                # Legacy assignments use text codes rather than protected FKs.
+                referenced = (
+                    User.objects.filter(college__iexact=college.code).exists()
+                    or FacultyProfile.objects.filter(college_id__iexact=college.code).exists()
+                    or FacultyInvite.objects.filter(college__iexact=college.code).exists()
+                    or DeptHeadInvite.objects.filter(college__iexact=college.code).exists()
+                    or OfficeClosure.objects.filter(college__iexact=college.code).exists()
+                    or CollegeAnnouncement.objects.filter(college__iexact=college.code).exists()
+                )
+                if referenced:
+                    raise ProtectedError('College still has legacy references.', [college])
+                college.delete()
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'success': True, 'message': 'College removed.'})
             messages.success(request, f"College '{name}' removed.")
         except ProtectedError:
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'success': False, 'error': 'This college still groups departments. Keep it to preserve their records.'}, status=409)
-            messages.error(request, 'This college still groups departments. Reassign those departments before deleting the college.')
+                return JsonResponse({'success': False, 'error': 'This college still has assigned accounts, departments or linked records. Reassign them before deleting it.'}, status=409)
+            messages.error(request, 'This college still has assigned accounts, departments or linked records. Reassign them before deleting it.')
     return redirect('superadmin:manage_colleges')
 
 
