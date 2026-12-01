@@ -77,3 +77,19 @@ python manage.py check --deploy --settings=config.settings.production
 ```
 
 Gemini settings, including `GEMINI_MODEL`, are documented in `.env.example`.
+
+Daily check-in absence overrides use a separate midnight deadline. Apply migrations
+before starting the updated app (`python manage.py migrate`). Answering Yes or
+reaching the deadline restores the saved manual/automatic mode; explicitly saving
+a status or choosing Enable automatic status cancels the daily absence early.
+Disable automatic status holds the currently displayed status as a manual status.
+
+The existing authenticated `POST /faculty/internal/automatic-status/` worker also
+deletes up to 100 announcements per run once their expiry is at least 60 days old.
+Configure an external scheduler to call this endpoint regularly with
+`Authorization: Bearer <STATUS_SCHEDULER_SECRET>`. The endpoint requires
+`AUTOMATIC_STATUS_EMAIL_QUEUE_ENABLED=True` and configured email transport.
+If this worker is not enabled, schedule `python manage.py cleanup_announcements`
+instead (each run deletes up to 100 eligible announcements). Deletion happens on
+the next successful run after the retention deadline; an existing backlog may
+take several runs. No scheduled invocation is configured by `vercel.json`.

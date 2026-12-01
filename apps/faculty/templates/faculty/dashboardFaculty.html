@@ -55,20 +55,28 @@
                         <button class="status-btn on-leave {% if current_status == 'on_leave' %}active{% endif %}" data-status="on-leave" aria-pressed="{% if current_status == 'on_leave' %}true{% else %}false{% endif %}"><span>On Leave</span></button>
                         <button class="status-btn unavailable {% if current_status == 'unavailable' %}active{% endif %}" data-status="unavailable" aria-pressed="{% if current_status == 'unavailable' %}true{% else %}false{% endif %}"><span>Unavailable</span></button>
                     </div>
-                    <div class="status-note">
-                        <label for="statusMessage">Set a status note</label>
-                        <input type="text" id="statusMessage" value="{{ faculty_profile.status_note|default:'' }}" placeholder="e.g., In a meeting until 3 PM">
-                    </div>
-                    <div class="status-note status-expiry">
-                        <label for="statusExpiresAt">Keep this status until <span>(optional)</span></label>
-                        <input type="datetime-local" id="statusExpiresAt" data-current-expiry="{{ manual_status_expires_at }}">
-                        <small>After this time, your status automatically becomes Not Set.</small>
+                    <div class="status-fields">
+                        <div class="status-note">
+                            <label for="statusMessage">Set a status note: <span>(optional)</span></label>
+                            <input type="text" id="statusMessage" value="{{ faculty_profile.status_note|default:'' }}" placeholder="e.g., In a meeting until 3 PM">
+                        </div>
+                        <div class="status-note status-expiry">
+                            <label for="statusExpiresAt">Keep this status until: <span>(optional)</span></label>
+                            <input type="datetime-local" id="statusExpiresAt" data-current-expiry="{{ manual_status_expires_at }}">
+                            <small>After this time, your status automatically becomes Not Set.</small>
+                        </div>
                     </div>
                     <div class="status-mode-row">
                         <span id="statusModeLabel" class="status-mode-label">
-                            {% if manual_status_override %}Manual override is active{% else %}Status follows your calendar{% endif %}
+                            {% if faculty_profile.daily_check_in_override_until %}Daily check-in: unavailable until midnight{% elif manual_status_override %}Manual override is active{% else %}Status follows your calendar{% endif %}
                         </span>
-                        <button type="button" id="useCalendarStatusBtn" class="btn-secondary {% if not manual_status_override %}hidden{% endif %}">Use calendar status</button>
+                        <div class="automatic-status-control">
+                            <span id="automaticStatusLabel">Automatic status</span>
+                            <button type="button" id="automaticStatusToggle" class="automatic-status-switch" role="switch" aria-labelledby="automaticStatusLabel" aria-checked="{% if manual_status_override or faculty_profile.daily_check_in_override_until %}false{% else %}true{% endif %}" data-enabled="{% if manual_status_override or faculty_profile.daily_check_in_override_until %}false{% else %}true{% endif %}" data-current-status="{{ current_status }}">
+                                <span class="automatic-status-thumb" aria-hidden="true"></span>
+                            </button>
+                            <span id="automaticStatusState" class="automatic-status-state" aria-hidden="true">{% if manual_status_override or faculty_profile.daily_check_in_override_until %}Off{% else %}On{% endif %}</span>
+                        </div>
                     </div>
                     <div class="status-update-action">
                         <button type="button" id="updateStatusBtn" class="btn-primary status-update-btn">
@@ -88,7 +96,7 @@
                             <p>Review and respond to upcoming student requests.</p>
                         </div>
                         <div class="consultation-header-actions">
-                            <span class="request-count">{{ consultation_requests|length }} active</span>
+                            <span class="request-count">{{ consultation_requests|length }} Requests</span>
                             <button type="button" id="refreshConsultations" class="refresh-consultations-btn" aria-label="Refresh consultation requests">
                                 <span aria-hidden="true">&#8635;</span> Refresh
                             </button>
@@ -97,7 +105,6 @@
                             </button>
                         </div>
                         <div class="consultation-filter">
-                            <label for="consultationStatusFilter">Filter requests</label>
                             <select id="consultationStatusFilter">
                                 <option value="all">All requests</option>
                                 <option value="pending">Pending</option>
@@ -194,16 +201,11 @@
                         <a href="{% url 'faculty:booking_management' %}" class="secondary-button">View Walk-ins</a>
                     </div>
                 </div>
-                <div class="card-section">
-                    <h2>Consultation Satisfaction</h2>
-                    <p>Your completed consultations in your current department or office · All time</p>
-                    {% include 'components/_satisfaction_summary.html' %}
-                </div>
                 <div class="card-section announcement-history-section">
                     <div class="section-heading">
                         <div>
                             <h2>Past Announcements</h2>
-                            <p>Keep a record of notices that are no longer active.</p>
+                            <p>Past announcements are automatically deleted 60 days after they expire.</p>
                         </div>
                     </div>
                     {% if past_announcements|length > 3 %}

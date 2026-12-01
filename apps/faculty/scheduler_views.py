@@ -27,7 +27,8 @@ def automatic_status(request):
         # Bearer-authorized maintenance is independent of any incidental cookie.
         with school_scope(None):
             result = run_status_scheduler()
-        failed = result.get('check_errors') or result.get('email_failed') or result.get('email_unknown')
+        failed = (result.get('check_errors') or result.get('email_failed')
+                  or result.get('email_unknown') or result.get('announcement_cleanup_failed'))
         return JsonResponse(result, status=503 if failed else 200)
     except Exception:
         logging.getLogger(__name__).warning('Automatic status scheduler failed; inspect delivery records.')

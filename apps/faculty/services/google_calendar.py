@@ -936,8 +936,12 @@ def sync_google_calendar(user):
         error_text = str(exc)
         connection.last_sync_error = error_text
         connection.save(update_fields=['last_sync_error', 'updated_at'])
+        fallback_status = models.Case(
+            models.When(daily_check_in_override_until__gt=timezone.now(), then=models.Value('unavailable')),
+            default=models.F('manual_status'),
+        )
         if any(marker in error_text.casefold() for marker in ('401', 'authorization has expired', 'invalid_grant')):
-            FacultyProfile.objects.filter(pk=faculty.pk).update(current_status=models.F('manual_status'), sync_enabled=True)
+            FacultyProfile.objects.filter(pk=faculty.pk).update(current_status=fallback_status, sync_enabled=True)
             ConsultationRequest.objects.filter(
                 faculty=faculty,
                 google_calendar_id=connection.calendar_id,
@@ -948,7 +952,7 @@ def sync_google_calendar(user):
             )
             connection.delete()
         else:
-            FacultyProfile.objects.filter(pk=faculty.pk).update(current_status=models.F('manual_status'))
+            FacultyProfile.objects.filter(pk=faculty.pk).update(current_status=fallback_status)
         raise
 
 
@@ -961,13 +965,18 @@ def refresh_faculty_status(faculty, google_events=None, *, immediate_email=False
         locked = FacultyProfile.objects.select_for_update(of=('self',)).get(pk=faculty.pk)
         result = _refresh_faculty_status_locked(locked, google_events, immediate_email=immediate_email)
         for field in ('current_status', 'status_updated_at', 'manual_status',
-                      'manual_status_override', 'manual_status_expires_at', 'status_note'):
+                      'manual_status_override', 'manual_status_expires_at', 'status_note',
+                      'daily_check_in_override_until'):
             setattr(faculty, field, getattr(locked, field))
         return result
 
 
 def _refresh_faculty_status_locked(faculty, google_events=None, *, immediate_email=False):
     """Derive status from local, synced, and approved consultation records."""
+    if (faculty.daily_check_in_override_until
+            and faculty.daily_check_in_override_until <= timezone.now()):
+        faculty.daily_check_in_override_until = None
+        faculty.save(update_fields=['daily_check_in_override_until'])
     # A temporary manual status always falls back to Not Set when its
     # deadline passes. Keeping the resulting Not Set status as a manual
     # override prevents an active calendar event from immediately replacing it.
@@ -1034,6 +1043,8 @@ def _refresh_faculty_status_locked(faculty, google_events=None, *, immediate_ema
     # Do not reuse the previous manual status as that makes an expired event
     # appear to remain active indefinitely.
     next_status = faculty.manual_status if faculty.manual_status_override else (active_status or 'not_set')
+    if faculty.daily_check_in_override_until:
+        next_status = 'unavailable'
     if faculty.current_status != next_status:
         changed_at = timezone.now()
         faculty.current_status = next_status

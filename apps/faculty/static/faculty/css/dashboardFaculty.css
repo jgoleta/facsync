@@ -237,6 +237,17 @@ h2 {
   background-color: var(--status-unavailable);
 }
 
+.status-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.status-fields > .status-note {
+  min-width: 0;
+}
+
 .status-note label {
   display: block;
   font-weight: 600;
@@ -274,6 +285,69 @@ h2 {
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 600;
+}
+
+.automatic-status-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.automatic-status-switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  flex: 0 0 48px;
+  padding: 3px;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  background: var(--muted);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.automatic-status-switch[aria-checked="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.automatic-status-thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+  transition: transform 160ms ease;
+}
+
+.automatic-status-switch[aria-checked="true"] .automatic-status-thumb {
+  transform: translateX(20px);
+}
+
+.automatic-status-switch:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.automatic-status-switch:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.automatic-status-state {
+  min-width: 2ch;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .automatic-status-switch,
+  .automatic-status-thumb {
+    transition: none;
+  }
 }
 
 .status-mode-row .btn-secondary {
@@ -564,10 +638,10 @@ h2 {
 }
 
 .status-expiry {
-  margin-top: 14px;
+  margin-top: 0;
 }
 
-.status-expiry label span,
+.status-note label span,
 .status-expiry small {
   color: var(--muted);
   font-weight: 400;
@@ -681,6 +755,10 @@ h2 {
 }
 
 @media (max-width: 576px) {
+  .status-fields {
+    grid-template-columns: 1fr;
+  }
+
   .dashboard-card {
     padding: 24px;
   }

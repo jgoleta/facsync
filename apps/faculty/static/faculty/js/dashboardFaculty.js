@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusFeedback = document.getElementById('statusFeedback');
     const updateStatusLabel = document.getElementById('updateStatusLabel');
     const statusModeLabel = document.getElementById('statusModeLabel');
-    const useCalendarStatusBtn = document.getElementById('useCalendarStatusBtn');
+    const automaticStatusToggle = document.getElementById('automaticStatusToggle');
     const dailyCheckInModal = document.getElementById('dailyCheckInModal');
     const dailyCheckInFeedback = document.getElementById('dailyCheckInFeedback');
     const refreshConsultationsButton = document.getElementById('refreshConsultations');
@@ -90,12 +90,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const expiryLabel = data.expires_at
                 ? ` until ${new Date(data.expires_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`
                 : '';
-            statusModeLabel.textContent = data.manual_override
+            statusModeLabel.textContent = data.daily_check_in_override_until
+                ? 'Daily check-in: unavailable until midnight'
+                : data.manual_override
                 ? `Manual override is active${expiryLabel}`
                 : 'Status follows your calendar';
         }
         if (statusExpiresAt && !data.expires_at) statusExpiresAt.value = '';
-        if (useCalendarStatusBtn) useCalendarStatusBtn.classList.toggle('hidden', !data.manual_override);
+        if (automaticStatusToggle) {
+            const enabled = !data.manual_override && !data.daily_check_in_override_until;
+            automaticStatusToggle.dataset.enabled = String(enabled);
+            automaticStatusToggle.dataset.currentStatus = data.status;
+            automaticStatusToggle.setAttribute('aria-checked', String(enabled));
+            const stateLabel = document.getElementById('automaticStatusState');
+            if (stateLabel) stateLabel.textContent = enabled ? 'On' : 'Off';
+        }
     }
 
     function closeDailyCheckIn() {
@@ -151,6 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (updateStatusButton) {
         updateStatusButton.addEventListener('click', async () => {
             updateStatusButton.disabled = true;
+            if (automaticStatusToggle) automaticStatusToggle.disabled = true;
             updateStatusButton.classList.add('is-saving');
             facultyFeedback?.showLoading('Updating your status...');
             if (updateStatusLabel) updateStatusLabel.textContent = 'Saving...';
@@ -187,17 +197,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (updateStatusLabel) updateStatusLabel.textContent = 'Update status';
             } finally {
                 updateStatusButton.disabled = false;
+                if (automaticStatusToggle) automaticStatusToggle.disabled = false;
                 updateStatusButton.classList.remove('is-saving');
                 facultyFeedback?.hideLoading();
             }
         });
     }
 
-    // Return status control to the values calculated from the faculty calendar.
-    if (useCalendarStatusBtn) {
-        useCalendarStatusBtn.addEventListener('click', async () => {
-            useCalendarStatusBtn.disabled = true;
-            facultyFeedback?.showLoading('Restoring calendar status...');
+    // Disabling holds the displayed status; enabling resumes calendar updates.
+    if (automaticStatusToggle) {
+        automaticStatusToggle.addEventListener('click', async () => {
+            const enableAutomatic = automaticStatusToggle.dataset.enabled !== 'true';
+            automaticStatusToggle.disabled = true;
+            if (updateStatusButton) updateStatusButton.disabled = true;
+            facultyFeedback?.showLoading(enableAutomatic ? 'Enabling automatic status...' : 'Disabling automatic status...');
             try {
                 const response = await fetch('/faculty/api/status/', {
                     method: 'POST',
@@ -206,22 +219,25 @@ document.addEventListener('DOMContentLoaded', () => {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
+                        status: automaticStatusToggle.dataset.currentStatus,
                         note: statusMessage?.value || '',
-                        manual_override: false,
+                        manual_override: !enableAutomatic,
                         expires_at: null,
                     }),
                 });
                 const data = await response.json();
-                if (!response.ok) throw new Error(data.error || 'Unable to restore calendar status.');
+                if (!response.ok) throw new Error(data.error || 'Unable to change automatic status.');
                 updateStatusPresentation(data);
                 statusFeedback.className = 'status-feedback';
                 statusFeedback.textContent = '';
+                facultyFeedback?.showToast(enableAutomatic ? 'Automatic status enabled.' : 'Automatic status disabled. Your current status is now manual.');
             } catch (error) {
                 statusFeedback.className = 'status-feedback error';
                 statusFeedback.textContent = error.message;
                 facultyFeedback?.showToast(error.message, true);
             } finally {
-                useCalendarStatusBtn.disabled = false;
+                automaticStatusToggle.disabled = false;
+                if (updateStatusButton) updateStatusButton.disabled = false;
                 facultyFeedback?.hideLoading();
             }
         });

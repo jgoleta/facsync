@@ -13,6 +13,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 
 from apps.core.email_backends import BrevoEmailBackend
+from apps.core.announcement_cleanup import cleanup_expired_announcements
 from apps.students.models import FacultyStatusSubscription
 from apps.faculty.models import FacultyProfile, StatusEmailDelivery, StatusSchedulerState
 from apps.core.role_access import has_role, roles_filter
@@ -151,11 +152,19 @@ def run_status_scheduler():
         return {'skipped': 'already_running'}
     result = {'checked': 0, 'changed': 0, 'check_errors': 0, 'email_claimed': 0}
     try:
+        try:
+            with transaction.atomic():
+                database_budget()
+                result['announcements_deleted'] = cleanup_expired_announcements()
+        except Exception:
+            result['announcement_cleanup_failed'] = True
+            logger.warning('Announcement cleanup failed; retry on a later cycle.')
         cursor = StatusSchedulerState.objects.get(pk='automatic-status').faculty_cursor
         eligible = FacultyProfile.objects.filter(
                 roles_filter(['faculty', 'officeadmin'], 'user__'), user__account_status='active', user__is_active=True,
             user__school__is_active=True,
-        ).filter(Q(manual_status_override=False) | Q(manual_status_expires_at__lte=timezone.now()))
+        ).filter(Q(manual_status_override=False) | Q(manual_status_expires_at__lte=timezone.now())
+                 | Q(daily_check_in_override_until__isnull=False))
         profiles = list(eligible.filter(pk__gt=cursor).order_by('pk')[:MAX_FACULTY])
         if not profiles:
             profiles = list(eligible.order_by('pk')[:MAX_FACULTY])

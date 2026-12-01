@@ -114,7 +114,6 @@ SCHEDULE_STATUS_TYPES = {
 }
 SCHEDULE_TIME_RE = re.compile(r'^([01]\d|2[0-3]):([0-5]\d)$')
 SCHEDULE_DATE_FORMATS = ('%Y-%m-%d', '%m/%d/%Y', '%m-%d-%Y', '%B %d, %Y', '%b %d, %Y')
-DAILY_CHECK_IN_NOTE = 'Automatic check-in: Faculty member will not be at the office today.'
 
 
 def _parse_schedule_date(value):
@@ -635,7 +634,7 @@ def dashboard(request):
         request_id__in=FacultyConsultationHide.objects.filter(
             faculty=request.user,
         ).values('consultation_id'),
-    ).select_related('user').order_by('date', 'start_time', 'requested_at', 'request_id')
+    ).select_related('user').order_by('-date', '-start_time', '-requested_at', '-request_id')
     today = timezone.localdate()
     consultation_counts = faculty_consultations.aggregate(
         pending=Count('request_id', filter=Q(status='pending')),
@@ -678,10 +677,7 @@ def dashboard(request):
                 'posted_at': announcement.posted_at.strftime('%b %d, %Y'),
             })
 
-    from .services.satisfaction import satisfaction_summary
-    satisfaction_consultations = faculty_consultations.filter(department_id=request.user.department_id)
     return render(request, 'faculty/dashboardFaculty.html', {
-        'satisfaction': satisfaction_summary(satisfaction_consultations),
         'analytics_questions': [{'metric': key, 'group': group, 'question': question} for key, (group, question) in FACULTY_BROWSER_QUESTIONS.items()],
         'faculty_profile': faculty_profile,
         'consultation_note_max_length': CONSULTATION_NOTE_MAX_LENGTH,
@@ -737,18 +733,11 @@ def daily_check_in(request):
     if not answer:
         tomorrow = today + timedelta(days=1)
         expires_at = timezone.make_aware(datetime.combine(tomorrow, time.min))
-        faculty.manual_status = 'unavailable'
-        faculty.manual_status_override = True
-        faculty.manual_status_expires_at = expires_at
-        faculty.status_note = DAILY_CHECK_IN_NOTE
-    elif faculty.status_note == DAILY_CHECK_IN_NOTE:
-        faculty.manual_status = 'not_set'
-        faculty.manual_status_override = False
-        faculty.manual_status_expires_at = None
-        faculty.status_note = ''
+        faculty.daily_check_in_override_until = expires_at
+    else:
+        faculty.daily_check_in_override_until = None
     faculty.save(update_fields=[
-        'daily_check_in_date', 'daily_check_in_at_office', 'manual_status',
-        'manual_status_override', 'manual_status_expires_at', 'status_note',
+        'daily_check_in_date', 'daily_check_in_at_office', 'daily_check_in_override_until',
     ])
     effective_status = refresh_faculty_status(faculty, immediate_email=True)
     faculty.refresh_from_db()
@@ -758,6 +747,7 @@ def daily_check_in(request):
     }[effective_status]
     return JsonResponse({
         'at_office': answer,
+        'daily_check_in_override_until': faculty.daily_check_in_override_until.isoformat() if faculty.daily_check_in_override_until else None,
         'status': effective_status,
         'status_css_class': status_css_class,
         'label': dict(FacultyProfile.STATUS_CHOICES)[effective_status],
@@ -817,8 +807,11 @@ def update_status(request):
             return JsonResponse({'error': 'The status end time must be in the future.'}, status=400)
     faculty_profile.manual_status_expires_at = expires_at
     faculty_profile.status_note = str(payload.get('note') or '').strip()
+    # An explicit status choice (including automatic mode) replaces today's absence.
+    faculty_profile.daily_check_in_override_until = None
     faculty_profile.save(update_fields=[
         'manual_status', 'manual_status_override', 'manual_status_expires_at', 'status_note',
+        'daily_check_in_override_until',
     ])
     effective_status = refresh_faculty_status(faculty_profile, immediate_email=True)
     faculty_profile.refresh_from_db()
@@ -874,7 +867,12 @@ def profile(request):
         faculty_profile.save(update_fields=[field])
         return JsonResponse({'value': getattr(faculty_profile, field)})
 
+    from .services.satisfaction import satisfaction_summary
+    satisfaction_consultations = ConsultationRequest.objects.filter(
+        faculty=faculty_profile, department_id=request.user.department_id,
+    ) if faculty_profile else ConsultationRequest.objects.none()
     return render(request, 'faculty/profile.html', {
+        'satisfaction': satisfaction_summary(satisfaction_consultations),
         'calendar_connected': connection is not None,
         'calendar_sync_enabled': bool(faculty_profile and faculty_profile.sync_enabled),
         'calendar_last_synced_at': connection.last_synced_at if connection else None,

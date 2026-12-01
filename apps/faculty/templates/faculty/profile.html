@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>FacSync | My Profile</title>
     <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261129-unified-feedback">
-    <link rel="stylesheet" href="{% static 'faculty/css/profile.css' %}?v=20261127-calendar-confirmation">
+    <link rel="stylesheet" href="{% static 'faculty/css/profile.css' %}?v=20261201-satisfaction">
     <link rel="stylesheet" href="{% static 'css/notifications.css' %}?v=20260819-responsive">
     {% include 'components/_faculty_navigation_loading.html' %}
 </head>
@@ -123,6 +123,24 @@
                 </section>
 
                 <aside class="side-column">
+                    <section class="profile-card satisfaction-card" aria-labelledby="satisfaction-title">
+                        <div class="satisfaction-heading">
+                            <h2 id="satisfaction-title">Consultation Satisfaction</h2>
+                            <span class="satisfaction-period">All time</span>
+                        </div>
+                        <p class="satisfaction-scope">Completed consultations · Current department or office</p>
+                        <div class="satisfaction-result">
+                            {% if satisfaction.has_enough_data %}
+                            <strong class="satisfaction-score">{{ satisfaction.average|floatformat:1 }}<span> / {{ satisfaction.maximum_rating }}</span></strong>
+                            <span class="satisfaction-detail">Average satisfaction<br>{{ satisfaction.response_count }} rating{{ satisfaction.response_count|pluralize }}</span>
+                            {% else %}
+                            <strong class="satisfaction-score">{{ satisfaction.response_count }}<span> / {{ satisfaction.minimum_responses }}</span></strong>
+                            <span class="satisfaction-detail">Ratings received<br>Average shown after {{ satisfaction.minimum_responses }} ratings</span>
+                            {% endif %}
+                        </div>
+                        <p class="satisfaction-privacy">Combined results only. Individual ratings and student identities stay private.</p>
+                    </section>
+
                     <section class="profile-card integration-card" aria-labelledby="integrations-title">
                         <div class="card-heading compact-heading">
                             <div>

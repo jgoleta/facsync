@@ -37,6 +37,7 @@ class FacultyProfile(SchoolScopedModel):
     schedule_last_updated_at = models.DateTimeField(null=True, blank=True)
     daily_check_in_date = models.DateField(null=True, blank=True)
     daily_check_in_at_office = models.BooleanField(null=True, blank=True)
+    daily_check_in_override_until = models.DateTimeField(null=True, blank=True)
     photo_url = models.URLField(blank=True)
     biography = models.TextField(blank=True, default='')
 
