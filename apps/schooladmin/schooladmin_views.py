@@ -8,6 +8,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.core.decorators import role_required
@@ -40,7 +41,11 @@ class SchoolSuperAdminInviteForm(SchoolAdminPermissionsForm):
 
     def clean_email(self):
         email = validate_school_invite_email(self.cleaned_data['email'], self.school)
-        email = validate_invite_identity(email)
+        # Only this school's cancelled, unused invitation may be reused.
+        self.reusable_invite = SuperAdminInvite.objects.filter(
+            school=self.school, email__iexact=email, used=False, is_active=False,
+        ).first()
+        email = validate_invite_identity(email, instance=self.reusable_invite)
         if OfficeAdminInvite._base_manager.filter(email__iexact=email).exists():
             raise ValidationError('This email is already registered or has a pending invitation.')
         return email
@@ -80,21 +85,37 @@ def _school_lock(request):
 @role_required('superadmin')
 @require_POST
 def invite_superadmin(request):
-    form = SchoolSuperAdminInviteForm(request.POST, school=request.user.school)
-    if not form.is_valid():
-        return form_error(form)
     try:
         with transaction.atomic():
             school = _school_lock(request)
-            invite = SuperAdminInvite(email=form.cleaned_data['email'], school=school, invited_by=request.user,
-                school_admin_full_access=False, school_admin_permissions=form.cleaned_data['permissions'])
+            form = SchoolSuperAdminInviteForm(request.POST, school=school)
+            if not form.is_valid():
+                return form_error(form)
+            reactivated = form.reusable_invite is not None
+            if reactivated:
+                invite = get_object_or_404(SuperAdminInvite.objects.select_for_update(),
+                    pk=form.reusable_invite.pk, school=school, used=False, is_active=False)
+                invite.created_at = timezone.now()
+            else:
+                invite = SuperAdminInvite(school=school)
+            invite.email = form.cleaned_data['email']
+            invite.invited_by = request.user
+            invite.is_active = True
+            invite.school_admin_full_access = False
+            invite.school_admin_permissions = form.cleaned_data['permissions']
             invite.full_clean()
             invite.save()
     except (ValidationError, IntegrityError):
         return JsonResponse({'success': False, 'error': 'This email is already registered or has a pending invitation.'}, status=400)
     sent = _deliver(invite)
+    if reactivated:
+        message = ('School Admin invitation reactivated and emailed.' if sent else
+            'Invitation reactivated, but the email could not be sent. Use Resend email to try again.')
+    else:
+        message = ('School Admin invitation saved and emailed.' if sent else
+            'Invitation saved, but the email could not be sent. Use Resend email to try again.')
     return JsonResponse({'success': True, 'email_sent': sent, 'message':
-        'School Admin invitation saved and emailed.' if sent else 'Invitation saved, but the email could not be sent. Use Resend email to try again.'})
+        message})
 
 
 @login_required

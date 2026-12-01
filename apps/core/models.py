@@ -259,13 +259,15 @@ class College(SchoolScopedModel):
         #skip words so College of Computer Studies = CCS not COCS
         skip_words = {'of', 'and', 'the', 'for'}
         words = [w for w in self.name.split() if w.lower() not in skip_words]
-        base_code = ''.join(w[0].upper() for w in words) or 'COL'
+        max_length = self._meta.get_field('code').max_length
+        base_code = (''.join(w[0].upper() for w in words) or 'COL')[:max_length]
 
         code = base_code
         counter = 1
         while College.objects.filter(school_id=self.school_id, code__iexact=code).exclude(pk=self.pk).exists():
             counter += 1
-            code = f"{base_code}{counter}"
+            suffix = str(counter)
+            code = f"{base_code[:max_length - len(suffix)]}{suffix}"
         return code
 
     def save(self, *args, **kwargs):
@@ -299,11 +301,13 @@ class Office(SchoolScopedModel):
 
     def generate_code(self):
         words = [w for w in self.name.split() if w.lower() not in {'of', 'and', 'the', 'for'}]
-        base_code = ''.join(w[0].upper() for w in words) or 'OFF'
+        max_length = self._meta.get_field('code').max_length
+        base_code = (''.join(w[0].upper() for w in words) or 'OFF')[:max_length]
         code, counter = base_code, 1
         while Office.objects.filter(school_id=self.school_id, code__iexact=code).exclude(pk=self.pk).exists():
             counter += 1
-            code = f'{base_code}{counter}'
+            suffix = str(counter)
+            code = f'{base_code[:max_length - len(suffix)]}{suffix}'
         return code
 
     def save(self, *args, **kwargs):
