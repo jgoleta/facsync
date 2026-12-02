@@ -14,9 +14,9 @@ class SchoolRegistrationForm(forms.Form):
         widget=forms.CheckboxSelectMultiple, label='Educational levels offered')
     representative_name = forms.CharField(max_length=150, label='Your name')
     position = forms.CharField(max_length=150, label='Your position at the school')
-    contact_email = forms.EmailField(label='School contact email',
+    contact_email = forms.EmailField(max_length=254, label='School contact email',
         help_text='An official contact on your school domain, preferably someone else who can confirm your authority.')
-    website = forms.URLField(required=False, label='Official school website or contact page (optional)',
+    website = forms.URLField(max_length=200, required=False, label='Official school website or contact page (optional)',
         help_text='The reviewer will independently check the school contact.')
 
     def __init__(self, *args, identity, **kwargs):

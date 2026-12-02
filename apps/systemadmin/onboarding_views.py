@@ -40,7 +40,7 @@ def inquiry_review(request, inquiry_id):
         else:
             from apps.core.services import send_school_access_update
             sent = deliver_request_email(lambda obj: send_school_access_update(obj, token, event.applicant_message), saved)
-            messages.success(request, 'Review saved and email sent.' if sent else 'Review saved.')
+            messages.success(request, 'Review saved. Email accepted for sending.' if sent else 'Review saved.')
             if not sent:
                 messages.warning(request, 'The email could not be sent. The review remains saved. For an invitation, reopen the inquiry and send a replacement; for a rejection, contact the applicant.')
             return redirect('systemadmin:school_requests')

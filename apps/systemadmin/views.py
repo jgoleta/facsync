@@ -34,7 +34,7 @@ def _deliver_invite(request, invite):
         logger.warning('superadmin_invite_email_failed invite=%s category=%s', invite.pk, type(error).__name__)
         messages.warning(request, 'The invitation is saved, but its email could not be sent. Use Resend email to try again.')
     else:
-        messages.success(request, f'Invitation email sent to {invite.email}.')
+        messages.success(request, f'Invitation email accepted for sending to {invite.email}.')
 
 
 def _deliver_deactivation(request, user):
