@@ -1,0 +1,13 @@
+{% extends "emails/base_email.html" %}
+{% block heading %}Your head role has changed{% endblock %}
+{% block body %}
+<p>Hello {{ name }},</p>
+<p>Your head role in FacSync has changed from <strong>{{ previous_label }}</strong> to <strong>{{ title_label }}</strong>.</p>
+<p>Assigned departments: <strong>{{ departments }}</strong>.</p>
+<p>Sign in with your usual Google account to view your updated head assignments.</p>
+{% endblock %}
+{% block button %}
+<tr><td align="center" style="padding:8px 40px 24px 40px;">
+    <a href="{{ login_url }}" style="display:inline-block;background:#3b82f6;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 28px;border-radius:8px;">Sign In to FacSync</a>
+</td></tr>
+{% endblock %}
