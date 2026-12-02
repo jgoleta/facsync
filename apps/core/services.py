@@ -300,6 +300,28 @@ def send_head_role_added_email(user, departments, title):
                       f'Your Faculty profile and history are unchanged. Sign in at {login_url}.'),
     ))
 
+def send_head_role_changed_email(user, previous_title, departments):
+    """Notify a head after a saved change between head designations."""
+    email = (user.email or '').strip()
+    if not email:
+        return False
+    titles = dict(User.TITLE_CHOICES)
+    previous_label = titles.get(previous_title, 'Department Head')
+    title_label = titles.get(user.title, 'Department Head')
+    login_url = settings.SITE_URL.rstrip('/') + reverse('core:login')
+    return bool(_send_html_email(
+        f'Your FacSync role has changed to {title_label}',
+        'head_role_changed.html',
+        {'name': user.get_full_name() or user.username, 'previous_label': previous_label,
+         'title_label': title_label, 'departments': departments, 'login_url': login_url},
+        [email],
+        text_content=(f'Hi {user.get_full_name() or user.username},\n\n'
+                      f'Your head role in FacSync has changed from {previous_label} to {title_label}.\n'
+                      f'Assigned departments: {departments}.\n\n'
+                      f'Sign in with your usual Google account at {login_url}.'),
+    ))
+
+
 def send_office_admin_invite_email(email, office):
     return _send_html_email(
         "You've been invited to FacSync as an Office Admin",

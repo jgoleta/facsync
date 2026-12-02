@@ -24,6 +24,7 @@ from apps.core.education import LEVEL_CHOICES
 from apps.core.services import (
     send_depthead_invite_email,
     send_head_role_added_email,
+    send_head_role_changed_email,
     send_depthead_deactivated_email,
     send_faculty_invite_email,
     send_faculty_removed_email,
@@ -214,6 +215,7 @@ def edit_depthead(request, user_id):
                 )
                 if has_role(depthead, 'faculty'):
                     validate_faculty_head_assignment(depthead, departments, form.cleaned_data['title'])
+                previous_title = depthead.title or 'chairperson'
                 depthead.title = form.cleaned_data['title']
                 first = departments[0]
                 update_fields = ['title']
@@ -224,6 +226,13 @@ def edit_depthead(request, user_id):
                 depthead.managed_departments.set(departments)
         except ValidationError as error:
             return JsonResponse({'success': False, 'error': ' '.join(error.messages)}, status=400)
+        if previous_title != depthead.title:
+            labels = ', '.join(department.name for department in departments)
+            sent = _send_saved_email(send_head_role_changed_email, depthead, previous_title, labels)
+            return JsonResponse({'success': True, 'email_sent': sent, 'message': (
+                'Head assignments saved. Role-change email accepted for sending.' if sent else
+                'Head assignments saved, but the role-change email could not be sent.'
+            )})
         return JsonResponse({'success': True, 'message': 'Head assignments saved. Account status is unchanged.'})
     return JsonResponse({'success': False, 'error': 'Invalid request method.'}, status=405)
 
