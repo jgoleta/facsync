@@ -189,7 +189,12 @@ body {
 }
 
 .announcement-banner .student-announcements-list { grid-column: 1 / -1; }
-.announcement-empty-text { grid-column: 2; }
+.announcement-empty-text {
+  grid-column: 1 / -1;
+  align-self: center;
+  justify-self: center;
+  text-align: center;
+}
 
 .announcement-title,
 .page-intro .eyebrow {
