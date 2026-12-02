@@ -6,5 +6,26 @@
 <p class="system-hint">Documents support review; they do not prove authority by themselves. Independently confirm official school contact details. Invitations expire after seven days. Sending a replacement invalidates the previous link.</p>
 {% if inquiry.application %}<a class="btn-primary" data-modal-trigger href="{% url 'systemadmin:request_review' inquiry.application_id %}">Review final registration</a>{% endif %}
 {% if can_review %}<form method="post" action="{{ request.path }}" class="system-form" data-system-action data-processing-label="Saving review…">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="system-field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<p class="system-hint">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>{% endfor %}<div class="system-actions"><button class="btn-primary" type="submit">Save and send email</button><a class="btn-secondary" data-modal-cancel href="{% url 'systemadmin:school_requests' %}">Cancel</a></div></form>{% endif %}
-<h3>Review history (private)</h3>{% for event in events %}<div class="school-registration-status"><p>{{ event.created_at|date:'M j, Y H:i' }} — {{ event.action_label }}{% if event.actor %} · {{ event.actor.username }}{% endif %}</p>{% if event.private_notes %}<p>{{ event.private_notes|linebreaksbr }}</p>{% endif %}{% if event.applicant_message %}<p>Message to applicant: {{ event.applicant_message|linebreaksbr }}</p>{% endif %}</div>{% endfor %}
+<details class="system-review-history">
+    <summary class="system-review-history-toggle">
+        <span class="system-review-history-heading">
+            <span class="system-review-history-title">Review history <span class="system-review-history-private">Private</span></span>
+            <span class="system-review-history-caption">{{ events|length }} event{{ events|length|pluralize }} · Visible only to Super Admins</span>
+        </span>
+        <span class="system-review-history-control"><span class="history-show">Show history</span><span class="history-hide">Hide history</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+    </summary>
+    <ol class="system-review-timeline">
+        {% for event in events %}
+        <li class="system-review-event">
+            <div class="system-review-event-header">
+                <h3>{{ event.action_label }}</h3>
+                <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:'M j, Y · g:i A' }}</time>
+            </div>
+            {% if event.actor %}<p class="system-review-event-actor">Reviewed by <strong>{{ event.actor.username }}</strong></p>{% endif %}
+            {% if event.private_notes %}<div class="system-review-event-note"><h4>Private notes</h4><p>{{ event.private_notes|linebreaksbr }}</p></div>{% endif %}
+            {% if event.applicant_message %}<div class="system-review-event-note system-review-applicant-message"><h4>Message to applicant</h4><p>{{ event.applicant_message|linebreaksbr }}</p></div>{% endif %}
+        </li>
+        {% empty %}<li class="system-review-history-empty">No review activity recorded yet.</li>{% endfor %}
+    </ol>
+</details>
 </section></div>{% endblock %}
