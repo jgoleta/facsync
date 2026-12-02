@@ -214,6 +214,12 @@ def _event_values(payload, existing=None):
     )
     if recurring and day_of_week and (start_month is None or end_month is None):
         raise ValueError('Recurring schedules require a start month and end month')
+    if recurring and day_of_week and allocation_start_date and allocation_end_date:
+        weekday_index = list(SCHEDULE_WEEKDAYS).index(day_of_week)
+        days_until_weekday = (weekday_index - allocation_start_date.weekday()) % 7
+        first_occurrence = allocation_start_date + timedelta(days=days_until_weekday)
+        if first_occurrence > allocation_end_date:
+            raise ValueError('The recurring day must occur between the start and end dates.')
 
     date_value = payload.get('date', existing.date if existing else None)
     if recurring:
