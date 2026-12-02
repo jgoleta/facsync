@@ -6,7 +6,7 @@ from .school_domains import school_domain_from_email
 
 class SchoolInquiryForm(forms.Form):
     representative_name = forms.CharField(max_length=150, label='Your full name')
-    email = forms.EmailField(label='School-issued Google email')
+    email = forms.EmailField(max_length=254, label='School-issued Google email')
     position = forms.CharField(max_length=150, label='Your position at the school')
     school_name = forms.CharField(max_length=150)
     declaration = forms.BooleanField(label='I am authorized to contact FacSync on behalf of this school.')
@@ -24,11 +24,11 @@ class SchoolInquiryForm(forms.Form):
 
 
 class SchoolVerificationForm(forms.Form):
-    website = forms.URLField(label='Official school website')
+    website = forms.URLField(max_length=200, label='Official school website')
     address = forms.CharField(max_length=500, label='School address')
     official_name = forms.CharField(max_length=150, label='Authorizing official’s full name')
     official_position = forms.CharField(max_length=150, label='Authorizing official’s position')
-    contact_email = forms.EmailField(label='Official school contact email')
+    contact_email = forms.EmailField(max_length=254, label='Official school contact email')
     authority = forms.CharField(max_length=2000, widget=forms.Textarea(attrs={'rows': 4}),
         label='Explain your authority to register and manage the school')
     letter = forms.FileField(label='Authorization letter (PDF, up to 5 MB)', help_text=(

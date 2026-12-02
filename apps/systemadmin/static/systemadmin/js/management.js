@@ -105,6 +105,21 @@
     return new DOMParser().parseFromString(await response.text(), 'text/html');
   }
 
+  function validationFeedback(root) {
+    const error = root.querySelector('.errorlist li');
+    const errors = error?.closest('.errorlist');
+    const controls = [...root.querySelectorAll('input:not([type="hidden"]), select, textarea')];
+    const field = controls.find(control => errors?.id &&
+      (control.getAttribute('aria-describedby') || '').split(/\s+/).includes(errors.id)) ||
+      error?.closest('.system-field')?.querySelector('input:not([type="hidden"]), select, textarea');
+    const label = field?.labels?.[0]?.textContent.trim().replace(/:\s*$/, '');
+    const message = error?.textContent.trim();
+    if (field && !field.disabled) field.focus();
+    (field || error)?.scrollIntoView({ block: 'center' });
+    return message ? `${label ? `${label}: ` : ''}${message}` :
+      'Please review the form errors. Your changes have not been saved.';
+  }
+
   function insertForm(content, url, failed = false) {
     const imported = document.importNode(content, true);
     const form = imported.querySelector('form');
@@ -117,8 +132,7 @@
     }
     form.action = url;
     form.querySelectorAll('[name="domains"]').forEach(validateDomains);
-    (failed ? form.querySelector('[aria-invalid="true"], input:not([type="hidden"]):not([disabled]), select, textarea') :
-      form.querySelector('input:not([type="hidden"]):not([disabled]), select, textarea'))?.focus();
+    if (!failed) form.querySelector('input:not([type="hidden"]):not([disabled]), select, textarea')?.focus();
   }
 
   async function openForm(link) {
@@ -190,14 +204,15 @@
       const doc = await readPage(response);
       const returnedForm = doc.getElementById('system-form-content');
       if (returnedForm) {
-        if (modal.contains(form)) {
+        const inModal = modal.contains(form);
+        if (inModal) {
           if (modal.open) { insertForm(returnedForm, actionURL, true); dirty = true; }
-          else toast('The changes were not saved. Reopen the form to review them.', 'error');
+          else { toast('The changes were not saved. Reopen the form to review them.', 'error'); return; }
         } else {
           document.getElementById('system-form-content').replaceWith(document.importNode(returnedForm, true));
-          document.querySelector('#system-form-content .errorlist')?.scrollIntoView({ block: 'center' });
         }
-        toast('Please review the form errors. Your changes have not been saved.', 'error');
+        const content = inModal ? body : document.getElementById('system-form-content');
+        toast(validationFeedback(content), 'error');
         return;
       }
       let directory = doc.querySelector('[data-system-directory]');
