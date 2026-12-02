@@ -247,6 +247,8 @@ def _event_values(payload, existing=None):
     valid_types = {choice[0] for choice in ScheduleEvent.EVENT_TYPES}
     if event_type not in valid_types:
         raise ValueError('Invalid event type')
+    if event_type == 'on-leave' and (existing is None or existing.managed_by_facsync):
+        raise ValueError('On Leave is not available for manually added events.')
 
     if 'status' in payload:
         schedule_status = payload.get('status')
