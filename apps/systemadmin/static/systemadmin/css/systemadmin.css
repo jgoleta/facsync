@@ -17,6 +17,35 @@
 .system-field input:disabled { color: var(--text-secondary); background: var(--bg-main); }
 .system-field textarea { resize: vertical; }
 .system-hint { margin: 0; font-size: .9rem; color: var(--text-secondary); }
+.system-review-history { margin-top:24px; border:1px solid var(--border-color); border-radius:12px; background:var(--card-bg); }
+.system-review-history-toggle { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px; cursor:pointer; list-style:none; border-radius:12px; }
+.system-review-history-toggle::-webkit-details-marker { display:none; }
+.system-review-history-toggle:hover { background:var(--bg-main); }
+.system-review-history-toggle:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+.system-review-history-heading { display:grid; gap:6px; min-width:0; }
+.system-review-history-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-weight:700; color:var(--text-primary); }
+.system-review-history-private { padding:3px 7px; border-radius:5px; background:var(--bg-main); color:var(--text-secondary); font-size:.7rem; font-weight:600; }
+.system-review-history-caption { font-size:.78rem; color:var(--text-secondary); line-height:1.5; }
+.system-review-history-control { display:flex; align-items:center; gap:8px; flex-shrink:0; color:var(--primary); font-size:.8rem; font-weight:600; }
+.system-review-history .history-hide { display:none; }
+.system-review-history[open] .history-show { display:none; }
+.system-review-history[open] .history-hide { display:inline; }
+.system-review-history[open] .system-review-history-control svg { transform:rotate(180deg); }
+.system-review-history[open] > summary { border-bottom:1px solid var(--border-color); border-radius:12px 12px 0 0; }
+.system-review-timeline { margin:0; padding:20px 18px 20px 38px; list-style:none; }
+.system-review-event { position:relative; padding:0 0 24px 20px; border-left:2px solid var(--border-color); overflow-wrap:anywhere; }
+.system-review-event:last-child { padding-bottom:0; border-left-color:transparent; }
+.system-review-event::before { content:""; position:absolute; left:-6px; top:4px; width:10px; height:10px; border-radius:50%; background:var(--primary); box-shadow:0 0 0 4px var(--card-bg); }
+.system-review-event-header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; }
+.system-review-event-header h3 { margin:0; color:var(--text-primary); font-size:.88rem; line-height:1.5; }
+.system-review-event-header time { color:var(--text-secondary); font-size:.75rem; line-height:1.5; }
+.system-review-event-actor { margin:6px 0 0; color:var(--text-secondary); font-size:.78rem; }
+.system-review-event-note { margin-top:12px; padding:12px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-main); }
+.system-review-event-note h4 { margin:0 0 6px; color:var(--text-secondary); font-size:.7rem; font-weight:600; }
+.system-review-event-note p { margin:0; color:var(--text-primary); font-size:.82rem; line-height:1.65; }
+.system-review-applicant-message { border-left:3px solid var(--primary); }
+.system-review-history-empty { color:var(--text-secondary); font-size:.85rem; line-height:1.6; }
+@media (max-width:480px) { .system-review-history-toggle { align-items:flex-start; flex-wrap:wrap; padding:14px; } .system-review-history-control { margin-left:auto; } .system-review-timeline { padding:18px 14px 18px 26px; } .system-review-event { padding-left:16px; } }
 .system-message { padding: 14px 18px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--accent-soft); color: var(--text-primary); }
 .system-form .errorlist { margin: 0; padding-left: 20px; color: var(--danger); }
 .system-status { font-weight: 600; color: var(--text-primary); }
