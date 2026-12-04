@@ -1,4 +1,5 @@
 from apps.core.account_lifecycle import access_response, with_consultation_counts
+from apps.core.audit import record_account_action
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
@@ -16,7 +17,7 @@ from apps.core.faculty import mark_inactive_faculty
 from .forms import DeptHeadInviteForm, FacultySuperInviteForm, OfficeAdminInviteForm, HeadAssignmentForm, StudentAdminForm, FacultyAdminForm
 from .assignment_services import add_head_access_to_faculty, ensure_unique_college_head, lock_departments, validate_faculty_head_assignment
 from .department_views import form_error
-from apps.core.models import User, UserRole, College, Department, DeptHeadInvite, Office, FacultyInvite, OfficeAdminInvite, OfficeClosure, CollegeAnnouncement, School
+from apps.core.models import AccountActionLog, User, UserRole, College, Department, DeptHeadInvite, Office, FacultyInvite, OfficeAdminInvite, OfficeClosure, CollegeAnnouncement, School
 from apps.core.role_access import role_filter, available_roles, has_role
 from apps.core.invitations import invitation_domain_error
 from apps.core.forms import CollegeForm, OfficeForm
@@ -131,6 +132,38 @@ def school_settings(request):
     })
 
 
+@login_required
+@role_required('superadmin')
+def account_action_logs(request):
+    logs = list(AccountActionLog.objects.filter(
+        school_id=request.user.school_id,
+    ).select_related('actor').order_by('-created_at', '-pk')[:100])
+    action_labels = {
+        'account_edited': 'Account edited', 'invite_edited': 'Invitation edited',
+        'department_edited': 'Department edited', 'college_edited': 'College edited',
+        'office_edited': 'Office edited',
+        'office_deactivate': 'Office deactivated', 'office_reactivate': 'Office reactivated',
+        'college_deactivate': 'College deactivated', 'college_reactivate': 'College reactivated',
+        'department_deactivate': 'Department deactivated', 'department_reactivate': 'Department reactivated',
+        'deactivate': 'Account deactivated', 'reactivate': 'Account reactivated',
+        'remove': 'Account removed', 'role_added': 'Role added', 'role_removed': 'Role removed',
+        'account_activated': 'Account activated', 'invite_created': 'Invitation created',
+        'invite_removed': 'Invitation removed',
+    }
+    target_labels = {
+        'core.office': 'Office', 'core.college': 'College', 'core.department': 'Department',
+        'core.user': 'Account', 'core.deptheadinvite': 'Department Head invitation',
+        'core.officeadmininvite': 'Office Admin invitation', 'core.facultyinvite': 'Faculty invitation',
+    }
+    for log in logs:
+        log.action_label = action_labels.get(log.action, log.action.replace('_', ' ').capitalize())
+        log.target_kind = target_labels.get(log.target_type, 'Record')
+        log.action_tone = ('negative' if any(word in log.action for word in ('deactivate', 'remove'))
+                           else 'positive' if any(word in log.action for word in ('reactivate', 'activate', 'added', 'created'))
+                           else 'neutral')
+    return render(request, 'schooladmin/accountActionLogs.html', {'account_action_logs': logs})
+
+
 def _send_saved_email(sender, *args):
     try:
         return sender(*args) is not False
@@ -165,6 +198,8 @@ def _save_head_invitation(request):
                     saved.invited_by = request.user
                 saved.save()
                 saved.departments.set(departments)
+                record_account_action(actor=request.user, target=saved, action='invite_created',
+                    details={'invite_type': saved._meta.label_lower, 'email': saved.email})
     except (ValidationError, IntegrityError) as error:
         message = ' '.join(error.messages) if isinstance(error, ValidationError) else 'This invitation already exists. Refresh and try again.'
         return JsonResponse({'success': False, 'error': message}, status=400)
@@ -207,6 +242,7 @@ def edit_depthead(request, user_id):
                 depthead = get_object_or_404(
                     User.objects.select_for_update().filter(role_filter('depthead')), pk=user_id,
                 )
+                before = {'title': depthead.title, 'department_ids': list(depthead.managed_departments.values_list('pk', flat=True))}
                 ensure_unique_college_head(
                     school,
                     departments,
@@ -224,6 +260,10 @@ def edit_depthead(request, user_id):
                     update_fields.append('college')
                 depthead.save(update_fields=update_fields)
                 depthead.managed_departments.set(departments)
+                after = {'title': depthead.title, 'department_ids': [item.pk for item in departments]}
+                if before != after:
+                    record_account_action(actor=request.user, target=depthead, action='account_edited',
+                        before=before, after=after)
         except ValidationError as error:
             return JsonResponse({'success': False, 'error': ' '.join(error.messages)}, status=400)
         if previous_title != depthead.title:
@@ -247,6 +287,8 @@ def remove_admin_invite(request, invite_type, invite_id):
         raise PermissionDenied('Unknown invitation type.')
     with transaction.atomic():
         invite = get_object_or_404(model.objects.select_for_update(), pk=invite_id, used=False)
+        record_account_action(actor=request.user, target=invite, action='invite_removed',
+            details={'invite_type': invite._meta.label_lower, 'email': invite.email})
         invite.delete()
     return JsonResponse({'success': True, 'message': 'Invitation removed.'})
 
@@ -300,7 +342,7 @@ def remove_depthead(request, user_id):
         if has_role(depthead, 'faculty'):
             return JsonResponse({'success': False, 'error':
                 'This is a dual-role account. Use Remove Head access to preserve the Faculty account.'}, status=409)
-        response = access_response(depthead, reactivate=request.POST.get('action') == 'reactivate')
+        response = access_response(depthead, reactivate=request.POST.get('action') == 'reactivate', actor=request.user)
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return response
         messages.success(request, 'Account access updated. Consultation history is preserved.')
@@ -321,10 +363,14 @@ def delete_depthead(request, user_id):
                 target.title = None
                 target.save(update_fields=['role', 'title'])
                 UserRole.objects.filter(user=target, role__in=['faculty', 'depthead']).delete()
+                record_account_action(actor=request.user, target=target, action='role_removed',
+                    before={'role': 'depthead'}, after={'role': 'faculty'}, details={'removed_role': 'depthead'})
             return JsonResponse({'success': True, 'message':
                 'Head access removed. The Faculty account and its history were preserved.'})
         try:
             with transaction.atomic():
+                record_account_action(actor=request.user, target=depthead, action='remove',
+                    before={'role': depthead.role, 'account_status': depthead.account_status}, after={'removed': True})
                 depthead.delete()
         except ProtectedError:
             return JsonResponse({'success': False, 'error':
@@ -338,7 +384,7 @@ def delete_depthead(request, user_id):
 def remove_office_admin(request, user_id):
     office_admin = get_object_or_404(User, id=user_id, role='officeadmin')
     if request.method == 'POST':
-        return access_response(office_admin, reactivate=request.POST.get('action') == 'reactivate')
+        return access_response(office_admin, reactivate=request.POST.get('action') == 'reactivate', actor=request.user)
     return JsonResponse({'success': False, 'error': 'Invalid request method.'}, status=405)
 
 
@@ -349,6 +395,8 @@ def delete_office_admin(request, user_id):
     if request.method == 'POST':
         try:
             with transaction.atomic():
+                record_account_action(actor=request.user, target=office_admin, action='remove',
+                    before={'role': office_admin.role, 'account_status': office_admin.account_status}, after={'removed': True})
                 office_admin.delete()
         except ProtectedError:
             return JsonResponse({'success': False, 'error':
@@ -598,9 +646,14 @@ def edit_faculty_superadmin(request, user_id):
         if form.is_valid():
             data = form.cleaned_data
             department, office = data['assignment']
+            before = {'department_id': faculty.user.department_id, 'college': faculty.user.college}
             faculty.user.department = department
             faculty.user.college = office.code if office else (department.college.code if department and department.college else '')
             faculty.user.save(update_fields=['department', 'college'])
+            after = {'department_id': faculty.user.department_id, 'college': faculty.user.college}
+            if before != after:
+                record_account_action(actor=request.user, target=faculty.user, action='account_edited',
+                    before=before, after=after)
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'success': True, 'message': 'Faculty account updated.'})
             messages.success(request, 'Faculty account updated.')
@@ -682,12 +735,14 @@ def remove_student_superadmin(request, user_id):
         if request.POST.get('action') == 'delete':
             try:
                 with transaction.atomic():
+                    record_account_action(actor=request.user, target=student_user, action='remove',
+                        before={'role': student_user.role, 'account_status': student_user.account_status}, after={'removed': True})
                     student_user.delete()
             except ProtectedError:
                 return JsonResponse({'success': False, 'error':
                     'This student has consultation history and cannot be deleted. Deactivate the account instead; history will be preserved.'}, status=409)
             return JsonResponse({'success': True, 'message': 'Student account permanently removed.'})
-        return access_response(student_user, reactivate=request.POST.get('action') == 'reactivate')
+        return access_response(student_user, reactivate=request.POST.get('action') == 'reactivate', actor=request.user)
     return JsonResponse({'success': False, 'error': 'Invalid request method.'}, status=405)
 
 @login_required
@@ -699,6 +754,8 @@ def create_college(request):
         form = CollegeForm(request.POST)
         if form.is_valid():
             college = form.save()
+            record_account_action(actor=request.user, target=college, action='college_added',
+                after={'name': college.name, 'code': college.code, 'description': college.description})
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'success': True, 'message': 'College created.'})
             messages.success(request, f"College '{college.name}' created with code {college.code}.")
@@ -717,6 +774,9 @@ def create_office(request):
         form = OfficeForm(request.POST)
         if form.is_valid():
             office = form.save()
+            record_account_action(actor=request.user, target=office, action='office_added',
+                after={'name': office.name, 'code': office.code, 'description': office.description,
+                       'student_levels': office.student_levels})
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'success': True, 'message': 'Office created.'})
             messages.success(request, f"Office '{office.name}' created with code {office.code}.")
@@ -751,6 +811,8 @@ def delete_office(request, office_id):
                     return JsonResponse({'success': False, 'error': message}, status=409)
                 messages.error(request, message)
             else:
+                record_account_action(actor=request.user, target=office, action='office_removed',
+                    before={'name': office.name, 'code': office.code}, after={'removed': True})
                 office.delete()
                 if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                     return JsonResponse({'success': True, 'message': 'Office removed.'})
@@ -788,6 +850,8 @@ def invite_office_admin(request):
                 invite = form.save(commit=False)
                 invite.invited_by = request.user
                 invite.save()
+                record_account_action(actor=request.user, target=invite, action='invite_created',
+                    details={'invite_type': invite._meta.label_lower, 'email': invite.email})
         except (ValidationError, IntegrityError):
             message = 'This email is already registered or has a pending invitation. Refresh the list before retrying.'
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
@@ -854,7 +918,12 @@ def edit_college(request, college_id):
     if request.method == 'POST':
         form = CollegeForm(request.POST, instance=college)
         if form.is_valid():
-            form.save()
+            before = {'name': college.name, 'code': college.code, 'description': college.description}
+            college = form.save()
+            after = {'name': college.name, 'code': college.code, 'description': college.description}
+            if before != after:
+                record_account_action(actor=request.user, target=college, action='college_edited',
+                    before=before, after=after)
             messages.success(request, f"College '{college.name}' updated.")
         else:
             for error_list in form.errors.values():
@@ -884,6 +953,8 @@ def delete_college(request, college_id):
                 )
                 if referenced:
                     raise ProtectedError('College still has legacy references.', [college])
+                record_account_action(actor=request.user, target=college, action='college_removed',
+                    before={'name': college.name, 'code': college.code}, after={'removed': True})
                 college.delete()
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'success': True, 'message': 'College removed.'})
@@ -926,6 +997,8 @@ def invite_faculty_superadmin(request, invite_id=None):
                     invite.invited_by = request.user
                     invite.used = False
                     invite.save()
+                    record_account_action(actor=request.user, target=invite, action='invite_created',
+                        details={'invite_type': invite._meta.label_lower, 'email': invite.email})
             except (ValidationError, IntegrityError):
                 return JsonResponse({'success': False, 'error': 'The assignment or invitation changed. Refresh and try again.'}, status=400)
             office = Office.objects.filter(code=invite.college).first() if not invite.department_id else None
@@ -964,6 +1037,8 @@ def remove_faculty_invite(request, invite_id):
             pk=invite_id,
             used=False,
         )
+        record_account_action(actor=request.user, target=invite, action='invite_removed',
+            details={'invite_type': invite._meta.label_lower, 'email': invite.email})
         invite.delete()
     return JsonResponse({'success': True, 'message': 'Faculty invitation removed.'})
 
@@ -1015,7 +1090,7 @@ def remove_faculty_superadmin(request, user_id):
         if any(role != 'faculty' for role, _ in available_roles(faculty_user)):
             return JsonResponse({'success': False, 'error':
                 'Use Deactivate Faculty access for dual-role accounts. Admin login must remain active.'}, status=409)
-        return access_response(faculty_user, reactivate=request.POST.get('action') == 'reactivate')
+        return access_response(faculty_user, reactivate=request.POST.get('action') == 'reactivate', actor=request.user)
     return JsonResponse({'success': False, 'error': 'Invalid request method.'}, status=405)
 
 
@@ -1067,6 +1142,8 @@ def delete_faculty_superadmin(request, user_id):
                 'Dual-role accounts can only be removed from Manage Admins.'}, status=409)
         try:
             with transaction.atomic():
+                record_account_action(actor=request.user, target=faculty_user, action='remove',
+                    before={'role': faculty_user.role, 'account_status': faculty_user.account_status}, after={'removed': True})
                 faculty_user.delete()
         except ProtectedError:
             return JsonResponse({'success': False, 'error':

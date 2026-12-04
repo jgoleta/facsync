@@ -1,4 +1,6 @@
 from apps.core.account_lifecycle import access_response, with_consultation_counts
+from apps.core.models import AccountActionLog
+from apps.core.audit import record_account_action
 from apps.core.role_access import role_filter, has_role, available_roles
 import csv
 import json
@@ -280,6 +282,11 @@ def invite_faculty(request):
                 except IntegrityError:
                     form.add_error(None, 'The account or assignment changed. Refresh and try again.')
             if not form.errors:
+                from apps.core.audit import record_account_action
+                record_account_action(actor=request.user, target=existing_user, action='role_added',
+                    before={'roles': [role for role, _ in available_roles(existing_user)]},
+                    after={'roles': [role for role, _ in available_roles(existing_user)] + ['faculty']},
+                    details={'role': 'faculty', 'department': label})
                 needs_setup = not FacultyProfile.objects.filter(user=existing_user).exists()
                 message = f"{existing_user.get_full_name() or existing_user.email} was added as Faculty."
                 if needs_setup:
@@ -318,6 +325,9 @@ def invite_faculty(request):
                 if unit:
                     lock_departments([unit], request.user.school)
                 invite.save()
+                from apps.core.audit import record_account_action
+                record_account_action(actor=request.user, target=invite, action='invite_created',
+                    details={'email': invite.email, 'invite_type': 'faculty'})
             email_sent = False
             try:
                 email_sent = send_faculty_invite_email(invite.email, unit.name if unit else invite.college)
@@ -350,7 +360,7 @@ def invite_faculty(request):
 def remove_faculty(request, user_id):
     faculty_user = get_object_or_404(User.objects.filter(role_filter('faculty')), id=user_id, **_user_scope(request))
     if request.method == 'POST':
-        return access_response(faculty_user, reactivate=request.POST.get('action') == 'reactivate')
+        return access_response(faculty_user, reactivate=request.POST.get('action') == 'reactivate', actor=request.user)
     return JsonResponse({'success': False, 'error': 'Invalid request method.'}, status=405)
 
 
@@ -393,6 +403,11 @@ def faculty_access(request, user_id):
             assignment.is_active = enabled
             assignment.assigned_by = request.user
             assignment.save(update_fields=['is_active', 'assigned_by'])
+            from apps.core.audit import record_account_action
+            record_account_action(actor=request.user, target=target,
+                action='role_reactivated' if enabled else 'role_deactivated',
+                before={'faculty_access': not enabled}, after={'faculty_access': enabled},
+                details={'role': 'faculty'})
     label = target.get_full_name() or target.username
     return JsonResponse({'success': True, 'message':
         f'{label} Faculty access {"reactivated" if enabled else "deactivated"}. Admin login access is unchanged.'})
@@ -411,6 +426,8 @@ def delete_faculty(request, user_id):
                     or faculty_user.role_assignments.exclude(role='faculty').exists()):
                 return JsonResponse({'success': False, 'error':
                     'This account also has another role and cannot be permanently removed here. Contact your School Admin.'}, status=409)
+            record_account_action(actor=request.user, target=faculty_user, action='remove',
+                before={'role': faculty_user.role, 'account_status': faculty_user.account_status}, after={'removed': True})
             faculty_user.delete()
     except ProtectedError:
         return JsonResponse({'success': False, 'error':
@@ -1114,11 +1131,28 @@ def save_schedule_template(request):
         if _has_uploaded_schedules(request):
             messages.error(request, TEMPLATE_UPLOAD_LOCK_MESSAGE)
             return redirect('depthead:admin_faculty')
+        old_templates = {target.pk: target.schedule_template for target in targets}
         for target in targets:
             target.schedule_template = {'columns': columns}
             target.save(update_fields=['schedule_template'])
+            if old_templates[target.pk] != target.schedule_template:
+                from apps.core.audit import record_account_action
+                record_account_action(actor=request.user, target=target, action='schedule_template_updated',
+                    before={'schedule_template': old_templates[target.pk]},
+                    after={'schedule_template': target.schedule_template})
     messages.success(request, 'Schedule upload template updated.')
     return redirect('depthead:admin_faculty')
+
+
+@login_required
+@role_required('depthead')
+def action_logs(request):
+    logs = AccountActionLog.objects.filter(
+        school_id=request.user.school_id, actor_id=request.user.pk,
+        action__in=['remove', 'deactivate', 'reactivate', 'role_added', 'role_deactivated',
+                    'role_reactivated', 'invite_created', 'schedule_template_updated'],
+    ).order_by('-created_at', '-pk')[:100]
+    return render(request, 'depthead/actionLogs.html', {'action_logs': logs})
 
 @login_required
 @role_required('depthead')

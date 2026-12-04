@@ -247,6 +247,7 @@ class DepartmentForm(UnitStudentLevelsMixin, SchoolBoundModelForm):
         if not self.instance.school.offers_college:
             self.fields.pop('college')
         if self.instance.pk:
+            self.fields['name'].disabled = True
             self.fields['code'].disabled = True
 
     def clean_code(self):

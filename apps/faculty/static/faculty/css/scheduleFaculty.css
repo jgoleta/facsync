@@ -54,6 +54,41 @@
   color: #b91c1c;
 }
 
+/* Schedule actions use color to distinguish importance without changing layout. */
+.schedule-shell > .legend-card .actions #add-event-btn {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.schedule-shell > .legend-card .actions #delete-selected-events-btn {
+  border: 1px solid #dc2626;
+  background: #fff5f5;
+  color: #b42318;
+}
+
+.schedule-shell > .legend-card .actions #add-event-btn:hover:not(:disabled) {
+  border-color: #075eaf;
+  background: #075eaf;
+}
+
+.schedule-shell > .legend-card .actions #delete-selected-events-btn:hover:not(:disabled) {
+  border-color: #b91c1c;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Give the calendar more room while keeping the legend easy to scan. */
+.schedule-shell {
+  grid-template-columns: minmax(0, 1fr) 330px;
+}
+
+@media (max-width: 900px) {
+  .schedule-shell {
+    grid-template-columns: 1fr;
+  }
+}
+
 .month-navigation {
   display: inline-flex;
   align-items: center;
@@ -415,8 +450,60 @@
 
 .schedule-preview-actions {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #e8eef6;
   margin-top: 18px;
+}
+
+.schedule-preview-action-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.schedule-preview-actions .schedule-preview-upload-btn,
+.schedule-preview-actions .schedule-preview-download-link {
+  width: auto !important;
+  min-height: 40px;
+  padding: 9px 15px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.schedule-preview-actions .schedule-preview-upload-btn {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.schedule-preview-actions .schedule-preview-upload-btn:hover {
+  border-color: #075eaf;
+  background: #075eaf;
+}
+
+.schedule-preview-actions .schedule-preview-download-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbdcf0;
+  background: #fff;
+  color: #175da8;
+  text-decoration: none;
+}
+
+.schedule-preview-actions .schedule-preview-download-link:hover {
+  border-color: #9dbce2;
+  background: var(--accent-soft);
 }
 
 .schedule-preview-actions .bulk-delete-action {
@@ -425,25 +512,24 @@
   justify-content: center;
   gap: 8px;
   margin: 0;
-  width: fit-content;
-  max-width: 260px;
-  min-height: 36px;
-  padding: 8px 13px;
-  border-radius: 11px;
-  font-size: 0.8rem;
+  max-width: fit-content;
+  min-height: 40px;
+  padding: 9px 15px;
+  border-radius: 9px;
+  font-size: 0.84rem;
   font-weight: 700;
   transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
 }
 
 .schedule-preview-actions .schedule-preview-delete-all-btn {
   border: 1px solid #dc2626;
-  background: #dc26261f;
+  background: #fff5f5;
   color: #dc2626;
 }
 
 .schedule-preview-actions .schedule-preview-delete-all-btn:hover:not(:disabled) {
   border-color: #b91c1c;
-  background: rgba(185, 28, 28, 0.5);
+  background: #fee2e2;
   color: #b91c1c;
 }
 
@@ -463,6 +549,26 @@
   color: #98a1ad;
   cursor: not-allowed;
   opacity: 1;
+}
+
+@media (max-width: 600px) {
+  .schedule-preview-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .schedule-preview-action-group {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+    margin-left: 0;
+  }
+
+  .schedule-preview-actions .schedule-preview-upload-btn,
+  .schedule-preview-actions .schedule-preview-download-link,
+  .schedule-preview-actions .schedule-preview-delete-all-btn {
+    width: 100% !important;
+  }
 }
 
 

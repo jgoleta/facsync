@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from apps.core.models import Department, DeptHeadInvite, School, User, UserRole
+from apps.core.audit import record_account_action
 from apps.core.role_access import has_role, role_filter
 from apps.faculty.models import ConsultationRequest, ScheduleEvent, StatusHistory, WalkInQueue
 
@@ -105,4 +106,7 @@ def add_head_access_to_faculty(actor, user_id, departments, title):
     DeptHeadInvite.objects.filter(
         school_id=actor.school_id, email__iexact=target.email, used=False,
     ).delete()
+    record_account_action(actor=actor, target=target, action='role_added',
+        before={'role': 'faculty'}, after={'role': 'depthead'},
+        details={'role': 'depthead', 'title': title, 'department_ids': [d.pk for d in locked_departments]})
     return target, locked_departments

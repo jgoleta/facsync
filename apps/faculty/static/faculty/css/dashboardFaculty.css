@@ -954,7 +954,7 @@ h2 {
 }
 
 .status-btn {
-  min-height: 92px !important;
+  min-height: 75px !important;
   aspect-ratio: auto;
   border-width: 1px;
   border-color: rgba(15, 23, 42, 0.06);
@@ -1254,6 +1254,133 @@ h2 {
   min-width: 0;
 }
 
+.consultation-toggle-btn {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #cbdcf0;
+  border-radius: 9px;
+  background: #fff;
+  color: #175da8;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.consultation-toggle-btn:hover,
+.consultation-toggle-btn:focus-visible {
+  border-color: #9dbce2;
+  background: var(--accent-soft);
+}
+
+.consultation-request-content[hidden] {
+  display: none;
+}
+
+.past-announcements-modal {
+  position: relative;
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(80vh, 680px);
+  padding: 24px;
+}
+
+.past-announcements-modal .modal-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #d8e2ee;
+  border-radius: 50%;
+  background: #f8fbff;
+  color: #526581;
+  font-size: 1.45rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.past-announcements-modal .modal-close-btn:hover {
+  border-color: #b9cde5;
+  background: #eaf4ff;
+  color: #173b68;
+}
+
+.past-announcements-modal .modal-close-btn:focus-visible {
+  outline: 3px solid rgba(11, 116, 222, 0.24);
+  outline-offset: 2px;
+}
+
+.past-announcements-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.past-announcements-modal-header h2 {
+  margin: 0 0 4px;
+}
+
+.past-announcements-modal-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.past-announcements-modal .past-announcements-list {
+  display: grid;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.past-announcements-modal .past-announcement-item {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f8fbff;
+}
+
+.past-announcements-modal .past-announcement-item p {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.past-announcements-modal .past-announcement-item small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 480px) {
+  .past-announcements-modal {
+    padding: 18px;
+  }
+
+  .past-announcements-modal-header {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 760px) {
+  .consultation-header-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .consultation-toggle-btn {
+    width: 100%;
+  }
+}
+
 .consultation-filter {
   display: flex;
   align-items: center;
@@ -1373,6 +1500,13 @@ h2 {
 }
 
 .completed-modal-toolbar { display: flex; align-items: center; gap: 14px; padding: 12px 26px; border-bottom: 1px solid var(--border); background: #f8fbff; }
+.anonymous-feedback-panel { margin: 16px 26px 0; padding: 16px; border: 1px solid #dbe5f1; border-radius: 12px; background: #f8fbff; }
+.anonymous-feedback-heading h3 { margin: 0; color: var(--text); font-size: 1rem; }
+.anonymous-feedback-heading p { margin: 5px 0 0; color: var(--muted); font-size: .84rem; }
+.anonymous-feedback-list { display: grid; gap: 8px; max-height: 220px; margin: 14px 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.anonymous-feedback-list li { display: flex; align-items: flex-start; gap: 9px; padding: 9px 10px; border: 1px solid #e4edf7; border-radius: 9px; background: #fff; color: var(--muted); font-size: .86rem; line-height: 1.45; }
+.anonymous-feedback-rating { flex: 0 0 auto; color: #175fbb; font-weight: 800; }
+.anonymous-feedback-empty { color: var(--muted); }
 .completed-consultation-person { display: flex; align-items: center; gap: 5px; min-width: 0; }
 
 .completed-modal-header h2 {
@@ -1519,7 +1653,8 @@ h2 {
 }
 
 .completed-consultation-item .completed-message,
-.completed-consultation-item .completed-note {
+.completed-consultation-item .completed-note,
+.completed-consultation-item .completed-rating-remarks {
   overflow-wrap: anywhere;
 }
 
@@ -1619,5 +1754,148 @@ h2 {
 
   .stats-card {
     gap: 6px;
+  }
+}
+
+.status-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-top: 14px;
+}
+
+.status-controls-row .status-mode-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.status-controls-row .status-update-action {
+  flex: 0 0 auto;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .status-controls-row {
+    align-items: stretch;
+    flex-direction: column;
+    width: 100%;
+    margin-left: 0;
+    gap: 10px;
+  }
+
+  .status-controls-row .status-mode-row,
+  .status-controls-row .status-update-action {
+    width: 100%;
+  }
+
+  .status-controls-row .status-update-action {
+    justify-content: stretch;
+  }
+
+  .status-controls-row .status-update-btn {
+    width: 100% !important;
+  }
+}
+
+/* Mobile dashboard refinement */
+@media (max-width: 760px) {
+  .dashboard-grid {
+    width: calc(100% - 24px);
+    margin: 14px auto 28px;
+    padding: 0;
+    gap: 12px;
+  }
+
+  .welcome-header,
+  .dashboard-card > .card-section,
+  .legend-card .card-section {
+    padding: 16px;
+  }
+
+  .welcome-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .welcome-header p {
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .status-buttons {
+    gap: 7px;
+  }
+
+  .status-btn {
+    min-height: 48px !important;
+    padding: 8px 6px;
+    font-size: 0.82rem;
+  }
+
+  .status-note input,
+  .consultation-filter select {
+    min-height: 42px;
+  }
+
+  .consultation-header h2 {
+    font-size: 1.15rem;
+  }
+
+  .consultation-header p {
+    font-size: 0.84rem;
+  }
+
+  .consultation-header-actions {
+    gap: 6px;
+  }
+
+  .request-item {
+    padding: 12px;
+  }
+
+  .request-info .student-name {
+    font-size: 1rem;
+  }
+
+  .action-buttons {
+    gap: 8px;
+  }
+
+  .action-buttons button,
+  .consultation-toggle-btn,
+  .refresh-consultations-btn,
+  .completed-history-btn {
+    min-height: 42px;
+  }
+
+  .legend-card .card-section h2 {
+    font-size: 1rem;
+  }
+
+  .stats-card {
+    gap: 8px;
+  }
+
+  .stat-item {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-grid {
+    width: calc(100% - 16px);
+  }
+
+  .status-buttons {
+    gap: 6px;
+  }
+
+  .status-btn {
+    font-size: 0.78rem;
   }
 }

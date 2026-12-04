@@ -7,7 +7,7 @@
 <p class="school-registration-kicker">School onboarding</p><h1>{{ title }}</h1><p>{{ description }}</p>
 {% if submission_reference %}<p>Submission reference: <strong>{{ submission_reference }}</strong></p>{% endif %}
 {% include 'core/partials/school_onboarding_progress.html' %}
-{% for message in messages %}{% if message.level >= DEFAULT_MESSAGE_LEVELS.WARNING %}<p role="alert" class="school-registration-notice">{{ message }}</p>{% endif %}{% endfor %}
+{% for message in messages %}{% if message.level >= DEFAULT_MESSAGE_LEVELS.WARNING %}<div role="alert" class="school-registration-notice page-error-notice"><span>{{ message }}</span><button type="button" aria-label="Dismiss error" onclick="this.parentElement.remove()">&times;</button></div>{% endif %}{% endfor %}
 {% if identity %}<div class="school-registration-identity">Google email: <strong>{{ identity.email }}</strong><br>School domain: <strong>{{ identity.domain }}</strong></div>{% endif %}
 {% if form %}<form method="post" enctype="multipart/form-data" class="school-registration-form" data-school-request-submit>{% csrf_token %}{{ form.non_field_errors }}
 {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}<div class="school-request-field{% if field.name == 'declaration' %} school-request-checkbox{% endif %}">{% if field.name == 'declaration' %}{{ field }}{{ field.label_tag }}{% else %}{{ field.label_tag }}{{ field }}{% endif %}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}

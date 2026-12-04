@@ -65,8 +65,7 @@
 body {
   margin: 0;
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
-    "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+    var(--font-sans);
   background: linear-gradient(
     -45deg,
     #f8fafc,
@@ -489,4 +488,35 @@ body {
   .form-group label {
     font-size: 0.8rem;
   }
+}
+
+/* Keep authentication focused and calm. */
+body {
+  background: #f7faff;
+  animation: none;
+}
+
+.login-panel,
+.register-panel {
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgba(15, 38, 71, 0.08);
+  animation: none;
+}
+
+.login-brand,
+.register-brand,
+.form-header,
+.role-selection,
+.login-form,
+.register-form,
+.divider,
+.login-footer {
+  animation: none;
+}
+
+.btn-primary:hover,
+.btn-secondary:hover,
+.role-card:hover {
+  transform: none;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.1);
 }

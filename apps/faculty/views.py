@@ -666,6 +666,17 @@ def dashboard(request):
             faculty=request.user,
         ).values('consultation_id'),
     ).select_related('user').order_by('-date', '-start_time', '-requested_at', '-request_id')
+    from .services.satisfaction import satisfaction_summary
+    faculty_feedback_summary = satisfaction_summary(faculty_consultations.filter(status='completed'))
+    anonymized_feedback = []
+    if faculty_feedback_summary['has_enough_data']:
+        anonymized_feedback = list(
+            faculty_consultations.filter(
+                status='completed', satisfaction_rating__isnull=False,
+            ).exclude(rating_remarks='').values(
+                'satisfaction_rating', 'rating_remarks',
+            ).order_by('-rating_submitted_at')[:20]
+        )
     today = timezone.localdate()
     consultation_counts = faculty_consultations.aggregate(
         pending=Count('request_id', filter=Q(status='pending')),
@@ -719,6 +730,8 @@ def dashboard(request):
         'status_label': status_label,
         'consultation_requests': consultation_requests,
         'completed_consultations': completed_consultations,
+        'faculty_feedback_summary': faculty_feedback_summary,
+        'anonymized_feedback': anonymized_feedback,
         'pending_consultation_count': consultation_counts['pending'],
         'approved_consultation_count': consultation_counts['approved'],
         'consultations_today_count': consultation_counts['today'],

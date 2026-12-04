@@ -4,7 +4,7 @@
 </head><body><main class="school-registration-page"><section class="school-registration-card">
 {% include 'core/partials/school_preview_banner.html' %}
 <a href="{% if request.user.is_authenticated %}{% url 'core:post_login_redirect' %}{% else %}{% url 'core:landing' %}{% endif %}" class="school-registration-brand">{% include 'components/_facsync_logo.html' %}<span>FacSync</span></a><p class="school-registration-kicker">School onboarding</p><h1>Request School Registration</h1>
-{% for message in messages %}{% if message.level >= DEFAULT_MESSAGE_LEVELS.WARNING %}<p role="alert" class="school-registration-notice">{{ message }}</p>{% endif %}{% endfor %}
+{% for message in messages %}{% if message.level >= DEFAULT_MESSAGE_LEVELS.WARNING %}<div role="alert" class="school-registration-notice page-error-notice"><span>{{ message }}</span><button type="button" aria-label="Dismiss error" onclick="this.parentElement.remove()">&times;</button></div>{% endif %}{% endfor %}
 {% include 'core/partials/school_onboarding_progress.html' %}
 {% if request.user.is_authenticated %}
 <div class="school-registration-status school-request-account"><span class="school-request-badge">Already signed in</span><h2>Your account is ready to use</h2><p>You already have a FacSync account. School registration cannot change your role or move your account to another school.</p></div>

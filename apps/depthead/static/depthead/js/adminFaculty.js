@@ -410,13 +410,16 @@ function showCrudToast(message, isError = false, duration = 3200) {
     const toast = document.createElement('div');
     toast.className = `toast${isError ? ' error' : ''}`;
     toast.setAttribute('role', isError ? 'alert' : 'status');
-    toast.textContent = message;
+    toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+    toast.innerHTML = `<div class="toast-content"><span class="toast-label">${isError ? 'Error' : 'Notice'}</span><span class="toast-message"></span></div><button type="button" class="toast-close" aria-label="Dismiss notification">&times;</button>`;
+    toast.querySelector('.toast-message').textContent = message;
+    toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
     (document.querySelector('dialog[open]') || document.body).appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('show'));
     window.setTimeout(() => {
         toast.classList.remove('show');
         window.setTimeout(() => toast.remove(), 250);
-    }, duration);
+    }, isError ? 15000 : duration);
 }
 
 function showEmailFailureNote() {

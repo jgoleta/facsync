@@ -6,7 +6,7 @@
 .department-settings-page .settings-card { background:var(--bg-card); border-color:var(--border-color); }
 .department-settings-page .department-view-settings { margin-bottom:24px; }
 .department-settings-page .main-header { border:0; padding-bottom:0; margin-bottom:28px; }
-.department-settings-page .main-header h1 { margin:6px 0 10px; font-size:clamp(1.65rem,3vw,2.1rem); letter-spacing:-.035em; }
+.department-settings-page .main-header h1 { margin:6px 0 10px; font-size:var(--type-page-title); letter-spacing:-.035em; }
 .department-settings-page .settings-eyebrow { margin:0 0 7px; color:#2563eb; font-size:.72rem; font-weight:750; text-transform:uppercase; letter-spacing:.1em; }
 .department-settings-page .settings-card { padding:26px; border-radius:18px; box-shadow:0 4px 18px rgba(15,23,42,.035); }
 .department-settings-page .settings-section-heading { margin-bottom:24px; padding-bottom:20px; border-bottom:1px solid var(--border-color); }
@@ -97,7 +97,7 @@
 .department-settings-page .settings-hero h1 {
     margin: 5px 0 9px;
     color: #0f172a;
-    font-size: clamp(1.8rem, 3vw, 2.35rem);
+    font-size: var(--type-page-title);
 }
 
 .department-settings-page .settings-hero-copy > p:last-child {

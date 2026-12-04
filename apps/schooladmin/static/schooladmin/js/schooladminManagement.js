@@ -27,11 +27,14 @@
     const toast = document.createElement('div');
     toast.className = `management-toast show${isError ? ' error' : ''}`;
     toast.setAttribute('role', isError ? 'alert' : 'status');
-    toast.textContent = message;
+    toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+    toast.innerHTML = `<div class="management-toast-content"><span class="management-toast-label">${isError ? 'Error' : 'Notice'}</span><span class="management-toast-message"></span></div><button type="button" class="management-toast-close" aria-label="Dismiss notification">&times;</button>`;
+    toast.querySelector('.management-toast-message').textContent = message;
+    toast.querySelector('.management-toast-close').addEventListener('click', () => toast.remove());
     // Native dialogs render in the browser top layer. Put the toast inside
     // the open dialog so it remains visible above the dialog content.
     (document.querySelector('dialog[open]') || document.body).appendChild(toast);
-    window.setTimeout(() => toast.remove(), 5000);
+    window.setTimeout(() => toast.remove(), isError ? 15000 : 5000);
   }
 
   document.querySelectorAll('dialog').forEach((dialog) => {

@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
 from apps.core.decorators import role_required
+from apps.core.audit import record_account_action
 from apps.core.models import Department, User, School, Office
 from apps.faculty.models import FacultyProfile
 from apps.core.role_access import role_filter
@@ -37,10 +38,14 @@ def save_department(request, department_id=None):
         with transaction.atomic():
             School.objects.select_for_update().get(pk=request.user.school_id)
             department = get_object_or_404(Department.objects.select_for_update(), pk=department_id) if department_id else None
+            before = {'name': department.name, 'code': department.code, 'college_id': department.college_id} if department else None
             form = DepartmentForm(request.POST, instance=department)
             if not form.is_valid():
                 return form_error(form)
-            form.save()
+            saved = form.save()
+            record_account_action(actor=request.user, target=saved,
+                action='department_edited' if before else 'department_added', before=before,
+                after={'name': saved.name, 'code': saved.code, 'college_id': saved.college_id})
     except (ValidationError, IntegrityError) as error:
         message = ' '.join(error.messages) if isinstance(error, ValidationError) else 'That department name or code is already in use.'
         return JsonResponse({'success': False, 'error': message}, status=400)
@@ -67,8 +72,17 @@ def department_status(request, department_id):
             if occupied:
                 return JsonResponse({'success': False, 'error':
                     'Reassign active members and heads and resolve pending invitations before deactivating this department. Accounts and history will not be deleted.'}, status=409)
+        was_active = department.is_active
         department.is_active = action == 'reactivate'
         department.save(update_fields=['is_active'])
+        record_account_action(
+            actor=request.user,
+            target=department,
+            action=f'department_{action}',
+            before={'is_active': was_active},
+            after={'is_active': department.is_active},
+            details={'name': department.name, 'unit_type': 'department'},
+        )
     return JsonResponse({'success': True, 'message': 'Department reactivated.' if department.is_active else 'Department deactivated.'})
 
 
@@ -79,6 +93,8 @@ def delete_department(request, department_id):
     with transaction.atomic():
         department = get_object_or_404(Department.objects.select_for_update(), pk=department_id)
         try:
+            record_account_action(actor=request.user, target=department, action='department_removed',
+                before={'name': department.name, 'code': department.code}, after={'removed': True})
             department.delete()
         except ProtectedError:
             return JsonResponse({'success': False, 'error':

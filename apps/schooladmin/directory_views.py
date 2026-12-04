@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
 from apps.core.decorators import role_required
+from apps.core.audit import record_account_action
 from apps.core.models import College, Department, DeptHeadInvite, FacultyInvite, Office, OfficeAdminInvite, School, User
 from .forms import OfficeEditForm, OfficeStudentLevelsForm
 from .department_views import form_error
@@ -40,8 +41,17 @@ def _change_status(request, model, pk):
                 return JsonResponse({'success': False, 'error':
                     'Resolve active departments, assigned accounts and pending invitations before deactivating this '
                     + model._meta.verbose_name + '. Accounts and history will not be deleted.'}, status=409)
+        was_active = unit.is_active
         unit.is_active = action == 'reactivate'
         unit.save(update_fields=['is_active'])
+        record_account_action(
+            actor=request.user,
+            target=unit,
+            action=f'{model._meta.model_name}_{action}',
+            before={'is_active': was_active},
+            after={'is_active': unit.is_active},
+            details={'name': unit.name, 'unit_type': model._meta.model_name},
+        )
     return JsonResponse({'success': True, 'message': f'{unit.name} {"reactivated" if unit.is_active else "deactivated"}. Records are preserved.'})
 
 
@@ -69,7 +79,12 @@ def edit_office(request, office_id):
         form = OfficeEditForm(request.POST, instance=office)
         if not form.is_valid():
             return form_error(form)
-        form.save()
+        before = {'name': office.name, 'code': office.code, 'description': office.description,
+                  'student_levels': office.student_levels}
+        saved = form.save()
+        after = {'name': saved.name, 'code': saved.code, 'description': saved.description,
+                 'student_levels': saved.student_levels}
+        record_account_action(actor=request.user, target=saved, action='office_edited', before=before, after=after)
     return JsonResponse({'success': True, 'message': 'Office details updated. Existing appointments and history are preserved.'})
 
 

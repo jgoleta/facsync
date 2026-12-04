@@ -22,7 +22,7 @@
             {% if messages %}
             {% for message in messages %}
             {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR and 'registration_status' not in message.tags %}
-            <p role="alert" style="color: red;">{{ message }}</p>
+            <div class="page-error-notice" role="alert"><span>{{ message }}</span><button type="button" aria-label="Dismiss error" onclick="this.parentElement.remove()">&times;</button></div>
             {% endif %}
             {% endfor %}
             {% endif %}

@@ -11,7 +11,7 @@
 
 body {
   background: var(--page-bg);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
 }
 
 .container {
@@ -126,7 +126,7 @@ body {
 
 .page-intro h1 {
   margin: 0 0 14px;
-  font-size: clamp(2rem, 2.2vw, 2.75rem);
+  font-size: var(--type-page-title);
   line-height: 1.05;
 }
 
@@ -334,6 +334,22 @@ body {
   background: #ffffff;
 }
 
+.nav-card.quick-action-disabled {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: not-allowed;
+  opacity: .68;
+}
+
+.nav-card.quick-action-disabled:hover,
+.nav-card.quick-action-disabled:focus-visible {
+  transform: none;
+  box-shadow: none;
+  border-color: rgba(15, 23, 42, 0.08);
+  background: var(--surface-strong);
+}
+
 .nav-card-top {
   display: flex;
   align-items: center;
@@ -387,6 +403,18 @@ body {
   gap: 10px;
   font-weight: 700;
   color: var(--accent);
+}
+
+.quick-action-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eaf3ff;
+  color: #175fbb;
+  font-size: .72rem;
+  font-weight: 800;
 }
 
 .nav-card .nav-card-footer svg {
@@ -622,3 +650,67 @@ body {
   }
 }
 .student-services { display: none !important; }
+
+/* Student home refinement: keep useful information while reducing card weight. */
+.container {
+  width: min(1200px, calc(100% - 32px));
+  padding: 24px 0 40px;
+}
+
+.page-intro,
+.announcement-banner,
+.student-home-grid,
+.student-services {
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(15, 38, 71, 0.05);
+}
+
+.page-intro {
+  gap: 20px;
+  padding: 28px;
+}
+
+.visual-card {
+  min-height: 0;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border-color: #d5e8fb;
+}
+
+.announcement-banner {
+  min-height: 0;
+  padding: 22px;
+  box-shadow: none;
+}
+
+.announcement-list-trigger {
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.student-home-grid {
+  padding: 22px;
+}
+
+.nav-card {
+  min-height: 170px;
+  padding: 22px;
+  border-radius: 12px;
+  background: var(--surface-strong);
+}
+
+.nav-card:hover,
+.nav-card:focus-visible {
+  transform: none;
+  box-shadow: 0 6px 16px rgba(15, 38, 71, 0.07);
+}
+
+.student-services {
+  padding: 22px;
+}
+
+.service-card {
+  border-radius: 12px;
+  background: var(--surface-strong);
+}

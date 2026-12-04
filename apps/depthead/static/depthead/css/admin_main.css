@@ -13,19 +13,19 @@
 
 body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: var(--font-sans);
     background-color: var(--bg-main);
     color: var(--text-primary);
 }
 
 /* --- Sidebar --- */
 .sidebar {
-    width: 260px;
+    width: 240px;
     background-color: var(--bg-sidebar);
     color: #cbd5e1;
     display: flex;
     flex-direction: column;
-    padding: 16px;
+    padding: 12px;
     flex-shrink: 0;
 }
 
@@ -56,13 +56,13 @@ body {
 .sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 4px;
 }
 
 .nav-item {
     display: flex;
     align-items: center;
-    padding: 12px 16px;
+    padding: 10px 12px;
     border-radius: 8px;
     text-decoration: none;
     color: #94a3b8;
@@ -76,7 +76,7 @@ body {
 }
 
 .nav-item.active {
-    background-color: var(--primary);
+    background-color: rgba(59, 130, 246, 0.18);
     color: #fff;
 }
 
@@ -93,7 +93,7 @@ body {
 /* --- Main Content --- */
 .main-content {
     flex-grow: 1;
-    padding: 32px;
+    padding: 28px;
     overflow-y: auto;
 }
 
@@ -131,9 +131,9 @@ body {
     }
 
     .main-content {
-        width: calc(100% - 260px);
+        width: calc(100% - 240px);
         min-width: 0;
-        margin-left: 260px;
+        margin-left: 240px;
         overflow: visible;
     }
 }

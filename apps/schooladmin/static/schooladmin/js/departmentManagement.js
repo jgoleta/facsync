@@ -64,6 +64,7 @@
       const input = form.elements.namedItem(field);
       const dataKey = field === 'account_status' ? 'accountStatus' : field;
       if (input && button.dataset[dataKey] !== undefined) input.value = button.dataset[dataKey];
+      if (field === 'name' && input) input.disabled = !!button.dataset.editUrl && dialog.id === 'departmentModal';
       if (field === 'code' && input) input.disabled = !!button.dataset.editUrl;
     }
     const selected = new Set((button.dataset.departments || '').split(','));

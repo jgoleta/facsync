@@ -220,7 +220,7 @@
 .settings-confirm button { width: auto; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
 .college-settings-page .main-content { min-width: 0; }
 .college-settings-page .main-header { border: 0; padding-bottom: 0; margin-bottom: 28px; }
-.college-settings-page .main-header h1 { margin: 6px 0 10px; font-size: clamp(1.65rem, 3vw, 2.1rem); letter-spacing: -.035em; }
+.college-settings-page .main-header h1 { margin: 6px 0 10px; font-size: var(--type-page-title); letter-spacing: -.035em; }
 .college-settings-page .settings-eyebrow { margin: 0 0 7px; color: #2563eb; font-size: .72rem; font-weight: 750; text-transform: uppercase; letter-spacing: .1em; }
 .college-settings-page .settings-college-label { display: inline-block; margin-top: 16px; padding: 7px 12px; border: 1px solid #dbe5f3; border-radius: 8px; color: #334155; background: #fff; font-size: .82rem; font-weight: 600; }
 .college-settings-page .settings-header-meta,

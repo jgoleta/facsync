@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const walkInToggle = document.getElementById("walkInToggle");
   const walkInFeedback = document.getElementById("walkInFeedback");
   const uploadScheduleBtn = document.getElementById("upload-schedule-btn");
+  const downloadScheduleTemplateBtn = document.getElementById("download-schedule-template-btn");
   const viewUploadPreviewBtn = document.getElementById("view-upload-preview-btn");
   const clearScheduleBtn = document.getElementById("clear-schedule-btn");
   const scheduleCsvInput = document.getElementById("schedule-csv-input");
@@ -23,6 +24,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const schedulePreviewSearch = document.getElementById("schedule-preview-search");
   const schedulePreviewEmpty = document.getElementById("schedule-preview-empty");
   const schedulePreviewCount = document.getElementById("schedule-preview-count");
+
+  downloadScheduleTemplateBtn?.addEventListener("click", () => {
+    const downloadUrl = downloadScheduleTemplateBtn.dataset.downloadUrl;
+    if (downloadUrl) window.location.assign(downloadUrl);
+  });
   const bulkDeleteEventsBtn = document.getElementById("delete-selected-events-btn");
   const bulkDeleteEventsModal = document.getElementById("bulk-delete-events-modal");
   const bulkDeleteEventsClose = document.getElementById("bulk-delete-events-close");

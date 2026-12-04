@@ -20,7 +20,7 @@ def consultation_count(user):
     return ConsultationRequest.objects.filter(Q(user=user) | Q(faculty__user=user)).count()
 
 
-def change_access(user, *, reactivate=False):
+def change_access(user, *, reactivate=False, actor=None):
     """Caller must resolve and authorize the target in its current school scope."""
     from .models import School, User
     with transaction.atomic():
@@ -41,11 +41,17 @@ def change_access(user, *, reactivate=False):
                     code__iexact=target.college or '', is_active=False).exists():
                 raise ValidationError('Reactivate the assigned office before restoring account access.')
         was_active = target.is_active and target.account_status == 'active'
+        before = {'account_status': target.account_status, 'is_active': target.is_active}
         changed = target.is_active != reactivate or target.account_status != ('active' if reactivate else 'deactivated')
         target.is_active = reactivate
         target.account_status = 'active' if reactivate else 'deactivated'
         if changed:
             target.save(update_fields=['is_active', 'account_status'])
+            if actor is not None:
+                from .audit import record_account_action
+                record_account_action(actor=actor, target=target,
+                    action='reactivate' if reactivate else 'deactivate',
+                    before=before, after={'account_status': target.account_status, 'is_active': target.is_active})
     sent = True
     from .role_access import has_role
     if was_active and not reactivate and target.email and (has_role(target, 'faculty') or has_role(target, 'depthead')):
@@ -59,10 +65,10 @@ def change_access(user, *, reactivate=False):
     return target, changed, sent
 
 
-def access_response(user, *, reactivate=False):
+def access_response(user, *, reactivate=False, actor=None):
     from django.http import JsonResponse
     try:
-        target, changed, sent = change_access(user, reactivate=reactivate)
+        target, changed, sent = change_access(user, reactivate=reactivate, actor=actor)
     except ValidationError as error:
         return JsonResponse({'success': False, 'error': ' '.join(error.messages)}, status=409)
     action = 'reactivated' if reactivate else 'deactivated'

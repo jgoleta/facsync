@@ -60,7 +60,7 @@
                         <div class="request-status">
                             <span class="status-badge status-{{ consultation.status }}">{{ consultation.get_status_display }}</span>
                             <span class="request-status-actions">
-                            {% if consultation.status == 'pending' or consultation.status == 'approved' %}{% if consultation.student_can_cancel %}<button type="button" class="request-cancellation-btn" aria-label="Cancel consultation request" title="Cancel consultation request" data-cancel-url="{% url 'students:api_request_consultation_cancellation' consultation.request_id %}" data-delete-url="{% url 'students:api_delete_consultation' consultation.request_id %}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></button>{% endif %}{% endif %}
+                            {% if consultation.status == 'pending' or consultation.status == 'approved' %}{% if consultation.student_can_cancel %}<button type="button" class="request-cancellation-btn" aria-label="Cancel consultation request" title="Cancel consultation request" data-cancel-url="{% url 'students:api_request_consultation_cancellation' consultation.request_id %}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></button>{% endif %}{% endif %}
                             {% if consultation.status != 'pending' and consultation.status != 'approved' %}<button type="button" class="request-hide-btn" aria-label="Hide consultation request" title="Hide request" data-hide-url="{% url 'students:api_hide_consultation' consultation.request_id %}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 4.2A10.8 10.8 0 0 1 12 4c5.2 0 8.7 4 10 8a12.7 12.7 0 0 1-3.2 5.2M6.2 6.2C4.5 7.4 3.3 9.2 2 12c1.3 4 4.8 8 10 8 1.2 0 2.3-.2 3.3-.6"/></svg></button>{% endif %}
                             </span>
                         </div>
@@ -93,8 +93,10 @@
                             {% if consultation.status == 'completed' %}
                             <div class="consultation-rating">
                                 {% if consultation.satisfaction_rating %}<p><strong>Your satisfaction rating:</strong> {{ consultation.satisfaction_rating }}/5</p>{% endif %}
+                                {% if consultation.rating_remarks %}<p class="rating-remarks"><strong>Your remarks:</strong> {{ consultation.rating_remarks }}</p>{% endif %}
+                                {% if consultation.rating_submitted_at %}<p class="rating-submitted"><strong>Submitted:</strong> {{ consultation.rating_submitted_at|date:"M j, Y, g:i A" }}</p>{% endif %}
                                 {% if consultation.rating_editable %}
-                                <button type="button" class="rating-open-btn" data-rating-url="{% url 'students:rate_consultation' consultation.request_id %}" data-rating="{{ consultation.satisfaction_rating|default_if_none:'' }}" data-faculty="{{ consultation.faculty.user.get_full_name|default:consultation.faculty.user.username }}">{% if consultation.satisfaction_rating %}Edit rating{% else %}Rate consultation{% endif %}</button>
+                                <button type="button" class="rating-open-btn" data-rating-url="{% url 'students:rate_consultation' consultation.request_id %}" data-rating="{{ consultation.satisfaction_rating|default_if_none:'' }}" data-remarks="{{ consultation.rating_remarks }}" data-faculty="{{ consultation.faculty.user.get_full_name|default:consultation.faculty.user.username }}">{% if consultation.satisfaction_rating %}Edit rating{% else %}Rate consultation{% endif %}</button>
                                 {% if consultation.rating_edit_deadline %}<p>You can edit until {{ consultation.rating_edit_deadline|date:"M j, Y, g:i A" }}.</p>{% endif %}
                                 {% else %}<p>Your rating is locked. The 48-hour editing window has ended.</p>{% endif %}
                             </div>
@@ -112,11 +114,11 @@
     </div>
     <div id="consultationActionModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="consultationActionTitle">
         <div class="modal consultation-action-modal">
-            <h2 id="consultationActionTitle">Delete consultation request?</h2>
-            <p id="consultationActionMessage">This consultation request will be permanently deleted. Any linked calendar appointment will also be removed.</p>
+            <h2 id="consultationActionTitle">Confirm action</h2>
+            <p id="consultationActionMessage"></p>
             <div class="modal-actions">
-                <button type="button" id="cancelConsultationAction" class="btn-secondary">Keep Request</button>
-                <button type="button" id="confirmConsultationAction" class="btn-danger">Delete Request</button>
+                <button type="button" id="cancelConsultationAction" class="btn-secondary">Cancel</button>
+                <button type="button" id="confirmConsultationAction" class="btn-primary">Confirm</button>
             </div>
         </div>
     </div>
@@ -131,13 +133,15 @@
                 <button type="button" id="closeRatingDialogIcon" class="rating-dialog-close" aria-label="Close rating form">&times;</button>
             </div>
             <p id="ratingFaculty" class="rating-faculty"></p>
-            <p id="ratingHelp">How satisfied were you with this consultation? Rating is optional. You can edit for 48 hours after your first submission. Faculty and department admins see combined results only, after at least five ratings.</p>
+            <p id="ratingHelp">Choose a rating and explain your experience. Remarks are required and can be edited for 48 hours after your first submission. Your faculty member can review your feedback.</p>
             <fieldset class="rating-options">
                 <legend>Satisfaction score</legend>
                 {% for digit in '12345' %}<label><input type="radio" name="rating" value="{{ digit }}" required><span>{{ digit }}</span></label>{% endfor %}
             </fieldset>
             <div class="rating-scale"><span>1 — Very dissatisfied</span><span>5 — Very satisfied</span></div>
-            <p id="ratingSelectionHint" class="rating-selection-hint" aria-live="polite">Select a score from 1 to 5.</p>
+            <label class="rating-remarks-label" for="ratingRemarks">Remarks <span>(required)</span></label>
+            <textarea id="ratingRemarks" name="remarks" maxlength="500" rows="4" required placeholder="Tell us what went well or what could be improved."></textarea>
+            <p id="ratingRemarksCount" class="rating-remarks-count" aria-live="polite">0/500</p>
             <p id="ratingError" class="rating-error" role="alert" hidden></p>
             <div class="rating-actions"><button type="button" id="closeRatingDialog">Cancel</button><button type="submit" id="saveRating">Submit rating</button></div>
         </form>

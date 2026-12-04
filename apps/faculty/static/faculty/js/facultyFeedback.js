@@ -35,10 +35,15 @@
     toast = document.createElement("div");
     toast.id = toastId;
     toast.className = "toast";
-    toast.setAttribute("role", "status");
-    toast.setAttribute("aria-live", "polite");
+    toast.innerHTML = '<div class="toast-content"><span class="toast-label"></span><span class="toast-message"></span></div><button type="button" class="toast-close" aria-label="Dismiss notification">&times;</button>';
+    toast.querySelector(".toast-close").addEventListener("click", () => dismissToast(toast));
     host.appendChild(toast);
     return toast;
+  }
+
+  function dismissToast(toast) {
+    window.clearTimeout(toastTimer);
+    toast.classList.remove("show");
   }
 
   document.querySelectorAll("dialog").forEach((dialog) => {
@@ -68,10 +73,13 @@
   function showToast(message, isError = false) {
     const toast = ensureToast();
     window.clearTimeout(toastTimer);
-    toast.textContent = message;
+    toast.setAttribute("role", isError ? "alert" : "status");
+    toast.setAttribute("aria-live", isError ? "assertive" : "polite");
+    toast.querySelector(".toast-label").textContent = isError ? "Error" : "Notice";
+    toast.querySelector(".toast-message").textContent = message;
     toast.classList.toggle("error", isError);
     toast.classList.add("show");
-    toastTimer = window.setTimeout(() => toast.classList.remove("show"), 3500);
+    toastTimer = window.setTimeout(() => dismissToast(toast), isError ? 15000 : 5000);
   }
 
   window.facultyFeedback = {

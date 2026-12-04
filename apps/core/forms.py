@@ -197,6 +197,14 @@ class CollegeForm(SchoolBoundModelForm):
         model = College
         fields = ['name', 'code']
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields['name'].disabled = True
+            self.fields['code'].disabled = True
+            self.fields['name'].help_text = 'College names are locked after creation.'
+            self.fields['code'].help_text = 'College codes are locked after creation because existing records use them.'
+
     def clean_name(self):
         value = self.cleaned_data['name']
         if College.objects.filter(name__iexact=value).exclude(pk=self.instance.pk).exists():

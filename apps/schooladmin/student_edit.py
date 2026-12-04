@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.core.education import YEAR_CHOICES
 from apps.core.models import Department, School, User
+from apps.core.audit import record_account_action
 from apps.core.student_access import StudentEligibility
 from apps.students.models import FacultyStatusSubscription
 from .forms import StudentAdminForm
@@ -95,6 +96,10 @@ def edit_student_profile(request, user_id):
                         return render(request, 'schooladmin/editStudent.html', context, status=409)
                     saved = form.save(commit=False)
                     saved.save(update_fields=[*EDITABLE, 'college'])
+                    updated = state(saved)
+                    if original != updated:
+                        record_account_action(actor=request.user, target=saved, action='account_edited',
+                            before=original, after=updated)
                     FacultyStatusSubscription.objects.filter(student=saved).exclude(
                         faculty__in=StudentEligibility(saved).faculty()).delete()
                     if ajax:
@@ -103,6 +108,10 @@ def edit_student_profile(request, user_id):
                     return redirect('superadmin:manage_students')
                 saved = form.save(commit=False)
                 saved.save(update_fields=[*EDITABLE, 'college'])
+                updated = state(saved)
+                if original != updated:
+                    record_account_action(actor=request.user, target=saved, action='account_edited',
+                        before=original, after=updated)
                 FacultyStatusSubscription.objects.filter(student=saved).exclude(
                     faculty__in=StudentEligibility(saved).faculty()).delete()
                 if ajax:

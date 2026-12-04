@@ -1,0 +1,125 @@
+.depthead-action-logs {
+  width: calc(100% - 240px);
+  max-width: none;
+  min-height: calc(100vh - 48px);
+  margin: 0 0 0 240px;
+  padding-left: 40px !important;
+  border-left: 1px solid #dce7f3;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.depthead-action-logs .main-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #dce7f3;
+}
+
+.depthead-log-eyebrow {
+  margin: 0 0 7px;
+  color: #2563eb;
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.depthead-action-logs .main-header h1 { margin: 0 0 8px; letter-spacing: -.04em; }
+.depthead-action-logs .main-header p:last-child { margin: 0; color: #64748b; line-height: 1.6; }
+
+.depthead-log-integrity {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  border: 1px solid #cfe0f5;
+  border-radius: 999px;
+  background: #f4f8ff;
+  color: #35618f;
+  font-size: .78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.depthead-log-integrity span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 4px #dcfce7;
+}
+
+.depthead-log-card {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #dce7f3;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 30px #1e40af0f;
+}
+
+.depthead-log-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 23px 25px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.depthead-log-kicker {
+  margin: 0 0 5px;
+  color: #2563eb;
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.depthead-log-heading h2 { margin: 0; color: #1e293b; font-size: 1.2rem; letter-spacing: -.02em; }
+.depthead-log-heading p:last-child { margin: 6px 0 0; color: #64748b; font-size: .88rem; }
+.depthead-log-count { display: flex; align-items: baseline; gap: 7px; color: #1e293b; font-size: 1.35rem; font-weight: 800; white-space: nowrap; }
+.depthead-log-count span { color: #64748b; font-size: .76rem; font-weight: 600; }
+.depthead-log-scroll { width: 100%; overflow: auto; }
+.depthead-log-table { width: 100%; min-width: 840px; border-collapse: collapse; }
+
+.depthead-log-table th,
+.depthead-log-table td {
+  padding: 15px 20px;
+  border-bottom: 1px solid #e8edf3;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.depthead-log-table th { background: #f8fafc; color: #64748b; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.depthead-log-table tbody tr { transition: background .16s ease; }
+.depthead-log-table tbody tr:hover { background: #f7faff; }
+.depthead-log-table tbody tr:last-child td { border-bottom: 0; }
+.depthead-log-table time { display: flex; flex-direction: column; gap: 3px; white-space: nowrap; color: #1e293b; font-weight: 700; }
+.depthead-log-time { color: #64748b; font-size: .76rem; font-weight: 400; }
+.depthead-log-label { display: inline-flex; padding: 6px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: .76rem; font-weight: 750; }
+.depthead-log-label.negative { background: #fee2e2; color: #991b1b; }
+.depthead-log-label.positive { background: #dcfce7; color: #166534; }
+.depthead-log-target { color: #1e293b; font-weight: 650; }
+.depthead-log-target-kind { display: block; margin-top: 3px; color: #64748b; font-size: .75rem; font-weight: 400; }
+.depthead-log-empty { padding: 54px 20px !important; color: #64748b; text-align: center !important; }
+.depthead-log-empty-icon { display: grid; width: 38px; height: 38px; margin: 0 auto 10px; place-items: center; border-radius: 50%; background: #eff6ff; color: #2563eb; font-weight: 800; }
+.depthead-log-empty strong { display: block; margin-bottom: 4px; color: #1e293b; }
+.depthead-log-empty span:last-child { font-size: .86rem; }
+
+@media (max-width: 1024px) {
+  .depthead-action-logs { width: 100%; margin: 0; padding-left: 24px !important; border-left: 0; }
+}
+
+@media (max-width: 700px) {
+  .depthead-action-logs { padding-left: 14px !important; }
+  .depthead-action-logs .main-header,
+  .depthead-log-heading { align-items: flex-start; flex-direction: column; }
+  .depthead-log-table { min-width: 680px; }
+}
