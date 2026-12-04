@@ -14,6 +14,53 @@ from .education import LEVEL_CHOICES, YEAR_CHOICES, default_levels, validate_ann
 from .school_admin_access import default_school_admin_permissions, validate_school_admin_permissions
 
 
+class ImmutableAccountActionLogQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied('Account action history cannot be edited.')
+
+    def bulk_update(self, *args, **kwargs):
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied('Account action history cannot be edited.')
+
+    def delete(self):
+        from django.core.exceptions import ProtectedError
+        raise ProtectedError('Account action history cannot be deleted.', [])
+
+
+class AccountActionLog(models.Model):
+    """Append-only record of account, role and invitation decisions."""
+    school = models.ForeignKey(School, on_delete=models.PROTECT, null=True, blank=True, related_name='account_action_logs')
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='account_action_logs')
+    actor_label = models.CharField(max_length=150)
+    action = models.CharField(max_length=40)
+    target_type = models.CharField(max_length=100)
+    target_id = models.CharField(max_length=64)
+    target_label = models.CharField(max_length=150)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    objects = ImmutableAccountActionLogQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+        indexes = [
+            models.Index(fields=['school', '-created_at']),
+            models.Index(fields=['target_type', 'target_id']),
+        ]
+
+    def save(self, *args, **kwargs):
+        from django.core.exceptions import PermissionDenied
+        if not self._state.adding:
+            raise PermissionDenied('Account action history cannot be edited.')
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        from django.core.exceptions import ProtectedError
+        raise ProtectedError('Account action history cannot be deleted.', [self])
+
+
 class User(AbstractUser, SchoolScopedModel):
     objects = SchoolUserManager()
     ROLE_CHOICES = [

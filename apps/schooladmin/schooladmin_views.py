@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.core.decorators import role_required
+from apps.core.audit import record_account_action
 from apps.core.invitations import validate_invite_identity, validate_school_invite_email, school_invite_email_help, invitation_domain_error
 from apps.core.school_scope import require_school
 from apps.core.models import OfficeAdminInvite, School, SuperAdminInvite, User
@@ -167,9 +168,13 @@ def edit_school_admin_permissions(request, user_id):
             require_replacement_superadmin(target, removing_full_access=True)
         except ValidationError as error:
             return JsonResponse({'success': False, 'error': ' '.join(error.messages)}, status=400)
+        before = {'full_access': target.school_admin_full_access, 'permissions': target.school_admin_permissions}
         target.school_admin_full_access = False
         target.school_admin_permissions = form.cleaned_data['permissions']
         target.save(update_fields=['school_admin_full_access', 'school_admin_permissions'])
+        after = {'full_access': target.school_admin_full_access, 'permissions': target.school_admin_permissions}
+        if before != after:
+            record_account_action(actor=request.user, target=target, action='account_edited', before=before, after=after)
     return JsonResponse({'success': True, 'message': 'School Admin permissions updated.'})
 
 
@@ -184,8 +189,12 @@ def edit_school_admin_invite_permissions(request, invite_id):
         _school_lock(request)
         invite = get_object_or_404(SuperAdminInvite.objects.select_for_update(), pk=invite_id,
             school=request.user.school, used=False)
+        before = {'full_access': invite.school_admin_full_access, 'permissions': invite.school_admin_permissions}
         invite.school_admin_full_access = False
         invite.school_admin_permissions = form.cleaned_data['permissions']
         invite.invited_by = request.user
         invite.save(update_fields=['school_admin_full_access', 'school_admin_permissions', 'invited_by'])
+        after = {'full_access': invite.school_admin_full_access, 'permissions': invite.school_admin_permissions}
+        if before != after:
+            record_account_action(actor=request.user, target=invite, action='invite_edited', before=before, after=after)
     return JsonResponse({'success': True, 'message': 'Invitation permissions updated. They apply when the account activates.'})

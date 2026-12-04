@@ -40,7 +40,7 @@
   max-width: 15ch;
   margin: 0;
   color: var(--dashboard-ink);
-  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-size: var(--type-page-title);
   letter-spacing: -0.045em;
   line-height: 1.05;
 }

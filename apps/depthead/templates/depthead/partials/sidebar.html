@@ -42,6 +42,10 @@
             class="nav-item{% if current_url == 'college_settings' or current_url == 'college_settings_legacy' %} active{% endif %}">
             <span>Settings</span>
         </a>
+        <a href="{% url 'depthead:action_logs' %}"
+            class="nav-item{% if current_url == 'action_logs' %} active{% endif %}">
+            <span>Action Logs</span>
+        </a>
     </nav>
 
     <div class="sidebar-footer">

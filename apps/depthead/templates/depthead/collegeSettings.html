@@ -68,7 +68,7 @@
                     {% if messages %}
                     {% for message in messages %}
                     {% if forloop.last %}
-                    <p class="message-{{ message.tags }}">{{ message }}</p>
+                    <div class="message-{{ message.tags }} page-error-notice" role="alert"><span>{{ message }}</span><button type="button" aria-label="Dismiss error" onclick="this.parentElement.remove()">&times;</button></div>
                     {% endif %}
                     {% endfor %}
                     {% endif %}

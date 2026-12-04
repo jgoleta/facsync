@@ -1,0 +1,103 @@
+<!doctype html>
+{% load static %}
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FacSync | Action Logs</title>
+    <link rel="stylesheet" href="{% static 'css/base.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/admin_shared.css' %}" />
+    <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}" />
+    <link
+      rel="stylesheet"
+      href="{% static 'depthead/css/admin_settings.css' %}"
+    />
+    <link
+      rel="stylesheet"
+      href="{% static 'depthead/css/department_settings.css' %}"
+    />
+    <link rel="stylesheet" href="{% static 'depthead/css/action_logs.css' %}" />
+  </head>
+  <body>
+    <div class="admin-shell">
+      {% include 'depthead/partials/sidebar.html' %}
+      <main class="main-content depthead-action-logs">
+        <header class="main-header settings-hero">
+          <div class="settings-hero-copy">
+            <p class="settings-eyebrow">Department administration</p>
+            <h1>Action Logs</h1>
+            <p>
+              Review account, invitation, and schedule template changes you
+              made.
+            </p>
+          </div>
+          <div class="settings-header-meta">
+            <span class="settings-college-label"
+              ><span class="selected-department-dot" aria-hidden="true"></span
+              >{{ request.managed_scope.name|default:request.user.college_name
+              }}</span
+            ><span class="settings-save-note">Audit history</span>
+          </div>
+        </header>
+        <section class="depthead-log-card" aria-labelledby="depthead-log-title">
+          <div class="depthead-log-heading">
+            <div>
+              <p class="depthead-log-kicker">Activity history</p>
+              <h2 id="depthead-log-title">Recent actions</h2>
+              <p>Showing up to 100 recent events</p>
+            </div>
+            <span class="depthead-log-count"
+              >{{ action_logs|length }}
+              <span>event{{ action_logs|length|pluralize }}</span></span
+            >
+          </div>
+          <div class="depthead-log-scroll">
+            <table class="depthead-log-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date and time</th>
+                  <th scope="col">Change made</th>
+                  <th scope="col">Affected item</th>
+                  <th scope="col">Performed by</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for event in action_logs %}
+                <tr>
+                  <td>
+                    <time datetime="{{ event.created_at|date:'c' }}"
+                      ><span>{{ event.created_at|date:'M j, Y' }}</span
+                      ><span class="depthead-log-time"
+                        >{{ event.created_at|date:'g:i A' }}</span
+                      ></time
+                    >
+                  </td>
+                  <td><span class="depthead-log-label {% if 'deactivate' in event.action or 'remove' in event.action %}negative{% elif 'reactivate' in event.action or 'added' in event.action or 'created' in event.action %}positive{% endif %}">{% if event.action == 'schedule_template_updated' %}Schedule template updated{% elif event.action == 'role_added' %}Faculty access added{% elif event.action == 'invite_created' %}Faculty invitation sent{% elif event.action == 'remove' %}Faculty account removed{% else %}{{ event.action|cut:'_'|title }}{% endif %}</span></td>
+                  <td>
+                    <span class="depthead-log-target"
+                      >{{ event.target_label }}</span
+                    ><span class="depthead-log-target-kind">{% if 'template' in event.action %}Schedule template{% elif 'invite' in event.action %}Invitation{% else %}Faculty account{% endif %}</span>
+                  </td>
+                  <td>{{ event.actor_label }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="4" class="depthead-log-empty">
+                    <span class="depthead-log-empty-icon" aria-hidden="true"
+                      >✓</span
+                    ><strong>No actions recorded yet</strong
+                    ><span
+                      >Account and template changes you make will appear
+                      here.</span
+                    >
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

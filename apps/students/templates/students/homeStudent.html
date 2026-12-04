@@ -77,23 +77,6 @@
                     <h2>Quick actions</h2>
                     <p class="grid-description">Jump to the tools you use most to manage your student consultations and schedule.</p>
                 </div>
-                <a href="{% url 'students:dashboard' %}" class="nav-card">
-                    <div class="nav-card-top">
-                        <span class="nav-card-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </span>
-                        <h2>Dashboard</h2>
-                    </div>
-                    <p>See current faculty status, availability, and recent activity in one place.</p>
-                    <div class="nav-card-footer">
-                        Continue
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                            <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                    </div>
-                </a>
                 <a href="{% url 'students:consultation_requests' %}" class="nav-card">
                     <div class="nav-card-top">
                         <span class="nav-card-icon">
@@ -104,14 +87,46 @@
                         </span>
                         <h2>Consultation Requests</h2>
                     </div>
-                    <p>Review the status of your pending and approved consultation requests.</p>
+                    <p>Review pending, approved, completed, and cancelled requests.</p>
                     <div class="nav-card-footer">
-                        View requests
+                        View requests{% if upcoming_booking_count %}<span class="quick-action-badge">{{ upcoming_booking_count }} upcoming</span>{% endif %}
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </div>
                 </a>
+                <a href="{% url 'students:dashboard' %}#availability-title" class="nav-card">
+                    <div class="nav-card-top">
+                        <span class="nav-card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                <rect x="4" y="5" width="16" height="15" rx="2" stroke-linejoin="round" />
+                                <path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h5" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <h2>Browse Schedules</h2>
+                    </div>
+                    <p>Choose a faculty member and check consultation times before you book.</p>
+                    <div class="nav-card-footer">
+                        Browse schedules
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </div>
+                </a>
+                {% if active_walk_in %}<a href="{% url 'students:dashboard' %}#existing-walk-ins" class="nav-card">{% else %}<button type="button" class="nav-card quick-action-disabled" disabled aria-disabled="true">{% endif %}
+                    <div class="nav-card-top">
+                        <span class="nav-card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="12" cy="12" r="8.5" />
+                                <path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </span>
+                        <h2>{% if active_walk_in %}My Walk-in Queue{% else %}Walk-in Queue{% endif %}</h2>
+                    </div>
+                    <p>{% if active_walk_in %}Check your queue status or leave your active walk-in queue.{% else %}Join a faculty walk-in queue first to access this action.{% endif %}</p>
+                    <div class="nav-card-footer">
+                        {% if active_walk_in %}View queue{% else %}Unavailable until joined{% endif %}
+                        {% if active_walk_in %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>{% endif %}
+                    </div>
+                {% if active_walk_in %}</a>{% else %}</button>{% endif %}
             </section>
             <section class="student-services" aria-labelledby="studentServicesTitle">
                 <div class="services-header">

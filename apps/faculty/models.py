@@ -271,6 +271,7 @@ class ConsultationRequest(SchoolScopedModel):
     requested_at = models.DateTimeField(auto_now_add=True)
     approved_at = models.DateTimeField(null=True, blank=True)
     satisfaction_rating = models.PositiveSmallIntegerField(null=True, blank=True)
+    rating_remarks = models.TextField(max_length=500, blank=True, default='')
     rating_submitted_at = models.DateTimeField(null=True, blank=True)
     rating_updated_at = models.DateTimeField(null=True, blank=True)
 

@@ -23,6 +23,11 @@
 .rating-options input:focus-visible + span { outline:3px solid #93c5fd; outline-offset:2px; }
 .rating-scale { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:9px; color:#64748b; font-size:.8rem; }
 .rating-selection-hint { margin:18px 0 0; color:#64748b; font-size:.84rem; }
+.rating-remarks-label { display:block; margin-top:18px; color:#172b4d; font-weight:800; }
+.rating-remarks-label span { color:#64748b; font-size:.82rem; font-weight:600; }
+.rating-dialog textarea { width:100%; min-height:100px; margin-top:8px; padding:10px 12px; border:1px solid #b8c7dc; border-radius:9px; color:#172b4d; font:inherit; line-height:1.45; resize:vertical; box-sizing:border-box; }
+.rating-dialog textarea:focus { border-color:#2563eb; outline:3px solid rgb(147 197 253 / 35%); }
+.rating-remarks-count { margin:5px 0 0; color:#64748b; font-size:.78rem; text-align:right; }
 .rating-error { margin:14px 0 0; padding:10px 12px; border:1px solid #fecaca; border-radius:9px; background:#fff1f2; color:#b91c1c; font-size:.88rem; }
 .rating-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:22px; padding-top:18px; border-top:1px solid #e5edf6; }
 .rating-actions button { min-width:112px; font-weight:700; }

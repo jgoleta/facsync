@@ -10,8 +10,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const actionMessage = document.getElementById('consultationActionMessage');
     const cancelActionButton = document.getElementById('cancelConsultationAction');
     const confirmActionButton = document.getElementById('confirmConsultationAction');
-    const selectAllConsultations = document.getElementById('selectAllConsultations');
-    const bulkDeleteConsultations = document.getElementById('bulkDeleteConsultations');
     let resolveActionConfirmation;
 
     function closeActionModal(confirmed) {
@@ -40,77 +38,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.target === actionModal) closeActionModal(false);
     });
 
-    function selectedRequests() {
-        return [...(requestList?.querySelectorAll('.request-select:checked') || [])]
-            .map(input => input.closest('.request-item'))
-            .filter(Boolean);
-    }
-
-    function updateBulkSelection() {
-        const selectable = [...(requestList?.querySelectorAll('.request-select') || [])];
-        const selected = selectedRequests();
-        if (bulkDeleteConsultations) {
-            bulkDeleteConsultations.disabled = selected.length === 0;
-            bulkDeleteConsultations.textContent = selected.length
-                ? `Delete selected (${selected.length})`
-                : 'Delete selected';
-        }
-        if (selectAllConsultations) {
-            selectAllConsultations.checked = selectable.length > 0 && selected.length === selectable.length;
-            selectAllConsultations.indeterminate = selected.length > 0 && selected.length < selectable.length;
-            selectAllConsultations.disabled = selectable.length === 0;
-        }
-    }
-
-    requestList?.addEventListener('change', event => {
-        if (event.target.matches('.request-select')) updateBulkSelection();
-    });
-    selectAllConsultations?.addEventListener('change', () => {
-        requestList?.querySelectorAll('.request-select').forEach(input => {
-            input.checked = selectAllConsultations.checked;
-        });
-        updateBulkSelection();
-    });
-
-    bulkDeleteConsultations?.addEventListener('click', async () => {
-        const items = selectedRequests();
-        if (!items.length || !(await showActionModal(
-            'Delete selected consultations?',
-            `You are about to permanently delete ${items.length} consultation request${items.length === 1 ? '' : 's'}. Any linked calendar appointments will also be removed. This cannot be undone.`,
-            'Delete Selected',
-        ))) return;
-        bulkDeleteConsultations.disabled = true;
-        const feedback = window.studentFeedback;
-        feedback?.showLoading('Deleting selected consultations...');
-        try {
-            const cookie = document.cookie.split('; ').find(value => value.startsWith('csrftoken='));
-            const response = await fetch('/student/api/consultation-requests/bulk-delete/', {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': cookie ? decodeURIComponent(cookie.slice('csrftoken='.length)) : '',
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ request_ids: items.map(item => item.dataset.requestId) }),
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || 'Unable to delete the selected requests.');
-            items.forEach(item => item.remove());
-            if (!requestList.querySelector('.request-item') && !requestList.querySelector('.empty-state')) {
-                const empty = document.createElement('li');
-                empty.className = 'empty-state';
-                empty.textContent = 'You have no active consultation requests.';
-                requestList.appendChild(empty);
-            }
-            updateBulkSelection();
-            applyFilter();
-            feedback?.showToast(`${data.deleted || items.length} consultation request${(data.deleted || items.length) === 1 ? '' : 's'} deleted.`);
-        } catch (error) {
-            updateBulkSelection();
-            feedback?.showToast(error.message, true);
-        } finally {
-            feedback?.hideLoading();
-        }
-    });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && actionModal && !actionModal.classList.contains('hidden')) {
             closeActionModal(false);
@@ -162,19 +89,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const badge = item.querySelector('.status-badge');
                 badge.className = 'status-badge status-cancelled';
                 badge.textContent = 'Cancelled';
-                const status = item.querySelector('.request-status');
-                const select = document.createElement('label');
-                select.className = 'request-select-label';
-                select.innerHTML = `<input type="checkbox" class="request-select" aria-label="Select cancelled consultation for deletion">`;
-                const deleteButton = document.createElement('button');
-                deleteButton.type = 'button';
-                deleteButton.className = 'delete-request-btn';
-                deleteButton.setAttribute('aria-label', 'Delete cancelled consultation request');
-                deleteButton.title = 'Delete request';
-                deleteButton.dataset.deleteUrl = cancelButton.dataset.deleteUrl;
-                deleteButton.textContent = 'Delete';
-                status.insertBefore(select, badge);
-                status.appendChild(deleteButton);
                 cancelButton.remove();
                 applyFilter();
                 feedback?.showToast('Consultation request cancelled.');
@@ -185,41 +99,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 feedback?.hideLoading();
             }
             return;
-        }
-        const button = event.target.closest('.delete-request-btn');
-        if (!button || button.disabled) return;
-        if (!(await showActionModal(
-            'Delete consultation request?',
-            'This consultation request will be permanently deleted. Any linked calendar appointment will also be removed.',
-            'Delete Request',
-        ))) return;
-        button.disabled = true;
-        const feedback = window.studentFeedback;
-        feedback?.showLoading('Deleting consultation request...');
-        try {
-            const cookie = document.cookie.split('; ').find(value => value.startsWith('csrftoken='));
-            const response = await fetch(button.dataset.deleteUrl, {
-                method: 'DELETE',
-                headers: { 'X-CSRFToken': cookie ? decodeURIComponent(cookie.slice('csrftoken='.length)) : '' },
-            });
-            if (!response.ok) {
-                const data = await response.json().catch(() => ({}));
-                throw new Error(data.error || 'Unable to delete this request. Please try again.');
-            }
-            button.closest('.request-item').remove();
-            if (!requestList.querySelector('.request-item') && !requestList.querySelector('.empty-state')) {
-                const empty = document.createElement('li');
-                empty.className = 'empty-state';
-                empty.textContent = 'You have no active consultation requests.';
-                requestList.appendChild(empty);
-            }
-            applyFilter();
-            feedback?.showToast('Consultation request deleted.');
-        } catch (error) {
-            feedback?.showToast(error.message, true);
-        } finally {
-            button.disabled = false;
-            feedback?.hideLoading();
         }
     });
 
@@ -289,7 +168,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (requestResultCount) {
             requestResultCount.textContent = `${matchingItems.length} request${matchingItems.length === 1 ? '' : 's'}`;
         }
-        updateBulkSelection();
     }
 
     if (statusFilter) {

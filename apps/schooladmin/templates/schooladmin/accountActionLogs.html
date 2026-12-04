@@ -1,0 +1,52 @@
+{% extends 'schooladmin/base_management.html' %}
+{% block title %}Action Logs{% endblock %}
+{% block content %}
+<div class="action-log-page">
+  <header class="main-header action-log-header">
+    <div>
+      <p class="page-kicker">School administration</p>
+      <h1>Action Logs</h1>
+      <p>{{ request.user.school.name }} · A record of changes made across the school administration pages.</p>
+    </div>
+    <div class="action-log-header-note"><span class="action-log-header-dot"></span><span>Immutable audit trail</span>
+    </div>
+  </header>
+  <section class="management-table-wrapper" aria-labelledby="account-action-log-title">
+    <div class="management-table-header">
+      <div>
+        <p class="section-kicker">Activity history</p>
+        <h2 id="account-action-log-title">Recent changes</h2>
+        <p>Account, invitation, office, college, and department actions are listed here.</p>
+      </div>
+      <div class="action-log-count">{{ account_action_logs|length }} <span>recent events</span></div>
+    </div>
+    <div class="table-scroll">
+      <table class="system-directory-table action-log-table">
+        <thead>
+          <tr>
+            <th scope="col">Date &amp; time</th>
+            <th scope="col">Change made</th>
+            <th scope="col">Affected item</th>
+            <th scope="col">Performed by</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in account_action_logs %}<tr>
+            <td><time datetime="{{ event.created_at|date:'c' }}"><strong>{{ event.created_at|date:'M j, Y' }}</strong><span class="action-log-time">{{ event.created_at|date:'g:i A' }}</span></time></td>
+            <td><span class="action-log-badge action-log-badge-{{ event.action_tone }}">{{ event.action_label }}</span>
+            </td>
+            <td><strong>{{ event.target_label }}</strong><span class="action-log-kind">{{ event.target_kind }}</span>
+            </td>
+            <td><span class="action-log-actor">{{ event.actor_label }}</span></td>
+          </tr>{% empty %}<tr>
+            <td colspan="4" class="empty-state">
+              <div class="action-log-empty"><span class="action-log-empty-icon">✓</span><strong>No actions recorded
+                  yet</strong><span>Changes made by authorized administrators will appear here.</span></div>
+            </td>
+          </tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

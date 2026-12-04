@@ -96,6 +96,29 @@
   box-shadow: 0 12px 30px rgba(30, 64, 175, 0.06);
 }
 
+.action-log-header { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; }
+.action-log-header-note { display:inline-flex; align-items:center; gap:8px; margin-bottom:8px; padding:9px 12px; border:1px solid #cfe0f5; border-radius:999px; background:#f4f8ff; color:#35618f; font-size:.78rem; font-weight:700; white-space:nowrap; }
+.action-log-header-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 4px #dcfce7; }
+.action-log-count { display:flex; align-items:baseline; gap:6px; color:var(--text-primary); font-size:1.35rem; font-weight:800; white-space:nowrap; }
+.action-log-count span { color:var(--text-secondary); font-size:.75rem; font-weight:600; }
+.action-log-table { min-width:800px; }
+.action-log-table td { padding-top:14px; padding-bottom:14px; }
+.action-log-table time, .action-log-table td:nth-child(3) { display:flex; flex-direction:column; gap:3px; }
+.action-log-time, .action-log-kind { color:var(--text-secondary); font-size:.75rem; }
+.action-log-badge { display:inline-flex; width:max-content; align-items:center; border-radius:999px; padding:6px 10px; font-size:.76rem; font-weight:750; }
+.action-log-badge-positive { background:#dcfce7; color:#166534; }
+.action-log-badge-negative { background:#fee2e2; color:#991b1b; }
+.action-log-badge-neutral { background:#e2e8f0; color:#475569; }
+.action-log-actor { color:var(--text-secondary); font-size:.86rem; }
+.action-log-empty { display:flex; flex-direction:column; align-items:center; gap:6px; padding:30px 10px; color:var(--text-secondary); font-weight:500; }
+.action-log-empty strong { color:var(--text-primary); }
+.action-log-empty-icon { display:grid; width:34px; height:34px; place-items:center; border-radius:50%; background:#dcfce7; color:#15803d; font-weight:800; }
+
+@media (max-width: 720px) {
+  .action-log-header { align-items:stretch; flex-direction:column; }
+  .action-log-header-note { align-self:flex-start; }
+}
+
 .faculty-invitations-wrapper { margin-bottom:24px; }
 
 .section-heading,

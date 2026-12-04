@@ -22,6 +22,7 @@ urlpatterns = [
     path('superadmins/invites/<int:invite_id>/resend/', schooladmin_views.resend_superadmin_invite, name='resend_superadmin_invite'),
     path('superadmins/invites/<int:invite_id>/cancel/', schooladmin_views.cancel_superadmin_invite, name='cancel_superadmin_invite'),
     path('school-settings/', views.school_settings, name='school_settings'),
+    path('account-action-logs/', views.account_action_logs, name='account_action_logs'),
     path('', views.superadmin_dashboard, name='superadmin_dashboard'),
     path('dashboard/', views.superadmin_dashboard, name='superadmin_dashboard'),
     path('colleges/', views.manage_colleges, name='manage_colleges'),

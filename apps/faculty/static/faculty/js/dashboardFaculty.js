@@ -42,6 +42,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const dailyCheckInModal = document.getElementById('dailyCheckInModal');
     const dailyCheckInFeedback = document.getElementById('dailyCheckInFeedback');
     const refreshConsultationsButton = document.getElementById('refreshConsultations');
+    const toggleConsultationRequestsButton = document.getElementById('toggleConsultationRequests');
+    const consultationRequestContent = document.getElementById('consultationRequestContent');
     const completedModal = document.getElementById('completedConsultationsModal');
     const openCompletedModalButton = document.getElementById('openCompletedConsultations');
     const closeCompletedModalButton = document.getElementById('closeCompletedConsultations');
@@ -51,6 +53,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let completedConsultationPage = 1;
     const completedConsultationCount = document.getElementById('completedConsultationCount');
     let selectedStatus = document.querySelector('.status-btn.active')?.dataset.status || 'not_set';
+
+    toggleConsultationRequestsButton?.addEventListener('click', () => {
+        const expanded = toggleConsultationRequestsButton.getAttribute('aria-expanded') !== 'true';
+        toggleConsultationRequestsButton.setAttribute('aria-expanded', String(expanded));
+        toggleConsultationRequestsButton.textContent = expanded ? 'Hide requests' : 'Show requests';
+        if (consultationRequestContent) consultationRequestContent.hidden = !expanded;
+    });
 
     if (statusExpiresAt?.dataset.currentExpiry) {
         const expiry = new Date(statusExpiresAt.dataset.currentExpiry);
@@ -94,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? 'Daily check-in: unavailable until midnight'
                 : data.manual_override
                 ? `Manual override is active${expiryLabel}`
-                : 'Status follows your calendar';
+                : '';
         }
         if (statusExpiresAt && !data.expires_at) statusExpiresAt.value = '';
         if (automaticStatusToggle) {
@@ -503,18 +512,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, 10000);
 });
-// Keep the announcement history compact until the faculty member expands it.
+// Keep the announcement history hidden until the faculty member expands it.
 (() => {
   const toggle = document.getElementById('togglePastAnnouncements');
   const list = document.getElementById('pastAnnouncementsList');
-  if (!toggle || !list) return;
+  const modal = document.getElementById('pastAnnouncementsModal');
+  const closeButton = document.getElementById('closePastAnnouncements');
+  if (!toggle || !list || !modal) return;
+
+  const closeModal = () => {
+    modal.classList.add('hidden');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.textContent = 'Show all past announcements';
+  };
+
+  closeButton?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) closeModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+  });
+
   toggle.addEventListener('click', () => {
+    modal.classList.remove('hidden');
     const expanded = toggle.getAttribute('aria-expanded') !== 'true';
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.textContent = expanded ? 'Minimize — show latest 3' : 'Show all past announcements';
-    list.querySelectorAll('[data-past-announcement-extra]').forEach(item => {
+    list.querySelectorAll('[data-past-announcement]').forEach(item => {
       item.hidden = !expanded;
     });
+    toggle.textContent = 'Show all past announcements';
+    closeButton?.focus();
     if (!expanded) list.scrollTop = 0;
   });
 })();

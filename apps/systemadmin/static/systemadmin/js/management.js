@@ -17,10 +17,13 @@
     const node = document.createElement('div');
     node.className = `system-toast ${level.includes('error') ? 'error' : level.includes('warning') ? 'warning' : ''}`;
     node.setAttribute('role', level.includes('error') ? 'alert' : 'status');
-    node.textContent = message;
+    node.setAttribute('aria-live', level.includes('error') ? 'assertive' : 'polite');
+    node.innerHTML = `<div class="system-toast-content"><span class="system-toast-label">${level.includes('error') ? 'Error' : level.includes('warning') ? 'Warning' : 'Notice'}</span><span class="system-toast-message"></span></div><button type="button" class="system-toast-close" aria-label="Dismiss notification">&times;</button>`;
+    node.querySelector('.system-toast-message').textContent = message;
+    node.querySelector('.system-toast-close').addEventListener('click', () => node.remove());
     (document.querySelector('dialog[open]') || document.getElementById('system-toast-stack')).append(node);
     requestAnimationFrame(() => node.classList.add('show'));
-    setTimeout(() => { node.classList.remove('show'); setTimeout(() => node.remove(), 250); }, 5000);
+    setTimeout(() => { node.classList.remove('show'); setTimeout(() => node.remove(), 250); }, level.includes('error') ? 15000 : 5000);
   }
 
   function showMessages(doc = document) {

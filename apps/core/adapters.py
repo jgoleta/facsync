@@ -256,6 +256,14 @@ class FacSyncSocialAdapter(DefaultSocialAccountAdapter):
                         invite.delete()
                     if isinstance(invite, FacultyInvite):
                         request.session['faculty_profile_setup_allowed'] = True
+                    if not isinstance(invite, SuperAdminInvite):
+                        from .audit import record_account_action
+                        record_account_action(
+                            actor=invite.invited_by,
+                            target=saved,
+                            action='account_activated',
+                            details={'invite_type': invite._meta.label_lower, 'invite_id': invite.pk},
+                        )
                     return saved
             return super().save_user(request, sociallogin, form)
 

@@ -66,12 +66,13 @@
                             <small>After this time, your status automatically becomes Not Set.</small>
                         </div>
                     </div>
+                    <div class="status-controls-row">
                     <div class="status-mode-row">
                         <span id="statusModeLabel" class="status-mode-label">
-                            {% if faculty_profile.daily_check_in_override_until %}Daily check-in: unavailable until midnight{% elif manual_status_override %}Manual override is active{% else %}Status follows your calendar{% endif %}
+                            {% if faculty_profile.daily_check_in_override_until %}Daily check-in: unavailable until midnight{% elif manual_status_override %}Manual override is active{% endif %}
                         </span>
                         <div class="automatic-status-control">
-                            <span id="automaticStatusLabel">Automatic status</span>
+                            <span id="automaticStatusLabel">Status follows your calendar</span>
                             <button type="button" id="automaticStatusToggle" class="automatic-status-switch" role="switch" aria-labelledby="automaticStatusLabel" aria-checked="{% if manual_status_override or faculty_profile.daily_check_in_override_until %}false{% else %}true{% endif %}" data-enabled="{% if manual_status_override or faculty_profile.daily_check_in_override_until %}false{% else %}true{% endif %}" data-current-status="{{ current_status }}">
                                 <span class="automatic-status-thumb" aria-hidden="true"></span>
                             </button>
@@ -86,6 +87,7 @@
                             <span id="updateStatusLabel">Update status</span>
                         </button>
                         <p id="statusFeedback" class="status-feedback" role="status" aria-live="polite"></p>
+                    </div>
                     </div>
                 </div>
 
@@ -103,14 +105,18 @@
                             <button type="button" id="openCompletedConsultations" class="completed-history-btn">
                                 Completed ({{ completed_consultations|length }})
                             </button>
+                            <button type="button" id="toggleConsultationRequests" class="consultation-toggle-btn" aria-expanded="false" aria-controls="consultationRequestContent">
+                                Show requests
+                            </button>
                         </div>
-                        <div class="consultation-filter">
-                            <select id="consultationStatusFilter">
-                                <option value="all">All requests</option>
-                                <option value="pending">Pending</option>
+                    </div>
+                    <div id="consultationRequestContent" class="consultation-request-content" hidden>
+                    <div class="consultation-filter">
+                        <select id="consultationStatusFilter">
+                            <option value="all">All requests</option>
+                            <option value="pending">Pending</option>
                             <option value="approved">Approved</option>
-                            </select>
-                        </div>
+                        </select>
                     </div>
                     <ul class="consultation-request-list">
                         {% for consultation in consultation_requests %}
@@ -166,6 +172,7 @@
                     </ul>
                     <nav id="facultyRequestPagination" class="faculty-request-pagination" aria-label="Consultation request pages"></nav>
                     </div>
+                    </div>
                 </div>
             </div>
 
@@ -208,26 +215,39 @@
                             <p>Past announcements are automatically deleted 60 days after they expire.</p>
                         </div>
                     </div>
-                    {% if past_announcements|length > 3 %}
-                    <button type="button" class="secondary-button" id="togglePastAnnouncements" aria-expanded="false" aria-controls="pastAnnouncementsList" style="margin-bottom: 10px;">Show all past announcements</button>
+                    {% if past_announcements|length > 0 %}
+                    <button type="button" class="secondary-button" id="togglePastAnnouncements" aria-expanded="false" aria-controls="pastAnnouncementsModal" style="margin-bottom: 10px;">Show all past announcements</button>
                     {% endif %}
-                    <div class="past-announcements-list" id="pastAnnouncementsList">
-                        {% for announcement in past_announcements %}
-                        <article class="past-announcement-item"{% if forloop.counter > 3 %} data-past-announcement-extra hidden{% endif %}>
-                            <p>{{ announcement.message }}</p>
-                            <small>
-                                {{ announcement.posted_at|date:"M d, Y" }} &middot;
-                                <span class="announcement-expired">This announcement expired</span>
-                                {{ announcement.expiry|date:"M d, Y" }}.
-                            </small>
-                        </article>
-                        {% empty %}
-                        <p class="empty-state">No past announcements.</p>
-                        {% endfor %}
-                    </div>
                 </div>
             </div>
         </main>
+    </div>
+
+    <div id="pastAnnouncementsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pastAnnouncementsTitle">
+        <section class="modal past-announcements-modal">
+            <div class="past-announcements-modal-header">
+                <div>
+                    <span class="eyebrow">Announcement history</span>
+                    <h2 id="pastAnnouncementsTitle">Past Announcements</h2>
+                    <p>Expired announcements are kept for up to 60 days.</p>
+                </div>
+                <button type="button" id="closePastAnnouncements" class="modal-close-btn" aria-label="Close past announcements">&times;</button>
+            </div>
+            <div class="past-announcements-list" id="pastAnnouncementsList">
+                {% for announcement in past_announcements %}
+                <article class="past-announcement-item" data-past-announcement>
+                    <p>{{ announcement.message }}</p>
+                    <small>
+                        {{ announcement.posted_at|date:"M d, Y" }} &middot;
+                        <span class="announcement-expired">This announcement expired</span>
+                        {{ announcement.expiry|date:"M d, Y" }}.
+                    </small>
+                </article>
+                {% empty %}
+                <p class="empty-state">No past announcements.</p>
+                {% endfor %}
+            </div>
+        </section>
     </div>
 
     <div id="dailyCheckInModal" class="modal-overlay hidden" data-required="{% if daily_checkin_required %}true{% else %}false{% endif %}" role="dialog" aria-modal="true" aria-labelledby="dailyCheckInTitle">
@@ -257,8 +277,29 @@
                     aria-label="Close completed consultations">&times;</button>
             </div>
             <div class="completed-modal-toolbar">
-                <span>Completed consultations are kept for your records. Hide any item you no longer want displayed here.</span>
+                <span>Completed consultations are kept for your records. Feedback is shown separately and anonymously.</span>
             </div>
+            <section class="anonymous-feedback-panel" aria-labelledby="anonymousFeedbackTitle">
+                <div class="anonymous-feedback-heading">
+                    <div>
+                        <h3 id="anonymousFeedbackTitle">Anonymous student feedback</h3>
+                        {% if faculty_feedback_summary.has_enough_data %}
+                        <p>{{ faculty_feedback_summary.average|floatformat:1 }}/{{ faculty_feedback_summary.maximum_rating }} average from {{ faculty_feedback_summary.response_count }} ratings.</p>
+                        {% else %}
+                        <p>Feedback will appear after at least {{ faculty_feedback_summary.minimum_responses }} ratings are received.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if faculty_feedback_summary.has_enough_data %}
+                <ul class="anonymous-feedback-list">
+                    {% for feedback in anonymized_feedback %}
+                    <li><span class="anonymous-feedback-rating">{{ feedback.satisfaction_rating }}/5</span><span>{{ feedback.rating_remarks }}</span></li>
+                    {% empty %}
+                    <li class="anonymous-feedback-empty">No written remarks have been submitted.</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </section>
             <ul class="completed-consultation-list">
                 {% for consultation in completed_consultations %}
                 <li class="completed-consultation-item" data-request-id="{{ consultation.request_id }}">

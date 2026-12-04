@@ -40,12 +40,6 @@
   position: relative;
 }
 
-.bulk-select-control { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.78rem; font-weight: 700; }
-.bulk-delete-btn { min-height: 42px; padding: 9px 12px; border: 1px solid #f0b7b1; border-radius: 10px; color: #b42318; background: #fff7f5; cursor: pointer; font-weight: 700; }
-.bulk-delete-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.request-select-label { display: inline-flex; margin-right: 8px; }
-.request-select { width: 17px; height: 17px; accent-color: var(--primary); }
-
 .filter-control::after {
   content: '▾';
   position: absolute;
@@ -398,7 +392,7 @@ body {
 .page-intro h1 {
   margin: 0;
   color: var(--text);
-  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  font-size: var(--type-page-title);
   letter-spacing: -0.035em;
 }
 
@@ -662,25 +656,12 @@ body {
   letter-spacing: 0.02em;
 }
 
-.request-status .request-select-label {
-  margin: 0 auto 0 0;
-}
-
 .request-status-actions {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin-left: auto;
   flex: 0 0 auto;
-}
-
-.request-status .delete-request-btn {
-  margin-left: auto;
-}
-
-.request-item .delete-request-btn:focus-visible {
-  outline: 3px solid #175fbb;
-  outline-offset: 3px;
 }
 
 .empty-state,
@@ -739,25 +720,6 @@ body {
     min-height: 0;
   }
 }
-.delete-request-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-top: 0;
-  padding: 8px;
-  border: 1px solid #b42318;
-  border-radius: 8px;
-  background: #fff;
-  color: #b42318;
-  font: inherit;
-  cursor: pointer;
-}
-
-.delete-request-btn:hover { background: #fff1f0; }
-.delete-request-btn:disabled { opacity: 0.6; cursor: wait; }
-
 .consultation-action-modal {
   gap: 14px;
 }

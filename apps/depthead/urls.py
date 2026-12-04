@@ -35,6 +35,7 @@ urlpatterns = [
     path('announcements/create/', views.create_announcement, name='create_announcement'),
     path('college/edit-description/', views.edit_college_description, name='edit_college_description'),
     path('college/schedule-template/', views.save_schedule_template, name='save_schedule_template'),
+    path('action-logs/', views.action_logs, name='action_logs'),
     path('faculty-monitoring/data/', views.faculty_monitoring_data, name='faculty_monitoring_data'),
     path('faculty-monitoring/<str:faculty_id>/schedule/', views.faculty_monitoring_schedule, name='faculty_monitoring_schedule'),
 ]

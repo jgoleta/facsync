@@ -311,89 +311,6 @@ def api_hide_consultation(request, request_id):
 
 @login_required
 @role_required('student')
-@require_http_methods(['DELETE'])
-@csrf_protect
-def api_delete_consultation(request, request_id):
-    """Delete an owned request after removing any linked calendar event."""
-    with transaction.atomic():
-        consultation = get_object_or_404(
-            ConsultationRequest.objects.select_for_update(),
-            request_id=request_id, user=request.user,
-        )
-        if consultation.status == 'pending':
-            return JsonResponse(
-                {'error': 'Pending consultation requests cannot be deleted.'},
-                status=409,
-            )
-        if consultation.status in {'approved', 'cancellation_requested'}:
-            return JsonResponse(
-                {'error': 'Cancel this consultation before deleting it.'},
-                status=409,
-            )
-        if consultation.google_event_id:
-            connection = GoogleCalendarConnection.objects.filter(
-                user_id=consultation.faculty.user_id,
-            ).first()
-            if not connection or (
-                consultation.google_calendar_id
-                and consultation.google_calendar_id != connection.calendar_id
-            ):
-                return JsonResponse({'error': 'The faculty calendar must be reconnected before this request can be deleted.'}, status=409)
-            try:
-                delete_consultation_event(connection, consultation)
-            except GoogleCalendarError:
-                return JsonResponse({'error': 'Unable to remove the calendar event. Please try again later.'}, status=502)
-        consultation.delete()
-    return HttpResponse(status=204)
-
-
-@login_required
-@role_required('student')
-@require_http_methods(['POST'])
-@csrf_protect
-def api_bulk_delete_consultations(request):
-    """Delete multiple owned, non-active consultation requests atomically."""
-    try:
-        payload = _json_body(request)
-    except ValueError as exc:
-        return HttpResponseBadRequest(str(exc))
-    request_ids = payload.get('request_ids') if isinstance(payload, dict) else None
-    if not isinstance(request_ids, list) or not request_ids:
-        return JsonResponse({'error': 'Select at least one consultation to delete.'}, status=400)
-    request_ids = list(dict.fromkeys(str(item) for item in request_ids if item))
-    if not request_ids or len(request_ids) > 100:
-        return JsonResponse({'error': 'Select between 1 and 100 consultations.'}, status=400)
-
-    with transaction.atomic():
-        consultations = list(ConsultationRequest.objects.select_for_update().filter(
-            request_id__in=request_ids, user=request.user,
-        ).select_related('faculty'))
-        if len(consultations) != len(request_ids):
-            return JsonResponse({'error': 'One or more selected consultations are no longer available.'}, status=409)
-        for consultation in consultations:
-            if consultation.status in {'pending', 'approved', 'cancellation_requested'}:
-                return JsonResponse({'error': 'Pending or active consultations cannot be deleted.'}, status=409)
-            if consultation.google_event_id:
-                connection = GoogleCalendarConnection.objects.filter(
-                    user_id=consultation.faculty.user_id,
-                ).first()
-                if not connection or (
-                    consultation.google_calendar_id
-                    and consultation.google_calendar_id != connection.calendar_id
-                ):
-                    return JsonResponse({'error': 'Reconnect the faculty calendar before deleting the selected consultations.'}, status=409)
-                try:
-                    delete_consultation_event(connection, consultation)
-                except GoogleCalendarError:
-                    return JsonResponse({'error': 'Unable to remove a linked calendar event. Please try again later.'}, status=502)
-        ConsultationRequest.objects.filter(
-            request_id__in=request_ids, user=request.user,
-        ).delete()
-    return JsonResponse({'success': True, 'deleted': len(request_ids)})
-
-
-@login_required
-@role_required('student')
 @require_http_methods(['POST'])
 @csrf_protect
 def api_request_consultation_cancellation(request, request_id):
@@ -450,6 +367,8 @@ def _consultation_json(consultation):
         'student_message': consultation.student_message,
         'faculty_note': consultation.faculty_note,
         'satisfaction_rating': consultation.satisfaction_rating,
+        'rating_remarks': consultation.rating_remarks,
+        'rating_submitted_at': consultation.rating_submitted_at.isoformat() if consultation.rating_submitted_at else None,
         'rating_editable': consultation.rating_editable,
         'rating_edit_deadline': consultation.rating_edit_deadline.isoformat() if consultation.rating_edit_deadline else None,
     }
@@ -461,11 +380,17 @@ def _consultation_json(consultation):
 @csrf_protect
 def rate_consultation(request, request_id):
     try:
-        rating = _json_body(request).get('rating')
+        payload = _json_body(request)
+        rating = payload.get('rating')
+        remarks = ' '.join(str(payload.get('remarks') or '').split())
     except ValueError as error:
         return JsonResponse({'error': str(error)}, status=400)
     if type(rating) is not int or not 1 <= rating <= 5:
         return JsonResponse({'error': 'Choose a whole-number rating from 1 to 5.'}, status=400)
+    if not remarks:
+        return JsonResponse({'error': 'Remarks are required.'}, status=400)
+    if len(remarks) > 500:
+        return JsonResponse({'error': 'Remarks must be 500 characters or fewer.'}, status=400)
     with transaction.atomic():
         consultation = get_object_or_404(ConsultationRequest.objects.select_for_update(),
             pk=request_id, user=request.user)
@@ -475,9 +400,10 @@ def rate_consultation(request, request_id):
         if consultation.rating_submitted_at and now >= consultation.rating_edit_deadline:
             return JsonResponse({'error': 'The 48-hour editing window has ended. Your rating is locked.'}, status=409)
         consultation.satisfaction_rating = rating
+        consultation.rating_remarks = remarks
         consultation.rating_submitted_at = consultation.rating_submitted_at or now
         consultation.rating_updated_at = now
-        consultation.save(update_fields=['satisfaction_rating', 'rating_submitted_at', 'rating_updated_at'])
+        consultation.save(update_fields=['satisfaction_rating', 'rating_remarks', 'rating_submitted_at', 'rating_updated_at'])
     return JsonResponse({'success': True, **_consultation_json(consultation)})
 
 
@@ -618,6 +544,9 @@ def home(request):
     eligible_faculty = StudentEligibility(request.user).faculty()
     available_faculty = eligible_faculty.filter(current_status='available')
     available_faculty_count = available_faculty.count()
+    active_walk_in = WalkInQueue.objects.filter(
+        user=request.user, status__in=['waiting', 'called'],
+    ).select_related('faculty__user').first()
     department_faculty_count = (
         available_faculty.filter(user__department_id=request.user.department_id).count()
         if request.user.department_id else 0
@@ -629,6 +558,7 @@ def home(request):
         'department_faculty_count': department_faculty_count,
         'student_college': student_college,
         'student_announcements': student_announcements,
+        'active_walk_in': active_walk_in,
     })
 
 
@@ -757,6 +687,14 @@ def api_join_walk_in_queue(request):
         existing = WalkInQueue.objects.filter(faculty=faculty, user=request.user, status__in=['waiting', 'called']).first()
         if existing:
             return JsonResponse(_walk_in_json(existing), status=200)
+        active_queue = WalkInQueue.objects.filter(
+            user=request.user, status__in=['waiting', 'called'],
+        ).select_related('faculty__user').first()
+        if active_queue:
+            return JsonResponse({
+                'error': 'Leave your current walk-in queue before joining another faculty queue.',
+                'queue': _walk_in_json(active_queue),
+            }, status=409)
         if not profile_ready(student):
             return profile_response(request)
         if not StudentEligibility(student).allows(faculty):
