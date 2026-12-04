@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}?v=20261128-department-view" />
     <link
       rel="stylesheet"
-      href="{% static 'depthead/css/admin_management.css' %}?v=20261130-confirm-above-preview"
+      href="{% static 'depthead/css/admin_management.css' %}?v=20261204-template-blue-hover"
     />
     <link
       rel="stylesheet"
@@ -198,10 +198,7 @@
             <span class="schedule-template-help-icon" aria-hidden="true">i</span>
             <p>Maximum 13 attributes, including required and custom columns. Keep names short and unique. Faculty must use the downloaded column names when uploading schedules.</p>
           </div>
-          {% if schedule_template_locked %}
-          <p role="status">{{ schedule_template_lock_message }}</p>
-          {% endif %}
-          <fieldset {% if schedule_template_locked %}disabled{% endif %} style="border: 0; padding: 0; margin: 0; min-width: 0;">
+          <fieldset {% if schedule_template_locked %}disabled data-lock-reason="{{ schedule_template_lock_message }}"{% endif %} style="border: 0; padding: 0; margin: 0; min-width: 0;">
           <div id="scheduleTemplateFields" class="schedule-template-fields">
             {% for item in schedule_template_columns %}
             <div class="modal-form-group schedule-template-attribute" data-key="{{ item.key }}">
@@ -209,23 +206,34 @@
                 <span class="schedule-template-attribute-label">{{ item.label }}</span>
                 <span class="schedule-template-field-key">{{ item.key }}</span>
               </label>
-              <div class="schedule-template-input-row">
+              <div class="schedule-template-input-row" {% if schedule_template_locked %}data-tooltip="{{ schedule_template_lock_message }}"{% endif %}>
                 <input type="text" class="schedule-template-attribute-input" value="{{ item.label }}" maxlength="20" required>
-                {% if item.key not in schedule_required_fields %}
-                <button type="button" class="schedule-template-remove" aria-label="Remove {{ item.label }}">Remove</button>
+                {% if item.key|slice:":7" == 'CUSTOM_' %}
+                <span class="schedule-template-control-hint" {% if schedule_template_locked %}data-tooltip="{{ schedule_template_lock_message }}" tabindex="0" aria-label="{{ schedule_template_lock_message }}"{% endif %}>
+                  <button type="button" class="schedule-template-remove" aria-label="Remove {{ item.label }}">Remove</button>
+                </span>
                 {% endif %}
               </div>
             </div>
             {% endfor %}
           </div>
           <input type="hidden" name="template_columns" id="scheduleTemplateColumns">
-          <div class="modal-actions">
-            <button type="button" class="btn-secondary schedule-template-add" id="addScheduleTemplateAttribute" {% if schedule_template_columns|length >= 13 %}disabled{% endif %}>{% if schedule_template_columns|length >= 13 %}Maximum 13 attributes{% else %}+ Add attribute{% endif %}</button>
-            <button type="button" class="btn-secondary schedule-template-restore-defaults" id="resetScheduleTemplate">Restore Defaults</button>
-            <a class="btn-secondary schedule-template-download" href="{% url 'depthead:faculty_schedule_template' %}" download>Download CSV Template</a>
-            <button type="submit" class="btn-primary">Save Template</button>
+          <div class="modal-actions schedule-template-edit-actions">
+            <span class="schedule-template-control-hint" {% if schedule_template_locked %}data-tooltip="{{ schedule_template_lock_message }}" tabindex="0" aria-label="{{ schedule_template_lock_message }}"{% elif schedule_template_columns|length >= 13 %}data-tooltip="Maximum 13 attributes. Only added custom attributes can be removed." tabindex="0" aria-label="Maximum 13 attributes. Only added custom attributes can be removed."{% endif %}>
+              <button type="button" class="btn-secondary schedule-template-add" id="addScheduleTemplateAttribute" {% if schedule_template_columns|length >= 13 %}disabled{% endif %}>{% if schedule_template_columns|length >= 13 %}Maximum 13 attributes{% else %}+ Add attribute{% endif %}</button>
+            </span>
+            <span class="schedule-template-control-hint" {% if schedule_template_locked %}data-tooltip="{{ schedule_template_lock_message }}" tabindex="0" aria-label="{{ schedule_template_lock_message }}"{% endif %}>
+              <button type="button" class="btn-secondary schedule-template-restore-defaults" id="resetScheduleTemplate">Restore Defaults</button>
+            </span>
+            <span class="schedule-template-control-hint" {% if schedule_template_locked %}data-tooltip="{{ schedule_template_lock_message }}" tabindex="0" aria-label="{{ schedule_template_lock_message }}"{% endif %}>
+              <button type="submit" class="btn-primary">Save Template</button>
+            </span>
           </div>
           </fieldset>
+          <p id="scheduleTemplateUnsaved" class="schedule-template-unsaved" role="status" hidden>You have unsaved changes. Click Save Template to apply them.</p>
+          <div class="modal-actions schedule-template-help-actions">
+            <a class="btn-secondary schedule-template-download" href="{% url 'depthead:faculty_schedule_template' %}" download>Download CSV Template</a>
+          </div>
         </form>
       </div>
     </div>
@@ -362,6 +370,6 @@
 
     <script src="{% static 'js/avatars.js' %}?v=20261002"></script>
     <script src="{% static 'faculty/js/scheduleUploadPreview.js' %}?v=1"></script>
-    <script src="{% static 'depthead/js/adminFaculty.js' %}?v=section-optional"></script>
+    <script src="{% static 'depthead/js/adminFaculty.js' %}?v=20261204-template-instant-hover"></script>
   </body>
 </html>

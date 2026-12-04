@@ -7,7 +7,7 @@
     <title>FacSync | Complete Your Profile</title>
     <link rel="stylesheet" href="{% static 'css/base.css' %}" />
     <link rel="stylesheet" href="{% static 'core/css/loginPage.css' %}" />
-    <link rel="stylesheet" href="{% static 'core/css/studentProfileSetup.css' %}" />
+    <link rel="stylesheet" href="{% static 'core/css/studentProfileSetup.css' %}?v=20261204-google-identity" />
 </head>
 
 <body>
@@ -16,12 +16,30 @@
             <div class="form-header">
                 <h1>Complete your profile</h1>
                 <p>Just a few more details before you get started</p>
-                <p>School: <strong>{{ request.user.school.name }}</strong></p>
             </div>
 
             <form method="post" id="student-profile-form">
                 {% csrf_token %}
                 {{ form.non_field_errors }}
+                <section class="student-identity" aria-labelledby="student-identity-heading">
+                    <div class="student-identity-heading">
+                        <div class="student-identity-avatar" aria-hidden="true">
+                            <span>{{ request.user.avatar_initials }}</span>
+                            {% if google_photo_url %}<img src="{{ google_photo_url }}" alt="" referrerpolicy="no-referrer" data-google-photo>{% endif %}
+                        </div>
+                        <div><h2 id="student-identity-heading">Confirm your account</h2><p>Retrieved from your Google account</p></div>
+                    </div>
+                    <div class="student-identity-names" data-name-required="{{ form.name_correction_required|yesno:'true,false' }}">
+                        <div class="form-group">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
+                        <div class="form-group">{{ form.last_name.label_tag }}{{ form.last_name }}{{ form.last_name.errors }}</div>
+                    </div>
+                    {% if form.name_correction_required %}<p class="student-identity-help">Google did not provide your complete name. Enter your official first and last name.</p>
+                    {% else %}<label class="student-name-correction">{{ form.correct_name }} Correct my name</label><p class="student-identity-help">Use this option if your Google name differs from your official name.</p>{% endif %}
+                    <dl><dt>Verified Google email</dt><dd>{{ request.user.email }}</dd><dt>Assigned school</dt><dd>{{ request.user.school.name }}</dd></dl>
+                    <p class="student-identity-help">Your school is assigned by FacSync. Your email and school cannot be edited here.</p>
+                    <a href="{% url 'account_logout' %}">Use a different Google account</a>
+                </section>
+                <h2 class="student-academic-heading">Academic details</h2>
                 <div class="form-group">
                     <label for="{{ form.student_id.id_for_label }}">Student ID</label>
                     {{ form.student_id }}
@@ -48,7 +66,7 @@
     </div>
 {{ year_choices|json_script:'student-year-choices' }}
 {{ department_colleges|json_script:'student-department-colleges' }}
-<script src="{% static 'core/js/studentProfileSetup.js' %}"></script>
+<script src="{% static 'core/js/studentProfileSetup.js' %}?v=20261204-google-identity"></script>
 </body>
 
 </html>

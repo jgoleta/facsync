@@ -34,6 +34,8 @@ class StudentProfileForm(SchoolBoundModelForm):
         offered = self.instance.school.educational_levels
         self.fields['educational_level'].choices = [('', 'Select your level')] + [(k, v) for k, v in LEVEL_CHOICES if k in offered]
         level = self.data.get('educational_level') if self.is_bound else self.initial.get('educational_level', '')
+        if not self.is_bound and len(offered) == 1:
+            level = offered[0]
         departments = Department.objects.filter(school=self.instance.school, is_active=True).select_related('college')
         department_ids = [unit.pk for unit in departments if not level or level in (unit.student_levels or [])]
         department_required = bool(department_ids)
@@ -77,6 +79,27 @@ class StudentProfileForm(SchoolBoundModelForm):
         if len(value) != required_length:
             raise forms.ValidationError(f'Student ID must be exactly {required_length} characters long.')
         return value
+
+class StudentRegistrationProfileForm(StudentProfileForm):
+    correct_name = forms.BooleanField(required=False, label='Correct my name')
+    first_name = forms.CharField(max_length=150, label='First name')
+    last_name = forms.CharField(max_length=150, label='Last name')
+
+    class Meta(StudentProfileForm.Meta):
+        fields = ['first_name', 'last_name', *StudentProfileForm.Meta.fields]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.name_correction_required = not (self.instance.first_name and self.instance.last_name)
+        correcting = self.name_correction_required or (
+            self.is_bound and self.fields['correct_name'].widget.value_from_datadict(
+                self.data, self.files, self.add_prefix('correct_name'))
+        )
+        self.initial['correct_name'] = self.name_correction_required
+        for name in ('first_name', 'last_name'):
+            self.fields[name].disabled = not correcting
+            self.fields[name].widget.attrs['data-original-name'] = self.initial.get(name, '')
+
 
 class FacultyProfileSetupForm(forms.Form):
     faculty_id = forms.CharField(

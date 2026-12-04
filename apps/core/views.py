@@ -6,7 +6,7 @@ from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from apps.faculty.models import FacultyProfile
-from .forms import StudentProfileForm, FacultyProfileSetupForm, COLLEGE_CHOICES
+from .forms import StudentProfileForm, StudentRegistrationProfileForm, FacultyProfileSetupForm, COLLEGE_CHOICES
 from django.contrib.auth import login as auth_login
 from django.http import Http404
 from django.http import JsonResponse
@@ -171,7 +171,7 @@ def student_profile_setup(request):
         with transaction.atomic():
             school = School.objects.select_for_update().get(pk=request.user.school_id)
             request.user.school = school
-            form = StudentProfileForm(request.POST, instance=request.user, school=school)
+            form = StudentRegistrationProfileForm(request.POST, instance=request.user, school=school)
             if form.is_valid():
                 user = form.save(commit=False)
                 user.profile_completed = True
@@ -179,11 +179,13 @@ def student_profile_setup(request):
                 request.session.pop('student_profile_setup_allowed', None)
                 return redirect('students:home')
     else:
-        form = StudentProfileForm(instance=request.user, school=school)
+        form = StudentRegistrationProfileForm(instance=request.user, school=school)
 
     from .education import LEVELS, YEAR_CHOICES
     from .models import Department
+    from .profile_photos import safe_photo_url
     return render(request, 'core/studentProfileSetup.html', {'form': form, 'year_choices': YEAR_CHOICES,
+        'google_photo_url': safe_photo_url(request.user.google_photo_url),
         'single_level_label': LEVELS.get(request.user.school.educational_levels[0]) if len(request.user.school.educational_levels) == 1 else None,
         'department_colleges': {str(d.pk): d.college.name if d.college else 'No college' for d in
             form.fields['department'].queryset}})
