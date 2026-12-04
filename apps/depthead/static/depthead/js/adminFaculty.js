@@ -16,6 +16,8 @@
         const scheduleTemplateColumns = document.getElementById('scheduleTemplateColumns');
         const addScheduleTemplateAttribute = document.getElementById('addScheduleTemplateAttribute');
         const scheduleTemplateForm = scheduleTemplateModal?.querySelector('form');
+        const scheduleTemplateUnsaved = document.getElementById('scheduleTemplateUnsaved');
+        const initialTemplateColumns = JSON.stringify(readScheduleTemplateColumns());
         const requiredTemplateAttributes = new Set([
             'OFFERING_ID', 'SUBJ_CODE', 'SUBJECT_TITLE',
             'RECURRING_DAY', 'DAYFROM', 'DAYTO', 'TIMEFROM', 'TIMETO', 'ROOM',
@@ -90,6 +92,7 @@
         });
 
         function closeScheduleTemplateModalFn() {
+            hideTemplateTooltip();
             if (scheduleTemplateModal) scheduleTemplateModal.classList.add('hidden');
         }
 
@@ -120,11 +123,27 @@
             const row = document.createElement('div');
             row.className = 'modal-form-group schedule-template-attribute';
             row.dataset.key = key;
-            row.innerHTML = `<label><span class="schedule-template-attribute-label">${label}</span><span class="schedule-template-field-key">${key}</span></label><div class="schedule-template-input-row"><input type="text" class="schedule-template-attribute-input" value="${label}" maxlength="20" required><button type="button" class="schedule-template-remove">Remove</button></div>`;
-            if (requiredTemplateAttributes.has(key)) row.querySelector('.schedule-template-remove')?.remove();
+            row.innerHTML = `<label><span class="schedule-template-attribute-label">${label}</span><span class="schedule-template-field-key">${key}</span></label><div class="schedule-template-input-row"><input type="text" class="schedule-template-attribute-input" value="${label}" maxlength="20" required><span class="schedule-template-control-hint"><button type="button" class="schedule-template-remove">Remove</button></span></div>`;
+            if (!key.startsWith('CUSTOM_')) {
+                row.querySelector('.schedule-template-control-hint').remove();
+            }
             scheduleTemplateFields.appendChild(row);
             updateTemplateAttributeLimit();
             return row;
+        }
+
+        function setTemplateControlHint(button, reason) {
+            const wrapper = button.closest('.schedule-template-control-hint');
+            if (!wrapper) return;
+            if (reason) {
+                wrapper.dataset.tooltip = reason;
+                wrapper.setAttribute('aria-label', reason);
+                wrapper.tabIndex = 0;
+            } else {
+                wrapper.removeAttribute('data-tooltip');
+                wrapper.removeAttribute('aria-label');
+                wrapper.removeAttribute('tabindex');
+            }
         }
 
         function updateTemplateAttributeLimit() {
@@ -132,19 +151,74 @@
             const count = scheduleTemplateFields.querySelectorAll('.schedule-template-attribute').length;
             addScheduleTemplateAttribute.disabled = count >= 13;
             addScheduleTemplateAttribute.textContent = count >= 13 ? 'Maximum 13 attributes' : '+ Add attribute';
+            const lockReason = addScheduleTemplateAttribute.closest('fieldset')?.dataset.lockReason;
+            setTemplateControlHint(addScheduleTemplateAttribute, lockReason || (count >= 13
+                ? 'Maximum 13 attributes. Only added custom attributes can be removed.' : ''));
         }
 
         updateTemplateAttributeLimit();
 
+        // Use one immediately visible tooltip outside the scrolling modal so it
+        // remains readable over disabled controls and near the viewport edges.
+        const templateTooltip = document.createElement('div');
+        templateTooltip.id = 'scheduleTemplateTooltip';
+        templateTooltip.className = 'schedule-template-tooltip';
+        templateTooltip.setAttribute('role', 'tooltip');
+        templateTooltip.hidden = true;
+        document.body.appendChild(templateTooltip);
+        let templateTooltipTarget = null;
+
+        function hideTemplateTooltip() {
+            templateTooltip.hidden = true;
+            templateTooltipTarget?.removeAttribute('aria-describedby');
+            templateTooltipTarget = null;
+        }
+
+        function showTemplateTooltip(event) {
+            const target = event.target.closest('[data-tooltip]');
+            if (!target || !scheduleTemplateModal.contains(target)) return;
+            hideTemplateTooltip();
+            templateTooltipTarget = target;
+            templateTooltip.textContent = target.dataset.tooltip;
+            target.setAttribute('aria-describedby', templateTooltip.id);
+            templateTooltip.hidden = false;
+            const bounds = target.getBoundingClientRect();
+            const tooltipBounds = templateTooltip.getBoundingClientRect();
+            const left = Math.max(12, Math.min(bounds.left, window.innerWidth - tooltipBounds.width - 12));
+            const top = bounds.top >= tooltipBounds.height + 20
+                ? bounds.top - tooltipBounds.height - 8
+                : Math.min(bounds.bottom + 8, window.innerHeight - tooltipBounds.height - 12);
+            templateTooltip.style.left = `${left}px`;
+            templateTooltip.style.top = `${Math.max(12, top)}px`;
+        }
+
+        scheduleTemplateModal?.addEventListener('mouseover', showTemplateTooltip);
+        scheduleTemplateModal?.addEventListener('focusin', showTemplateTooltip);
+        for (const eventName of ['mouseout', 'focusout']) {
+            scheduleTemplateModal?.addEventListener(eventName, (event) => {
+                if (!templateTooltipTarget?.contains(event.relatedTarget)) hideTemplateTooltip();
+            });
+        }
+        scheduleTemplateModal?.addEventListener('scroll', () => {
+            if (templateTooltipTarget) showTemplateTooltip({target: templateTooltipTarget});
+        }, true);
+        window.addEventListener('resize', hideTemplateTooltip);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') hideTemplateTooltip();
+        });
+
+        function readScheduleTemplateColumns() {
+            return [...(scheduleTemplateFields?.querySelectorAll('.schedule-template-attribute') || [])]
+                .map(row => ({key: row.dataset.key,
+                    label: row.querySelector('.schedule-template-attribute-input')?.value.trim() || ''}));
+        }
+
         function syncScheduleTemplateColumns() {
             updateTemplateAttributeLimit();
             if (!scheduleTemplateFields || !scheduleTemplateColumns) return;
-            const columns = [...scheduleTemplateFields.querySelectorAll('.schedule-template-attribute')]
-                .map((row) => ({
-                    key: row.dataset.key,
-                    label: row.querySelector('.schedule-template-attribute-input')?.value.trim() || '',
-                }));
+            const columns = readScheduleTemplateColumns();
             scheduleTemplateColumns.value = JSON.stringify(columns);
+            if (scheduleTemplateUnsaved) scheduleTemplateUnsaved.hidden = scheduleTemplateColumns.value === initialTemplateColumns;
         }
 
         function removeScheduleTemplateAttribute(row) {
@@ -158,12 +232,13 @@
 
         scheduleTemplateFields?.addEventListener('click', (event) => {
             const button = event.target.closest('.schedule-template-remove');
-            if (button) removeScheduleTemplateAttribute(button.closest('.schedule-template-attribute'));
+            if (button && !button.matches(':disabled')) removeScheduleTemplateAttribute(button.closest('.schedule-template-attribute'));
         });
         scheduleTemplateFields?.addEventListener('input', (event) => {
             if (!event.target.classList.contains('schedule-template-attribute-input')) return;
             const label = event.target.closest('.schedule-template-attribute')?.querySelector('.schedule-template-attribute-label');
             if (label) label.textContent = event.target.value || 'Unnamed attribute';
+            syncScheduleTemplateColumns();
         });
 
         addScheduleTemplateAttribute?.addEventListener('click', () => {
@@ -177,6 +252,7 @@
             let key = `CUSTOM_ATTRIBUTE_${index}`;
             while (used.has(key)) key = `CUSTOM_ATTRIBUTE_${++index}`;
             addTemplateAttributeRow(key, 'New attribute');
+            syncScheduleTemplateColumns();
             scheduleTemplateFields.lastElementChild.querySelector('input').focus();
         });
 
@@ -328,7 +404,7 @@ function getCsrfToken() {
     return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
 }
 
-function showCrudToast(message, isError = false) {
+function showCrudToast(message, isError = false, duration = 3200) {
     const existing = document.querySelector('.toast');
     if (existing) existing.remove();
     const toast = document.createElement('div');
@@ -340,7 +416,7 @@ function showCrudToast(message, isError = false) {
     window.setTimeout(() => {
         toast.classList.remove('show');
         window.setTimeout(() => toast.remove(), 250);
-    }, 3200);
+    }, duration);
 }
 
 function showEmailFailureNote() {

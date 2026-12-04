@@ -113,9 +113,9 @@ def _profile_scope(request):
 
 
 TEMPLATE_UPLOAD_LOCK_MESSAGE = (
-    'Template editing is locked while uploaded schedules exist. Delete all uploaded '
-    'schedules for faculty in your managed departments before editing the template, '
-    'including schedules uploaded by faculty or admins.'
+    'Faculty schedules have already been uploaded using this template, so editing is locked. '
+    'To edit it again, all uploaded schedules in your managed departments must first be deleted. '
+    'Those schedules would then need to be uploaded again using the updated template.'
 )
 
 

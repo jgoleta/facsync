@@ -780,3 +780,44 @@ table td:nth-child(2) {
   font-size: 0.85rem;
   line-height: 1;
 }
+
+.schedule-template-unsaved {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--text);
+  line-height: 1.5;
+}
+.schedule-template-control-hint { display: inline-flex; }
+.schedule-template-control-hint[data-tooltip] { cursor: not-allowed; }
+.schedule-template-tooltip {
+  position: fixed;
+  z-index: 20000;
+  max-width: min(360px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: .85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.schedule-template-control-hint:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.schedule-template-modal button:disabled,
+.schedule-template-modal input:disabled {
+  color: var(--muted);
+  background: var(--bg-main);
+  border-color: var(--border);
+  opacity: .65;
+  cursor: not-allowed;
+  pointer-events: none;
+  text-decoration: none;
+  box-shadow: none;
+}
+.schedule-template-modal .schedule-template-edit-actions { position: static; margin: 12px 0 0; padding: 0; border: 0; background: transparent; }
+.schedule-template-modal .schedule-template-help-actions { background: var(--card-bg); border-color: var(--border); }
