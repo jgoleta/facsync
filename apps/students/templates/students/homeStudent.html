@@ -48,12 +48,26 @@
                         {% endfor %}
                     </div>
                     {% else %}
-                    <p class="announcement-text announcement-empty-text">There are no announcements for your educational level today.</p>
+                    <div class="announcement-empty-state" role="status">
+                        <span class="announcement-empty-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 5.5 2 7H4c0-1.5 2-2 2-7Z" stroke-linejoin="round" />
+                                <path d="M10 19h4" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>You're all caught up</strong>
+                            <p>No announcements for your educational level today.</p>
+                        </div>
+                    </div>
                     {% endif %}
                 </section>
                 <div class="intro-visual">
                     <div class="visual-card">
-                        <span class="visual-chip">Quick summary</span>
+                        <div class="visual-card-heading">
+                            <span class="visual-chip">Quick Summary</span>
+                            <span class="visual-card-scope">{{ student_college }}</span>
+                        </div>
                         <div class="visual-stat">
                             <span>{{ upcoming_booking_count }}</span>
                             <small>Upcoming bookings</small>
@@ -66,7 +80,6 @@
                             <span>{{ department_faculty_count }}</span>
                             <small>Faculty available within your department</small>
                         </div>
-                        <small class="summary-college">{{ student_college }}</small>
                     </div>
                 </div>
             </section>
@@ -89,7 +102,7 @@
                     </div>
                     <p>Review pending, approved, completed, and cancelled requests.</p>
                     <div class="nav-card-footer">
-                        View requests{% if upcoming_booking_count %}<span class="quick-action-badge">{{ upcoming_booking_count }} upcoming</span>{% endif %}
+                        View requests
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
@@ -111,22 +124,30 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </div>
                 </a>
-                {% if active_walk_in %}<a href="{% url 'students:dashboard' %}#existing-walk-ins" class="nav-card">{% else %}<button type="button" class="nav-card quick-action-disabled" disabled aria-disabled="true">{% endif %}
-                    <div class="nav-card-top">
-                        <span class="nav-card-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg">
-                                <circle cx="12" cy="12" r="8.5" />
-                                <path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </span>
-                        <h2>{% if active_walk_in %}My Walk-in Queue{% else %}Walk-in Queue{% endif %}</h2>
+            </section>
+            <section class="student-home-overview" aria-label="Selected faculty">
+                <div class="available-faculty-panel">
+                    <div class="overview-panel-heading">
+                        <div>
+                            <h2>Selected faculty ({{ selected_faculty|length }}/5)</h2>
+                            <p>Faculty you saved for quick access.</p>
+                        </div>
                     </div>
-                    <p>{% if active_walk_in %}Check your queue status or leave your active walk-in queue.{% else %}Join a faculty walk-in queue first to access this action.{% endif %}</p>
-                    <div class="nav-card-footer">
-                        {% if active_walk_in %}View queue{% else %}Unavailable until joined{% endif %}
-                        {% if active_walk_in %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>{% endif %}
+                    {% if selected_faculty %}
+                    <div class="available-faculty-list">
+                        {% for subscription in selected_faculty %}
+                        <a href="{% url 'students:view_schedule' %}?faculty_id={{ subscription.faculty.faculty_id }}" class="available-faculty-item">
+                            {% include 'components/_avatar.html' with photo_url=subscription.faculty.user.avatar_url initials=subscription.faculty.user.avatar_initials avatar_class='available-faculty-avatar' %}
+                            <span class="available-faculty-name"><strong>{{ subscription.faculty.user.get_full_name|default:subscription.faculty.user.username }}</strong><small>{{ subscription.faculty.user.department.name|default:subscription.faculty.college_name }}</small></span>
+                            <span class="available-faculty-status status-{{ subscription.faculty.current_status }}"><i aria-hidden="true"></i>{{ subscription.faculty.get_current_status_display }}</span>
+                            <span class="selected-faculty-arrow" aria-hidden="true">&rarr;</span>
+                        </a>
+                        {% endfor %}
                     </div>
-                {% if active_walk_in %}</a>{% else %}</button>{% endif %}
+                    {% else %}
+                    <div class="overview-empty-state">Add faculty to your favorites from the dashboard to see them here.</div>
+                    {% endif %}
+                </div>
             </section>
             <section class="student-services" aria-labelledby="studentServicesTitle">
                 <div class="services-header">

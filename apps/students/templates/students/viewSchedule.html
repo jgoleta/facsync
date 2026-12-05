@@ -155,7 +155,7 @@
                 <div class="consultation-header">
                     <p class="eyebrow">Student request</p>
                     <h1>Book a consultation</h1>
-                    <p>Select an available slot to request a meeting.</p>
+                    <p>Choose a start and end time for your consultation.</p>
                 </div>
 
                 <form id="consultationForm" class="consultation-form">
@@ -164,11 +164,17 @@
                         <input type="date" id="dateSelect" required>
                     </div>
 
-                    <div class="form-group">
-                        <label for="timeSelect">Time slot</label>
-                        <input type="time" id="timeSelect" min="09:00" max="17:00" required>
-                        <small>Appointments may start from 9 AM to 5 PM, Monday–Saturday (Philippine time). Consultations last one hour.</small>
+                    <div class="form-group-pair">
+                        <div class="form-group">
+                            <label for="startTimeSelect">Start Time</label>
+                            <input type="time" id="startTimeSelect" min="09:00" max="17:00" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="endTimeSelect">End Time</label>
+                            <input type="time" id="endTimeSelect" required>
+                        </div>
                     </div>
+                    <small>Appointments may start from 9 AM to 5 PM, Monday–Saturday (Philippine time).</small>
 
                     <div class="form-group">
                         <label for="consultationTypeSelect">Consultation type</label>
@@ -209,8 +215,8 @@
     <script src="{% static 'js/calendar/calendar-core.js' %}?v=20261107-readable-descriptions"></script>
     <script src="{% static 'js/consultation_notes.js' %}?v=20261021-consultation-notes"></script>
     <script src="{% static 'students/js/studentFeedback.js' %}?v=20261129-toast-layer"></script>
-    <script src="{% static 'students/js/calendar/consultation-validation.js' %}?v=20261104-booking-validation"></script>
-    <script src="{% static 'students/js/calendar/faculty-calendar-viewer.js' %}?v=20261127-safe-api-responses"></script>
+    <script src="{% static 'students/js/calendar/consultation-validation.js' %}?v=20261205-start-end-times"></script>
+    <script src="{% static 'students/js/calendar/faculty-calendar-viewer.js' %}?v=20261205-start-end-times"></script>
     <script src="{% static 'js/notifications.js' %}"></script>
 </body>
 

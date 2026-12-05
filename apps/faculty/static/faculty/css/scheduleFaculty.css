@@ -80,7 +80,7 @@
 
 /* Give the calendar more room while keeping the legend easy to scan. */
 .schedule-shell {
-  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-columns: minmax(0, 1fr) 410px;
 }
 
 @media (max-width: 900px) {

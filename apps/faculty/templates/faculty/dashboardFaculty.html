@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FacSync | Faculty Dashboard</title>
-    <link rel="stylesheet" href="{% static 'faculty/css/dashboardFaculty.css' %}?v=20261130-calendar-connection-modal">
+    <link rel="stylesheet" href="{% static 'faculty/css/dashboardFaculty.css' %}?v=20261205-pending-status-yellow">
     <link rel="preload" as="style" href="{% static 'css/consultation_notes.css' %}?v=20261021-consultation-notes" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="{% static 'css/consultation_notes.css' %}?v=20261021-consultation-notes"></noscript>
     <link rel="stylesheet" href="{% static 'css/notifications.css' %}?v=20260819-responsive">
@@ -69,7 +69,7 @@
                     <div class="status-controls-row">
                     <div class="status-mode-row">
                         <span id="statusModeLabel" class="status-mode-label">
-                            {% if faculty_profile.daily_check_in_override_until %}Daily check-in: unavailable until midnight{% elif manual_status_override %}Manual override is active{% endif %}
+                            {% if faculty_profile.daily_check_in_override_until %}Daily check-in: unavailable until midnight{% endif %}
                         </span>
                         <div class="automatic-status-control">
                             <span id="automaticStatusLabel">Status follows your calendar</span>
@@ -132,18 +132,25 @@
                                     {% include 'components/_avatar.html' with photo_url=consultation.user.avatar_url initials=consultation.user.avatar_initials avatar_class='student-avatar' %}
                                     <p class="student-name"><strong>Name:</strong> {{ consultation.user.get_full_name|default:consultation.user.username }}</p>
                                 </div>
-                                <p class="request-agenda"><strong>Agenda:</strong> {{ consultation.get_agenda_display }}</p>
-                                <p class="request-type"><strong>Consultation Type:</strong>
-                                    {% if consultation.consultation_type == 'online' %}Online{% else %}Face-to-Face{% endif %}
-                                </p>
+                                <details class="faculty-request-details">
+                                    <summary><span>Request details</span><span class="details-toggle-hint">Open</span></summary>
+                                    <div class="faculty-request-details-panel">
+                                        <div class="faculty-request-details-heading"><strong>Consultation details</strong><span>Meeting information, agenda and message</span></div>
+                                        {% if consultation.consultation_type == 'online' and consultation.status == 'approved' and consultation.calendar_sync_status == 'pending' and not consultation.google_meet_link %}
+                                        <p class="request-meet-pending" role="status">Google Meet link is being generated.</p>
+                                        {% endif %}
+                                        <p class="request-agenda"><strong>Agenda:</strong> {{ consultation.get_agenda_display }}</p>
+                                        <p class="request-type"><strong>Consultation Type:</strong>
+                                            {% if consultation.consultation_type == 'online' %}Online{% else %}Face-to-Face{% endif %}
+                                        </p>
+                                        <p class="request-message consultation-note" data-note-clamp><strong>Message:</strong> {{ consultation.student_message|default:"No message provided." }}</p>
+                                    </div>
+                                </details>
                                 {% if consultation.google_meet_link %}
-                                <p class="request-meet"><strong>Google Meet:</strong> <a href="{{ consultation.google_meet_link }}" target="_blank" rel="noopener">Join Google Meet</a></p>
-                                {% elif consultation.consultation_type == 'online' and consultation.status == 'approved' and consultation.calendar_sync_status == 'pending' %}
-                                <p class="request-meet-pending" role="status">Google Meet link is being generated.</p>
-                                {% elif consultation.consultation_type == 'face_to_face' %}
-                                <p class="request-meet-none">No Google Meet link for Face-to-Face Consultation</p>
+                                <p class="request-meet"><a class="google-meet-link" href="{{ consultation.google_meet_link }}" target="_blank" rel="noopener"><span class="google-meet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="6" width="12" height="12" rx="3"/><path d="m15.5 10 5-3v10l-5-3"/></svg></span><span class="google-meet-copy"><strong>Join Google Meet</strong></span><svg class="google-meet-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></p>
+                                {% elif consultation.consultation_type == 'face_to_face' and consultation.status != 'pending' %}
+                                <p class="request-meet-none"><span class="meet-status-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg></span><span class="meet-status-copy"><strong>In-person consultation</strong><small>No Google Meet link for Face-to-Face Consultation</small></span></p>
                                 {% endif %}
-                                <p class="request-message consultation-note" data-note-clamp><strong>Message:</strong> {{ consultation.student_message|default:"No message provided." }}</p>
                                 {% if consultation.status == 'cancellation_requested' or consultation.get_status_display == 'Cancellation Requested' %}
                                 <p class="faculty-note">The student requested cancellation. Accept to cancel the appointment, or decline to keep it scheduled.</p>
                                 <div class="action-buttons">
@@ -160,10 +167,25 @@
                                     <button type="button" class="btn-approve" data-action="approved">Approve</button>
                                     <button type="button" class="btn-decline" data-action="declined">Decline</button>
                                     {% elif consultation.status == 'approved' %}
-                                    <button type="button" class="btn-approve" data-action="completed">Mark as Completed</button>
-                                    <button type="button" class="btn-decline" data-action="cancelled">Cancel Consultation</button>
+                                    <button type="button" class="btn-approve" data-action="completed">Complete</button>
+                                    <button type="button" class="btn-decline" data-action="cancelled">Cancel</button>
+                                    <button type="button" class="btn-secondary" data-reschedule-toggle aria-haspopup="dialog">Reschedule</button>
                                     {% endif %}
                                 </div>
+                                {% if consultation.status == 'approved' %}
+                                <div class="modal-overlay hidden reschedule-modal" data-reschedule-modal role="dialog" aria-modal="true" aria-label="Reschedule consultation">
+                                    <form class="modal reschedule-form" data-reschedule-form>
+                                        <h2>Reschedule consultation</h2>
+                                        <label>Date <input type="date" name="date" value="{{ consultation.date|date:'Y-m-d' }}" required></label>
+                                        <label>Start time <input type="time" name="start_time" value="{{ consultation.start_time|time:'H:i' }}" required></label>
+                                        <label>End time <input type="time" name="end_time" value="{{ consultation.end_time|time:'H:i' }}" required></label>
+                                        <div class="reschedule-form-actions">
+                                            <button type="button" class="btn-secondary" data-reschedule-cancel>Cancel</button>
+                                            <button type="submit" class="btn-primary">Save new time</button>
+                                        </div>
+                                    </form>
+                                </div>
+                                {% endif %}
                             </div>
                         </li>
                         {% empty %}
@@ -343,7 +365,7 @@
 
     <script src="{% static 'faculty/js/facultyFeedback.js' %}?v=20261129-toast-layer"></script>
     <script src="{% static 'js/consultation_notes.js' %}?v=20261021-consultation-notes"></script>
-    <script src="{% static 'faculty/js/dashboardFaculty.js' %}?v=20261130-calendar-approval-warning"></script>
+    <script src="{% static 'faculty/js/dashboardFaculty.js' %}?v=20261205-undo-mobile-sheet"></script>
     <script src="{% static 'js/avatars.js' %}?v=20261002"></script>
     <script src="{% static 'js/notifications.js' %}"></script>
 {% url 'faculty:active_announcements' as announcement_fetch_url %}

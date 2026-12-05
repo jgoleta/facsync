@@ -63,18 +63,17 @@
   function dashboardPage() {
     const statuses = ['available', 'busy', 'virtual', 'leave', 'unavailable'].map(type => shape(`status-${type}`));
     const metrics = Array.from({ length: 3 }, () => block('faculty-skeleton-metric', [shape('metric-value'), shape('metric-label')]));
-    const requests = Array.from({ length: 3 }, () => block('faculty-skeleton-request', [block('request-copy', [shape(), shape('medium'), shape('short')]), block('request-actions', [shape(), shape()])]));
     return block('faculty-skeleton-layout dashboard-page', [
       block('faculty-skeleton-dashboard-main', [
         block('faculty-skeleton-welcome', [shape('eyebrow'), shape('welcome-title'), shape('subtitle')]),
-        block('faculty-skeleton-status-panel', [shape('section-title'), shape('section-copy'), block('faculty-skeleton-statuses', statuses), block('faculty-skeleton-inputs', [shape(), shape()]), block('faculty-skeleton-status-mode', [shape(), shape('mode-button')]), shape('update-button')]),
-        block('faculty-skeleton-requests-panel', [block('requests-heading', [shape('section-title'), shape('count-pill')]), block('request-filters', [shape(), shape(), shape()]), ...requests])
+        block('faculty-skeleton-status-panel', [shape('section-title'), shape('section-copy'), block('faculty-skeleton-statuses', statuses), block('faculty-skeleton-inputs', [shape(), shape()]), block('faculty-skeleton-status-actions', [block('faculty-skeleton-status-mode', [shape(), shape('mode-button')]), shape('update-button')])]),
+        block('faculty-skeleton-requests-panel', [block('requests-heading', [block('requests-title-copy', [shape('section-title'), shape('subtitle')]), block('request-heading-actions', [shape('count-pill'), shape('small-action'), shape('small-action'), shape('small-action')])])])
       ]),
       block('faculty-skeleton-dashboard-aside', [
         block('aside-section', [shape('eyebrow'), shape('section-title'), shape('status-badge'), shape('aside-copy')]),
         block('aside-section', [shape('section-title'), block('faculty-skeleton-metrics', metrics)]),
         block('aside-section aside-links', [shape(), shape()]),
-        block('aside-section', [shape('section-title'), shape('aside-copy'), shape('aside-button'), shape('aside-copy short')])
+        block('aside-section', [shape('aside-button'), shape('aside-button'), shape('aside-button')])
       ])
     ]);
   }
@@ -119,28 +118,30 @@
     ]);
   }
   function studentHomePage() {
-    const services = Array.from({ length: 4 }, () => block('student-home-service-card', [
-      block('student-home-service-heading', [shape('service-icon'), block('student-home-service-copy', [shape('service-title'), shape('service-subtitle')])]),
-      block('student-home-service-details', [shape('service-detail-label'), shape('service-detail-value'), shape('service-detail-label'), shape('service-detail-value')]),
-      shape('service-link')
-    ]));
-    const actions = Array.from({ length: 2 }, () => block('student-home-action-card', [
-      block('student-home-action-heading', [shape('action-icon'), shape('action-title')]),
-      block('action-copy'),
-      block('action-copy medium'),
-      block('student-home-action-footer', [shape('action-link'), shape('action-arrow')])
-    ]));
-    const stats = Array.from({ length: 3 }, () => block('student-home-stat', [shape('stat-value'), shape('stat-label')]));
     return block('student-home-layout', [
-      block('student-home-announcement', [shape('announcement-icon'), block('student-home-announcement-copy', [shape('announcement-title'), shape('announcement-text')])]),
       block('student-home-intro', [
         block('student-home-intro-copy', [shape('eyebrow'), shape('welcome-title'), shape('intro-text'), shape('intro-text medium')]),
-        block('student-home-summary', [shape('summary-chip'), ...stats, shape('summary-college')])
+        block('student-home-visual', [shape('visual-chip'), shape('visual-stat'), shape('visual-stat'), shape('visual-stat')]),
+        block('student-home-announcement', [shape('announcement-title'), block('student-home-announcement-copy', [shape('announcement-icon'), shape('announcement-text'), shape('announcement-text medium'), shape('announcement-meta')])])
       ]),
       block('student-home-content', [
-        block('student-home-actions', [block('student-home-actions-heading', [shape('section-title'), shape('section-copy')]), ...actions])
+        block('student-home-actions', [block('student-home-actions-heading', [shape('section-title'), shape('section-copy')]), ...Array.from({ length: 2 }, () => block('student-home-action-card', [block('student-home-action-heading', [shape('action-icon'), shape('action-title')]), shape('action-copy'), shape('action-copy medium'), block('student-home-action-footer', [shape('action-link'), shape('action-arrow')])]))]),
+        block('student-home-selected', [block('student-home-selected-heading', [shape('section-title'), shape('section-copy')]), ...Array.from({ length: 5 }, () => block('student-home-selected-row', [shape('faculty-avatar'), block('faculty-name-copy', [shape('faculty-name'), shape('faculty-college')]), shape('faculty-status')]))])
       ])
     ]);
+  }
+  function studentProfilePage() {
+    const fields = Array.from({ length: 6 }, (_, index) => block('student-profile-field', [shape('field-label'), shape(index % 2 ? 'field-value short' : 'field-value')]));
+    return block('student-profile-layout', [
+      block('student-profile-header', [block('student-profile-heading', [shape('eyebrow'), shape('profile-title'), shape('profile-copy')]), shape('account-badge')]),
+      block('student-profile-grid', [
+        block('student-profile-card', [block('student-profile-identity', [shape('profile-avatar'), block('identity-copy', [shape('identity-label'), shape('identity-name'), shape('identity-school')])]), block('student-profile-card-heading', [shape('section-title'), shape('section-copy')]), block('student-profile-fields', fields)]),
+        block('student-profile-aside', [block('student-profile-card profile-setup', [shape('section-title'), shape('section-copy'), shape('profile-link')]), block('student-profile-card', [shape('section-title'), ...Array.from({ length: 3 }, () => shape('profile-link'))])])
+      ])
+    ]);
+  }
+  function studentWalkInPage() {
+    return block('student-walkin-layout', [shape('eyebrow'), shape('walkin-title'), block('student-walkin-card', [block('walkin-card-heading', [shape('walkin-card-title'), shape('walkin-status')]), shape('walkin-copy'), block('walkin-details', [shape('walkin-detail'), shape('walkin-detail'), shape('walkin-detail')]), block('walkin-actions', [shape('walkin-button'), shape('walkin-button')])]), shape('walkin-return')]);
   }
   function studentDashboardPage() {
     const facultyCards = Array.from({ length: 4 }, () => block('student-faculty-card', [
@@ -167,21 +168,22 @@
     ]);
   }
   function studentRequestsPage() {
-    const requests = Array.from({ length: 4 }, () => block('student-request-card', [
-      block('student-request-status', [shape('request-status-badge'), shape('request-status-action')]),
+    const requests = Array.from({ length: 6 }, () => block('student-request-card', [
+      block('student-request-top', [shape('request-status-badge'), shape('request-status-action')]),
       block('student-request-info', [
         block('student-request-faculty', [shape('request-avatar'), block('student-request-faculty-copy', [shape('faculty-label'), shape('faculty-name')])]),
-        shape('appointment-label'),
-        shape('appointment-value'),
+        block('student-request-appointment', [shape('appointment-label'), shape('appointment-value')]),
         shape('request-type'),
-        shape('request-message')
-      ]),
-      shape('request-id')
+        block('student-request-details', [shape('details-toggle')])
+      ])
     ]));
+    const summaries = Array.from({ length: 4 }, () => block('student-request-summary', [shape('summary-label'), shape('summary-value')]));
     return block('student-requests-layout', [
       block('student-requests-intro', [block('student-requests-intro-copy', [shape('eyebrow'), shape('requests-title'), shape('requests-description')]), shape('return-button')]),
       block('student-requests-panel', [
-        block('student-requests-toolbar', [block('student-requests-heading', [shape('section-title'), shape('request-count')]), block('student-requests-filter', [shape('control-label'), shape('control-input')])]),
+        block('student-requests-toolbar', [block('student-requests-heading', [shape('section-title'), shape('request-count')])]),
+        block('student-request-summaries', summaries),
+        block('student-request-filters', Array.from({ length: 5 }, () => shape('filter-button'))),
         block('student-requests-grid', requests)
       ])
     ]);
@@ -193,7 +195,7 @@
     status.setAttribute('role', 'status');
     status.textContent = `Loading ${title}…`;
     box.append(status);
-    const layout = fullPage && type === 'calendar' ? (studentPage ? studentSchedulePage() : schedulePage()) : fullPage && type === 'dashboard' ? dashboardPage() : fullPage && type === 'profile' ? profilePage() : fullPage && type === 'queue' ? queuePage() : fullPage && type === 'student-home' ? studentHomePage() : fullPage && type === 'student-dashboard' ? studentDashboardPage() : fullPage && type === 'student-requests' ? studentRequestsPage() : (() => {
+    const layout = fullPage && type === 'calendar' ? (studentPage ? studentSchedulePage() : schedulePage()) : fullPage && type === 'dashboard' ? dashboardPage() : fullPage && type === 'profile' ? profilePage() : fullPage && type === 'queue' ? queuePage() : fullPage && type === 'student-home' ? studentHomePage() : fullPage && type === 'student-dashboard' ? studentDashboardPage() : fullPage && type === 'student-requests' ? studentRequestsPage() : fullPage && type === 'student-profile' ? studentProfilePage() : fullPage && type === 'student-walkin' ? studentWalkInPage() : (() => {
       const shapes = document.createElement('div');
       shapes.className = 'faculty-skeleton-shapes';
       for (let i = 0; i < (type === 'calendar' ? 35 : 4); i++) {
@@ -257,10 +259,12 @@
       const link = event.target.closest('a[href]');
       if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
       const url = new URL(link.href, location.href);
-      if (url.origin !== location.origin || url.hash || url.href === location.href || !destinations[url.pathname]) return;
-      reset();
-      const [title, type] = destinations[url.pathname];
+      if (url.origin !== location.origin || url.hash || url.href === location.href) return;
       const studentPage = Boolean(document.getElementById('student-navigation-destinations'));
+      const destination = destinations[url.pathname] || (studentPage && /^\/student\/walk-ins\/[^/]+\/$/.test(url.pathname) ? ['Existing walk-in', 'student-walkin'] : null);
+      if (!destination) return;
+      reset();
+      const [title, type] = destination;
       // Start the transition during the click event so the current page is
       // hidden before the browser paints another frame. Delaying this by a
       // timer briefly exposed the previous page behind the destination

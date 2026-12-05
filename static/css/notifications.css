@@ -57,6 +57,28 @@
   fill: currentColor;
 }
 
+.faculty-favorite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #526581;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.faculty-favorite:hover,
+.faculty-favorite.favorited { border-color: #f59e0b; background: #fff7ed; color: #b45309; }
+.faculty-favorite svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.faculty-favorite.favorited svg { fill: currentColor; }
+.faculty-favorite:disabled { cursor: wait; opacity: .6; }
+
 .notification-count {
   position: absolute;
   top: 1px;

@@ -28,7 +28,7 @@ html {
   --shadow-md: 0 10px 26px rgba(15, 38, 71, 0.08);
   --focus-ring: 0 0 0 3px rgba(11, 116, 222, 0.2);
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --type-page-title: clamp(1.5rem, 2.5vw, 1.75rem);
+  --type-page-title: clamp(1.85rem, 3.5vw, 2.4rem);
   --type-section-title: 1.25rem;
   --type-card-title: 1rem;
   --type-body: 1rem;
@@ -65,7 +65,7 @@ body {
 :where(h1) {
   margin: 0 0 0.5rem;
   font-size: var(--type-page-title);
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: -0.025em;
 }
 

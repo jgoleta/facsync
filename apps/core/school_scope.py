@@ -31,6 +31,7 @@ PATHS = {
     'faculty.walkinqueue': ('user__school_id', 'faculty__user__school_id'),
     'faculty.statusemaildelivery': ('recipient__school_id', 'history__faculty__user__school_id'),
     'students.facultystatussubscription': ('student__school_id', 'faculty__user__school_id'),
+    'students.facultyfavorite': ('student__school_id', 'faculty__user__school_id'),
     'students.announcementdismissal': ('student__school_id', 'announcement__school_id'),
     'students.studentconsultationhide': ('student__school_id', 'consultation__user__school_id'),
     'students.studentwalkinrestriction': ('student__school_id',),

@@ -44,6 +44,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const refreshConsultationsButton = document.getElementById('refreshConsultations');
     const toggleConsultationRequestsButton = document.getElementById('toggleConsultationRequests');
     const consultationRequestContent = document.getElementById('consultationRequestContent');
+    const consultationRequestList = document.querySelector('.consultation-request-list');
+    const consultationRequestsOpenKey = 'facultyConsultationRequestsOpen';
     const completedModal = document.getElementById('completedConsultationsModal');
     const openCompletedModalButton = document.getElementById('openCompletedConsultations');
     const closeCompletedModalButton = document.getElementById('closeCompletedConsultations');
@@ -54,19 +56,72 @@ document.addEventListener('DOMContentLoaded', () => {
     const completedConsultationCount = document.getElementById('completedConsultationCount');
     let selectedStatus = document.querySelector('.status-btn.active')?.dataset.status || 'not_set';
 
+    consultationRequestList?.addEventListener('toggle', event => {
+        const details = event.target;
+        if (!(details instanceof HTMLDetailsElement) || !details.matches('.faculty-request-details')) return;
+        const item = details.closest('.request-item');
+        const panel = details.querySelector('.faculty-request-details-panel');
+        item?.classList.toggle('details-open', details.open);
+        if (!details.open) {
+            item?.classList.remove('details-open-up');
+            if (panel) panel.style.maxHeight = '';
+            return;
+        }
+        consultationRequestList.querySelectorAll('.faculty-request-details[open]').forEach(other => {
+            if (other !== details) other.open = false;
+        });
+        window.requestAnimationFrame(() => {
+            if (!details.open || !item || !panel) return;
+            const bounds = item.getBoundingClientRect();
+            const roomBelow = window.innerHeight - bounds.bottom - 16;
+            const roomAbove = bounds.top - 16;
+            const desiredHeight = Math.min(panel.scrollHeight, window.innerHeight * 0.55, 460);
+            const openAbove = roomBelow < desiredHeight && roomAbove > roomBelow;
+            item.classList.toggle('details-open-up', openAbove);
+            const availableRoom = openAbove ? roomAbove : roomBelow;
+            panel.style.maxHeight = `${Math.max(120, Math.min(window.innerHeight * 0.55, 460, availableRoom - 16))}px`;
+        });
+    }, true);
+
+    document.addEventListener('pointerdown', event => {
+        consultationRequestList?.querySelectorAll('.faculty-request-details[open]').forEach(details => {
+            const item = details.closest('.request-item');
+            if (!item?.contains(event.target)) details.open = false;
+        });
+    });
+
+    document.addEventListener('keydown', event => {
+        if (document.querySelector('dialog[open], .modal-overlay:not(.hidden)')) return;
+        const details = consultationRequestList?.querySelector('.faculty-request-details[open]');
+        if (!details) return;
+        if (event.key === 'Escape') {
+            details.open = false;
+            details.querySelector('summary')?.focus();
+            event.preventDefault();
+            return;
+        }
+    });
+
     toggleConsultationRequestsButton?.addEventListener('click', () => {
         const expanded = toggleConsultationRequestsButton.getAttribute('aria-expanded') !== 'true';
         toggleConsultationRequestsButton.setAttribute('aria-expanded', String(expanded));
         toggleConsultationRequestsButton.textContent = expanded ? 'Hide requests' : 'Show requests';
         if (consultationRequestContent) consultationRequestContent.hidden = !expanded;
+        sessionStorage.setItem(consultationRequestsOpenKey, String(expanded));
     });
+
+    if (sessionStorage.getItem(consultationRequestsOpenKey) === 'true' && consultationRequestContent) {
+        consultationRequestContent.hidden = false;
+        toggleConsultationRequestsButton?.setAttribute('aria-expanded', 'true');
+        if (toggleConsultationRequestsButton) toggleConsultationRequestsButton.textContent = 'Hide requests';
+    }
 
     if (statusExpiresAt?.dataset.currentExpiry) {
         const expiry = new Date(statusExpiresAt.dataset.currentExpiry);
         const localExpiry = new Date(expiry.getTime() - expiry.getTimezoneOffset() * 60000);
         statusExpiresAt.value = localExpiry.toISOString().slice(0, 16);
         if (statusModeLabel) {
-            statusModeLabel.textContent = `Manual override is active until ${expiry.toLocaleString([], {
+            statusModeLabel.textContent = `Until ${expiry.toLocaleString([], {
                 dateStyle: 'medium', timeStyle: 'short',
             })}`;
         }
@@ -102,7 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
             statusModeLabel.textContent = data.daily_check_in_override_until
                 ? 'Daily check-in: unavailable until midnight'
                 : data.manual_override
-                ? `Manual override is active${expiryLabel}`
+                ? `Until${expiryLabel}`
                 : '';
         }
         if (statusExpiresAt && !data.expires_at) statusExpiresAt.value = '';
@@ -437,6 +492,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Submit the faculty decision for an individual consultation request.
     requestItems.forEach((item) => {
+        const rescheduleForm = item.querySelector('[data-reschedule-form]');
+        const rescheduleToggle = item.querySelector('[data-reschedule-toggle]');
+        const rescheduleModal = item.querySelector('[data-reschedule-modal]');
+        rescheduleToggle?.addEventListener('click', () => {
+            rescheduleModal?.classList.remove('hidden');
+            rescheduleForm?.querySelector('input')?.focus();
+        });
+        item.querySelector('[data-reschedule-cancel]')?.addEventListener('click', () => {
+            rescheduleModal?.classList.add('hidden');
+        });
+        rescheduleModal?.addEventListener('click', (event) => {
+            if (event.target === rescheduleModal) rescheduleModal.classList.add('hidden');
+        });
+        rescheduleForm?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const submitButton = rescheduleForm.querySelector('[type="submit"]');
+            submitButton.disabled = true;
+            facultyFeedback?.showLoading('Rescheduling consultation...');
+            try {
+                const form = new FormData(rescheduleForm);
+                const response = await fetch(`/faculty/api/consultations/${encodeURIComponent(item.dataset.requestId)}/`, {
+                    method: 'PATCH',
+                    headers: { 'X-CSRFToken': getCsrfToken(), 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ date: form.get('date'), start_time: form.get('start_time'), end_time: form.get('end_time') }),
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Unable to reschedule this consultation.');
+                facultyFeedback?.showToast('Consultation rescheduled. The student has been notified.');
+                window.setTimeout(() => window.location.reload(), 800);
+            } catch (error) {
+                submitButton.disabled = false;
+                facultyFeedback?.showToast(error.message, true);
+            } finally {
+                facultyFeedback?.hideLoading();
+            }
+        });
         item.querySelectorAll('[data-action]').forEach((button) => {
             button.addEventListener('click', async () => {
                 const requestId = item.dataset.requestId;

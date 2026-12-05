@@ -2128,6 +2128,7 @@ def api_consultation(request, request_id):
             values = _consultation_values(_json_body(request), consultation)
         except ValueError as exc:
             return HttpResponseBadRequest(str(exc))
+        old_date, old_start_time, old_end_time = consultation.date, consultation.start_time, consultation.end_time
         for field, value in values.items():
             setattr(consultation, field, value)
         conflict = booking_conflict_payload(consultation.faculty, consultation.date, consultation.start_time,
@@ -2159,6 +2160,18 @@ def api_consultation(request, request_id):
                 consultation.calendar_sync_status = 'failed'
                 consultation.calendar_sync_error = str(exc)
         consultation.save()
+        if (consultation.date, consultation.start_time, consultation.end_time) != (old_date, old_start_time, old_end_time):
+            date_label = consultation.date.strftime('%B %d, %Y').replace(' 0', ' ')
+            time_label = f'{consultation.start_time.strftime("%I:%M %p").lstrip("0")}–{consultation.end_time.strftime("%I:%M %p").lstrip("0")}' if consultation.start_time and consultation.end_time else 'the updated time'
+            message = f'Your consultation with {consultation.faculty} has been rescheduled to {date_label} at {time_label}.'
+            create_notification(
+                recipient=consultation.user,
+                notification_type='booking_confirmation',
+                title='Consultation rescheduled',
+                message=message,
+                url='/student/consultation-requests/',
+            )
+            _notify_consultation_student(consultation, 'FacSync consultation rescheduled', message)
         return JsonResponse(_consultation_json(consultation))
 
     if request.method == 'DELETE':

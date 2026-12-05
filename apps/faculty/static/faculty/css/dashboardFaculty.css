@@ -664,6 +664,11 @@ h2 {
     font-weight: 700;
 }
 
+.consultation-status.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
 .consultation-status.status-approved {
     background: #dcfce7;
     color: #166534;
@@ -704,30 +709,54 @@ h2 {
 }
 
 .btn-approve, .btn-decline {
-    padding: 8px 16px;
-    border: none;
-    border-radius: 8px;
-    font-weight: 600;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 650;
+    line-height: 1.2;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .btn-approve {
-    background-color: var(--status-available);
-    color: white;
+    background-color: #eaf6ee;
+    color: #176b36;
+    border-color: #b9dfc5;
 }
 
-.btn-approve:hover {
-    opacity: 0.9;
+.btn-approve:hover:not(:disabled) {
+    background-color: #d9efdf;
+    border-color: #91cba2;
+    box-shadow: 0 2px 7px rgba(23, 107, 54, 0.12);
+    transform: translateY(-1px);
 }
 
 .btn-decline {
-    background-color: var(--danger);
-    color: white;
+    background-color: #fff1f0;
+    color: #a12b24;
+    border-color: #f1c2be;
 }
 
-.btn-decline:hover {
-    opacity: 0.9;
+.btn-decline:hover:not(:disabled) {
+    background-color: #fee4e2;
+    border-color: #eaa6a0;
+    box-shadow: 0 2px 7px rgba(161, 43, 36, 0.12);
+    transform: translateY(-1px);
+}
+
+.btn-approve:disabled,
+.btn-decline:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.btn-approve:focus-visible,
+.btn-decline:focus-visible {
+    outline: 3px solid rgba(11, 116, 222, 0.24);
+    outline-offset: 2px;
 }
 
 .request-actions .faculty-note {
@@ -1072,6 +1101,7 @@ h2 {
 }
 
 .consultation-request-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 20px;
 }
 
@@ -1086,6 +1116,68 @@ h2 {
 .request-item:not(.empty-request):hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.request-actions .action-buttons:has([data-action="completed"]) > button,
+.request-actions .action-buttons:has([data-action="completed"]) > [data-reschedule-toggle],
+.request-actions .action-buttons:has([data-action="approved"]) > button {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 5px;
+  box-sizing: border-box;
+  font-size: 0.78rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.reschedule-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  width: min(440px, calc(100vw - 32px));
+  max-height: 90vh;
+  overflow-y: auto;
+  gap: 10px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.reschedule-form h2 {
+  margin: 0 0 4px;
+  color: var(--primary-dark);
+}
+
+.reschedule-form label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.reschedule-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+}
+
+.reschedule-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .reschedule-form-actions {
+    flex-direction: column-reverse;
+  }
 }
 
 .request-info .request-time {
@@ -1195,6 +1287,10 @@ h2 {
 }
 
 @media (max-width: 760px) {
+  .consultation-request-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .dashboard-grid {
     width: min(100% - 24px, 680px);
     margin-top: 18px;
@@ -1683,6 +1779,259 @@ h2 {
 .completed-empty-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: #eaf5ee; color: #16803c; font-size: 1.3rem; font-weight: 800; }
 .completed-empty-state strong { color: var(--text); }
 
+/* Faculty dashboard hierarchy and request readability */
+.dashboard-grid {
+  gap: 20px;
+}
+
+.welcome-header {
+  padding: 24px 28px;
+}
+
+.dashboard-main > .welcome-header h1 {
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+}
+
+.dashboard-card > .card-section,
+.legend-card .card-section {
+  padding: 22px;
+}
+
+.section-heading h2,
+.consultation-header h2 {
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.section-heading p,
+.consultation-header p {
+  color: #5f6b7a;
+  font-size: 0.9rem;
+}
+
+.request-item {
+  box-shadow: none;
+}
+
+.request-info .request-time {
+  font-weight: 600;
+}
+
+.request-info .student-name strong,
+.request-info p strong,
+.request-actions .faculty-note strong {
+  font-weight: 600;
+}
+
+.request-item:not(.empty-request):hover {
+  transform: none;
+  border-color: #b9cde5;
+  box-shadow: 0 4px 12px rgba(15, 38, 71, 0.06);
+}
+
+.dashboard-actions {
+  gap: 8px;
+}
+
+.dashboard-actions .secondary-button {
+  min-height: 42px;
+}
+
+.status-mode-label {
+  font-weight: 500;
+}
+
+@media (max-width: 1050px) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .legend-card {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-grid {
+    width: calc(100% - 24px);
+    margin: 14px auto 28px;
+    padding: 0;
+    gap: 12px;
+  }
+
+  .welcome-header,
+  .dashboard-card > .card-section,
+  .legend-card .card-section {
+    padding: 16px;
+  }
+
+  .welcome-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .status-buttons {
+    gap: 7px;
+  }
+
+  .status-btn {
+    min-height: 48px !important;
+    padding: 8px 6px;
+    font-size: 0.82rem;
+  }
+
+  .consultation-header {
+    align-items: stretch;
+  }
+
+  .consultation-header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    margin: 0;
+  }
+
+  .consultation-header-actions > * {
+    min-height: 42px;
+  }
+
+  .consultation-header-actions .request-count {
+    align-self: center;
+    justify-self: start;
+  }
+
+  .request-item {
+    padding: 12px;
+  }
+
+  .request-info,
+  .request-actions {
+    width: 100%;
+  }
+
+  .request-actions .action-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .request-actions .action-buttons button {
+    min-height: 42px;
+    padding: 9px 10px;
+  }
+
+  .dashboard-actions {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .consultation-request-list {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-grid {
+    width: calc(100% - 16px);
+  }
+
+  .consultation-header-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .request-actions .action-buttons {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Expand faculty request details without resizing the surrounding grid row. */
+.consultation-request-list .request-item:not(.empty-request) {
+  position: relative;
+  height: auto;
+  align-self: stretch;
+  overflow: visible;
+}
+
+.consultation-request-list { align-items: stretch; }
+
+.consultation-request-list .request-item.details-open {
+  z-index: 20;
+  border-color: #9fc4ee;
+  box-shadow: 0 10px 28px rgba(23, 95, 187, .12);
+}
+
+.consultation-request-list .request-item.details-open-up .faculty-request-details-panel {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.faculty-request-details {
+  margin: 10px 0 12px;
+  border-top: 1px solid #e8edf4;
+}
+
+.faculty-request-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 1px 2px;
+  color: #315b88;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faculty-request-details summary::-webkit-details-marker { display: none; }
+.faculty-request-details summary:hover { color: #174f8e; }
+.faculty-request-details summary:focus-visible { border-radius: 7px; outline: 3px solid rgba(59, 130, 246, .22); outline-offset: 2px; }
+.faculty-request-details summary::after { content: "+"; display: grid; width: 24px; height: 24px; flex: 0 0 24px; place-items: center; border: 1px solid #dce8f6; border-radius: 8px; background: #f6faff; color: #315b88; font-size: 1rem; line-height: 1; }
+.faculty-request-details[open] summary::after { content: "−"; }
+.faculty-request-details[open] .details-toggle-hint { display: none; }
+.details-toggle-hint { margin-left: auto; color: #8192a8; font-size: .72rem; font-weight: 600; }
+
+.faculty-request-details-panel {
+  position: absolute;
+  z-index: 21;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 12px;
+  max-height: min(55vh, 460px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid #d5e3f2;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #fff 0%, #fbfdff 100%);
+  box-shadow: 0 18px 40px rgba(15, 38, 71, .18);
+  animation: faculty-request-panel-enter .16s ease-out both;
+}
+
+.faculty-request-details-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 11px; border-bottom: 1px solid #e7edf5; }
+.faculty-request-details-heading strong { color: #193552; font-size: .88rem; }
+.faculty-request-details-heading span { color: #8192a8; font-size: .72rem; }
+.faculty-request-details-panel > p { margin: 0; }
+.faculty-request-details-panel .request-meet-pending { margin: 0; padding: 10px 12px; border-radius: 9px; background: #f4f7fb; }
+.faculty-request-details-panel .consultation-note { margin: 0; }
+
+.request-actions .consultation-note-input { position: relative; }
+.request-actions .consultation-note-input textarea { padding-bottom: 28px; }
+.request-actions .consultation-note-counter {
+  position: absolute;
+  right: 10px;
+  bottom: 17px;
+  margin: 0;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .92);
+  color: #64748b;
+  font-size: .72rem;
+  line-height: 1.2;
+}
+
+@keyframes faculty-request-panel-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .faculty-request-details-panel { animation: none; } }
+
 @media (max-width: 760px) {
   .consultation-header-actions {
     display: grid;
@@ -1901,3 +2250,36 @@ h2 {
     font-size: 0.78rem;
   }
 }
+
+.request-meet .google-meet-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid #c9ddf4;
+  border-radius: 13px;
+  background: linear-gradient(120deg, #edf6ff, #f8fbff);
+  color: #174f8e;
+  text-align: left;
+  text-decoration: none;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.request-meet .google-meet-link:hover { border-color: #8fb8e7; background: #e8f3ff; color: #123c66; box-shadow: 0 6px 16px rgba(23, 95, 187, .12); transform: translateY(-1px); }
+.request-meet .google-meet-link:active { transform: translateY(0); box-shadow: 0 2px 6px rgba(23, 95, 187, .1); }
+.request-meet .google-meet-link:focus-visible { outline: 3px solid rgba(59, 130, 246, .28); outline-offset: 2px; }
+.google-meet-icon { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 1px solid #d7e7f8; border-radius: 11px; background: #fff; color: #2563eb; }
+.google-meet-icon svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.google-meet-copy { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.google-meet-copy strong { font-size: .87rem; font-weight: 750; }
+.google-meet-copy small { color: #647b96; font-size: .73rem; font-weight: 500; }
+.google-meet-arrow { width: 18px; height: 18px; flex: 0 0 18px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.request-meet-none { display: flex; align-items: center; gap: 11px; margin: 10px 0 0; padding: 11px 13px; border: 1px solid #dce8e3; border-radius: 13px; background: #f5faf7; color: #31594a; text-align: left; }
+.meet-status-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border: 1px solid #dcebe3; border-radius: 11px; background: #fff; color: #388060; }
+.meet-status-icon svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.meet-status-copy { display: grid; gap: 3px; min-width: 0; }
+.meet-status-copy strong { color: #31594a; font-size: .82rem; }
+.meet-status-copy small { color: #667f73; font-size: .72rem; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .request-meet .google-meet-link { transition: none; } }

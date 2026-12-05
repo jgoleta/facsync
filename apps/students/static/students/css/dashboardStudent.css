@@ -368,6 +368,26 @@
   color: var(--dashboard-blue);
 }
 
+.student-dashboard .card .card-favorite {
+  position: absolute;
+  top: 15px;
+  right: 52px;
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dashboard-soft-blue);
+  color: var(--dashboard-blue);
+  cursor: pointer;
+}
+
+.student-dashboard .card .card-favorite svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.student-dashboard .card .card-favorite.favorited { background: #f59e0b; color: #fff; }
+.student-dashboard .card .card-favorite:disabled { cursor: wait; opacity: .6; }
+
 .student-dashboard .card .card-notify.subscribed {
   background: var(--dashboard-blue);
   color: #fff;

@@ -20,7 +20,7 @@ from django.views.decorators.csrf import csrf_protect
 from apps.core.colleges import get_college_label
 from apps.faculty.models import ConsultationRequest, FacultyProfile, ScheduleEvent, WalkInQueue
 from apps.faculty.services.calendar_events import serialize_consultation_event, serialize_schedule_event
-from .models import AnnouncementDismissal, FacultyStatusSubscription, StudentConsultationHide, StudentWalkInRestriction
+from .models import AnnouncementDismissal, FacultyFavorite, FacultyStatusSubscription, StudentConsultationHide, StudentWalkInRestriction
 from .availability_browser import QUESTIONS, availability_answer
 from apps.core.department_updates import UPDATE_QUESTIONS
 from django.views.decorators.http import require_GET
@@ -93,9 +93,14 @@ def _faculty_for_schedule(request):
 def _faculty_directory(closed_college_codes=None, student=None, *, refresh_status=False):
     closed_college_codes = closed_college_codes or set()
     subscribed_faculty_ids = set()
+    favorite_faculty_ids = set()
     if student:
         subscribed_faculty_ids = set(
             FacultyStatusSubscription.objects.filter(student=student)
+            .values_list('faculty_id', flat=True)
+        )
+        favorite_faculty_ids = set(
+            FacultyFavorite.objects.filter(student=student)
             .values_list('faculty_id', flat=True)
         )
     offices = {
@@ -145,6 +150,7 @@ def _faculty_directory(closed_college_codes=None, student=None, *, refresh_statu
             'updated_at': faculty.status_updated_at.isoformat() if faculty.status_updated_at else None,
             'is_college_closed': is_closed,
             'is_subscribed': faculty.faculty_id in subscribed_faculty_ids,
+            'is_favorite': faculty.faculty_id in favorite_faculty_ids,
         })
     return directory
 
@@ -194,6 +200,7 @@ def view_schedule(request):
         'college_closure': None,
         'consultation_note_max_length': CONSULTATION_NOTE_MAX_LENGTH,
         'is_subscribed': False,
+        'is_favorite': bool(faculty and FacultyFavorite.objects.filter(student=request.user, faculty=faculty).exists()),
     })
 
 
@@ -211,7 +218,7 @@ def api_schedule_events(request):
     approved_consultations = ConsultationRequest.objects.filter(
         faculty=faculty,
         status__in=['approved', 'cancellation_requested'],
-    ).select_related('faculty__user').order_by('date', 'start_time')
+    ).select_related('faculty').order_by('date', 'start_time')
     calendar_events.extend(
         serialize_consultation_event(
             consultation,
@@ -275,6 +282,10 @@ def consultation_requests(request):
         student=request.user).values('consultation_id')).select_related('faculty__user').order_by(
         'date', 'start_time', 'requested_at', 'request_id',
     )
+    now = timezone.localtime()
+    today = now.date()
+    current_time = now.time()
+    request_counts = {'all': 0, 'pending': 0, 'upcoming': 0, 'completed': 0, 'closed': 0}
     for consultation in consultations:
         if consultation.status == 'approved' and not consultation.google_meet_link:
             connection = GoogleCalendarConnection.objects.filter(user_id=consultation.faculty.user_id).first()
@@ -282,14 +293,29 @@ def consultation_requests(request):
                 refresh_consultation_meet_link(connection, consultation)
         if consultation.status in {'pending', 'approved'}:
             appointment_end = consultation.end_time or consultation.start_time
-            today = timezone.localdate()
-            current_time = timezone.localtime().time()
             consultation.student_can_cancel = bool(
                 consultation.date < today
                 or (consultation.date == today and appointment_end and appointment_end < current_time)
             )
+        consultation.student_is_upcoming = bool(
+            consultation.status == 'approved'
+            and (consultation.date > today or (
+                consultation.date == today
+                and (consultation.start_time is None or consultation.start_time >= current_time)
+            ))
+        )
+        request_counts['all'] += 1
+        if consultation.status in {'pending', 'cancellation_requested'}:
+            request_counts['pending'] += 1
+        elif consultation.student_is_upcoming:
+            request_counts['upcoming'] += 1
+        elif consultation.status == 'completed':
+            request_counts['completed'] += 1
+        else:
+            request_counts['closed'] += 1
     return render(request, 'students/consultationRequests.html', {
         'consultations': consultations,
+        'request_counts': request_counts,
     })
 
 
@@ -532,7 +558,7 @@ def home(request):
     upcoming_bookings = ConsultationRequest.objects.filter(
         user=request.user,
         status__in=['approved', 'cancellation_requested'],
-    ).select_related('faculty').order_by('date', 'start_time')
+    ).select_related('faculty__user').order_by('date', 'start_time')
     upcoming_booking_count = sum(
         1 for booking in upcoming_bookings
         if booking.date > today
@@ -544,9 +570,11 @@ def home(request):
     eligible_faculty = StudentEligibility(request.user).faculty()
     available_faculty = eligible_faculty.filter(current_status='available')
     available_faculty_count = available_faculty.count()
-    active_walk_in = WalkInQueue.objects.filter(
-        user=request.user, status__in=['waiting', 'called'],
-    ).select_related('faculty__user').first()
+    selected_faculty = list(
+        FacultyFavorite.objects.filter(
+            student=request.user, faculty__in=eligible_faculty,
+        ).select_related('faculty__user__department').order_by('created_at')[:5]
+    )
     department_faculty_count = (
         available_faculty.filter(user__department_id=request.user.department_id).count()
         if request.user.department_id else 0
@@ -554,11 +582,11 @@ def home(request):
 
     return render(request, 'students/homeStudent.html', {
         'upcoming_booking_count': upcoming_booking_count,
+        'selected_faculty': selected_faculty,
         'available_faculty_count': available_faculty_count,
         'department_faculty_count': department_faculty_count,
         'student_college': student_college,
         'student_announcements': student_announcements,
-        'active_walk_in': active_walk_in,
     })
 
 
@@ -575,6 +603,37 @@ def api_faculty_statuses(request):
         'faculty': _faculty_directory(_closed_college_codes(), request.user, refresh_status=refresh_status),
         'closed_colleges': _closed_college_map(request.user),
     })
+
+
+@login_required
+@role_required('student')
+@csrf_protect
+def api_faculty_favorite(request, faculty_id):
+    if request.method not in {'GET', 'POST', 'DELETE'}:
+        return HttpResponse(status=405)
+    if not profile_ready(request.user):
+        return profile_response(request)
+    eligible = StudentEligibility(request.user).faculty()
+    faculty = get_object_or_404(eligible, faculty_id=faculty_id)
+    favorite = FacultyFavorite.objects.filter(student=request.user, faculty=faculty).first()
+    if request.method == 'GET':
+        return JsonResponse({'favorited': favorite is not None})
+    if request.method == 'POST':
+        from apps.core.models import School
+        with transaction.atomic():
+            School.objects.select_for_update().get(pk=request.user.school_id)
+            student = User.objects.select_for_update().get(pk=request.user.pk)
+            favorite, created = FacultyFavorite.objects.get_or_create(student=student, faculty=faculty)
+            if not created:
+                return JsonResponse({'favorited': True, 'count': FacultyFavorite.objects.filter(student=student).count()})
+            count = FacultyFavorite.objects.filter(student=student).count()
+            if count > 5:
+                favorite.delete()
+                return JsonResponse({'error': 'You can select up to five faculty members.'}, status=409)
+        return JsonResponse({'favorited': True, 'count': count})
+    if favorite:
+        favorite.delete()
+    return JsonResponse({'favorited': False, 'count': FacultyFavorite.objects.filter(student=request.user).count()})
 
 
 @login_required
