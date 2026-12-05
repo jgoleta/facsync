@@ -279,7 +279,7 @@
   width: 42px;
   height: 42px;
   place-items: center;
-  border-radius: 13px;
+  border-radius: 999px;
   background: linear-gradient(135deg, #dcecff, #bcd8fa);
   color: var(--dashboard-blue-dark);
   font-size: 0.85rem;

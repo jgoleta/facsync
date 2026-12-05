@@ -66,7 +66,9 @@ body {
   width: min(100%, 390px);
 }
 
-.page-intro .announcement-banner { grid-area: announcements; }
+.page-intro .announcement-banner {
+  grid-area: announcements;
+}
 
 .visual-card {
   width: 100%;
@@ -77,19 +79,31 @@ body {
   border-radius: 14px;
   background: linear-gradient(145deg, #eff6ff, #f8fbff 70%);
   border: 1px solid #dbeafe;
-  box-shadow: 0 5px 14px rgba(37, 99, 235, .06);
+  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.06);
 }
 
-.visual-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.visual-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
 .visual-chip {
   display: inline-flex;
   color: #1d4ed8;
-  font-size: .72rem;
+  font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: .07em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
-.visual-card-scope { overflow: hidden; color: #64748b; font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
+.visual-card-scope {
+  overflow: hidden;
+  color: #64748b;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .visual-stat {
   display: flex;
@@ -117,7 +131,7 @@ body {
 
 .visual-stat small {
   color: #475569;
-  font-size: .78rem;
+  font-size: 0.78rem;
   line-height: 1.3;
 }
 
@@ -170,7 +184,9 @@ body {
   text-decoration: none;
   font-weight: 700;
   box-shadow: 0 18px 30px rgba(31, 101, 212, 0.16);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .primary-btn:hover,
@@ -200,11 +216,13 @@ body {
   position: absolute;
   inset: 0 0 auto;
   height: 4px;
-  content: '';
+  content: "";
   background: #93c5fd;
 }
 
-.announcement-banner .student-announcements-list { grid-column: 1 / -1; }
+.announcement-banner .student-announcements-list {
+  grid-column: 1 / -1;
+}
 .announcement-empty-state {
   position: absolute;
   top: 50%;
@@ -236,9 +254,20 @@ body {
   color: #2563eb;
 }
 
-.announcement-empty-icon svg { width: 22px; height: 22px; }
-.announcement-empty-state strong { display: block; font-size: .96rem; }
-.announcement-empty-state p { margin: 3px 0 0; color: var(--muted); font-size: .84rem; line-height: 1.5; }
+.announcement-empty-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.announcement-empty-state strong {
+  display: block;
+  font-size: 0.96rem;
+}
+.announcement-empty-state p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
 
 .announcement-title,
 .page-intro .eyebrow {
@@ -275,9 +304,16 @@ body {
   scrollbar-color: #93c5fd transparent;
 }
 
-.student-announcements-list::-webkit-scrollbar { width: 7px; }
-.student-announcements-list::-webkit-scrollbar-track { background: transparent; }
-.student-announcements-list::-webkit-scrollbar-thumb { border-radius: 999px; background: #93c5fd; }
+.student-announcements-list::-webkit-scrollbar {
+  width: 7px;
+}
+.student-announcements-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.student-announcements-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #93c5fd;
+}
 
 .student-announcement-item {
   width: 100%;
@@ -314,7 +350,11 @@ body {
   line-height: 1.2;
   cursor: pointer;
   box-shadow: 0 5px 14px rgba(22, 113, 197, 0.08);
-  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
 }
 
 .announcement-list-trigger:hover,
@@ -329,7 +369,6 @@ body {
   outline: 3px solid rgba(22, 113, 197, 0.2);
   outline-offset: 2px;
 }
-
 
 .student-home-grid {
   display: grid;
@@ -364,7 +403,11 @@ body {
   padding: 28px;
   text-decoration: none;
   color: inherit;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
   border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 22px;
   background: var(--surface-strong);
@@ -377,7 +420,6 @@ body {
   border-color: rgba(11, 116, 222, 0.18);
   background: #ffffff;
 }
-
 
 .nav-card-top {
   display: flex;
@@ -434,7 +476,6 @@ body {
   color: var(--accent);
 }
 
-
 .nav-card .nav-card-footer svg {
   width: 16px;
   height: 16px;
@@ -443,7 +484,7 @@ body {
 
 .student-home-content {
   display: grid;
-  grid-template-columns: minmax(300px, .9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr);
   gap: 18px;
   align-items: stretch;
 }
@@ -473,9 +514,19 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
-.overview-panel-heading h2 { margin: 0; font-size: 1.05rem; }
-.overview-panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: .8rem; }
-.available-faculty-list { display: grid; gap: 8px; }
+.overview-panel-heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.overview-panel-heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.available-faculty-list {
+  display: grid;
+  gap: 8px;
+}
 .available-faculty-item {
   display: flex;
   align-items: center;
@@ -484,30 +535,110 @@ body {
   padding: 12px 13px;
   border: 1px solid #e6eef7;
   border-radius: 12px;
-  background: rgba(255, 255, 255, .78);
+  background: rgba(255, 255, 255, 0.78);
   color: inherit;
   text-decoration: none;
-  transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
-.available-faculty-item:hover { border-color: #93c5fd; background: #fff; transform: translateY(-1px); box-shadow: 0 6px 14px rgba(37, 99, 235, .08); }
-.available-faculty-item:hover .available-faculty-name strong { color: var(--accent); }
-.available-faculty-avatar { width: 36px; height: 36px; flex: 0 0 36px; }
-.available-faculty-name { min-width: 0; flex: 1 1 auto; }
+.available-faculty-item:hover {
+  border-color: #93c5fd;
+  background: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.08);
+}
+.available-faculty-item:hover .available-faculty-name strong {
+  color: var(--accent);
+}
+.available-faculty-avatar {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 999px;
+}
+.available-faculty-name {
+  min-width: 0;
+  flex: 1 1 auto;
+}
 .available-faculty-name strong,
-.available-faculty-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.available-faculty-name strong { font-size: .86rem; }
-.available-faculty-name small { margin-top: 2px; color: var(--muted); font-size: .78rem; }
-.available-faculty-status { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 5px 8px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: .72rem; font-weight: 700; }
-.available-faculty-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.available-faculty-status.status-available { background: #e8f5eb; color: #218838; }
-.available-faculty-status.status-busy { background: #fff0e1; color: #fd7e14; }
-.available-faculty-status.status-virtual_only { background: #e8f2fa; color: #286ea7; }
+.available-faculty-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.available-faculty-name strong {
+  font-size: 0.86rem;
+}
+.available-faculty-name small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.available-faculty-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.available-faculty-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.available-faculty-status.status-available {
+  background: #e8f5eb;
+  color: #218838;
+}
+.available-faculty-status.status-busy {
+  background: #fff0e1;
+  color: #fd7e14;
+}
+.available-faculty-status.status-virtual_only {
+  background: #e8f2fa;
+  color: #286ea7;
+}
 .available-faculty-status.status-on_leave,
-.available-faculty-status.status-not_set { background: #edf0f2; color: #5f6870; }
-.available-faculty-status.status-unavailable { background: #fde8e8; color: #c92f2f; }
-.selected-faculty-arrow { flex: 0 0 auto; margin-left: 2px; color: #94a3b8; font-size: 1.05rem; transition: color .18s ease, transform .18s ease; }
-.available-faculty-item:hover .selected-faculty-arrow { color: var(--accent); transform: translateX(2px); }
-.overview-empty-state { padding: 20px 12px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: .84rem; line-height: 1.5; text-align: center; }
+.available-faculty-status.status-not_set {
+  background: #edf0f2;
+  color: #5f6870;
+}
+.available-faculty-status.status-unavailable {
+  background: #fde8e8;
+  color: #c92f2f;
+}
+.selected-faculty-arrow {
+  flex: 0 0 auto;
+  margin-left: 2px;
+  color: #94a3b8;
+  font-size: 1.05rem;
+  transition:
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+.available-faculty-item:hover .selected-faculty-arrow {
+  color: var(--accent);
+  transform: translateX(2px);
+}
+.overview-empty-state {
+  padding: 20px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  text-align: center;
+}
 
 .student-home-content .student-home-grid {
   grid-area: auto;
@@ -519,10 +650,17 @@ body {
 }
 
 .student-home-overview,
-.available-faculty-panel { height: 100%; box-sizing: border-box; }
-.student-home-overview { order: 1; }
+.available-faculty-panel {
+  height: 100%;
+  box-sizing: border-box;
+}
+.student-home-overview {
+  order: 1;
+}
 
-.student-home-content .student-home-grid .nav-card { min-height: 0; }
+.student-home-content .student-home-grid .nav-card {
+  min-height: 0;
+}
 .student-home-content .student-home-grid .nav-card {
   min-height: 132px;
   padding: 16px 18px;
@@ -759,7 +897,9 @@ body {
     border-radius: 20px;
   }
 }
-.student-services { display: none !important; }
+.student-services {
+  display: none !important;
+}
 
 /* Student home refinement: keep useful information while reducing card weight. */
 .container {
