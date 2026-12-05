@@ -1384,7 +1384,9 @@ h2 {
 .consultation-filter {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  margin-top: 12px;
 }
 
 .consultation-filter label {
@@ -1394,7 +1396,7 @@ h2 {
 }
 
 .consultation-filter select {
-  min-width: 140px;
+  min-width: fit-content;
   padding: 8px 34px 8px 11px;
   border: 1px solid var(--border);
   border-radius: 9px;

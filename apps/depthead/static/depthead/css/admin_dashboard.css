@@ -9,14 +9,14 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 32px;
+    gap: 24px;
     overflow: hidden;
-    margin-bottom: 32px;
-    padding: 32px;
-    border-radius: 16px;
+    margin-bottom: 24px;
+    padding: 24px 28px;
+    border-radius: 12px;
     background: #153b72;
     color: #fff;
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.1);
+    box-shadow: none;
 }
 
 .overview-hero::after {
@@ -66,19 +66,17 @@
     align-items: stretch;
     justify-content: flex-end;
     gap: 10px;
-    flex: 0 1 390px;
+    flex: 0 1 330px;
 }
 
 .context-chip {
     width: fit-content;
     max-width: 100%;
     flex: 0 1 auto;
-    padding: 14px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(10px);
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
 }
 
 .context-label {
@@ -110,7 +108,7 @@
 }
 
 .overview-section {
-    margin-bottom: 32px;
+    margin-bottom: 22px;
 }
 
 .section-heading {
@@ -118,7 +116,7 @@
     align-items: end;
     justify-content: space-between;
     gap: 24px;
-    margin-bottom: 18px;
+    margin-bottom: 12px;
 }
 
 .section-heading h2,
@@ -138,7 +136,7 @@
 .summary-cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 12px;
 }
 
 .metric-card {
@@ -147,12 +145,12 @@
     position: relative;
     overflow: hidden;
     min-width: 0;
-    padding: 20px;
+    padding: 16px 18px;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     background: #fff;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
-    transition: border-color 180ms ease, box-shadow 180ms ease;
+    box-shadow: none;
+    transition: border-color 180ms ease;
 }
 
 .metric-card::before {
@@ -167,7 +165,6 @@
 
 .metric-card:hover {
     border-color: #cbd5e1;
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .metric-completed {
@@ -204,7 +201,7 @@
 }
 
 .metric-value {
-    margin: 22px 0 20px;
+    margin: 16px 0 14px;
     color: #0f172a;
     font-size: clamp(2rem, 3.2vw, 2.75rem);
     font-weight: 800;
@@ -270,11 +267,11 @@
 
 .ai-insights-panel {
     overflow: hidden;
-    padding: 26px;
-    border: 1px solid #cbdffb;
-    border-radius: 16px;
+    padding: 20px;
+    border: 1px solid #dfe7f2;
+    border-radius: 12px;
     background: #fff;
-    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.06);
+    box-shadow: none;
 }
 
 .ai-panel-header {
@@ -339,11 +336,11 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    margin-top: 26px;
-    padding: 18px;
-    border: 1px dashed #bfdbfe;
-    border-radius: 14px;
-    background: #f8fbff;
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
     color: #334155;
 }
 
@@ -414,10 +411,10 @@
 
 .ai-item {
     min-width: 0;
-    padding: 16px;
-    border: 1px solid #dbe5f1;
-    border-radius: 14px;
-    background: #f8fafc;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
 }
 
 .ai-item h4 {

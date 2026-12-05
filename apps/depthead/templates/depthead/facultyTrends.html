@@ -27,8 +27,58 @@
             </header>
 
             <div class="trends-layout">
-                <div class="trends-chart-pair">
+                <details class="analytics-advanced">
+                    <summary>Find a shared consultation window</summary>
                     {% include 'depthead/partials/shared_windows.html' %}
+                </details>
+
+                <details class="analytics-advanced faculty-details-card">
+                    <summary id="faculty-detail-title">Faculty activity and consultations</summary>
+                    <div class="advanced-content">
+                    <p class="chart-caption">
+                        This week: {{ consultation_start|date:"M j" }} &ndash; {{ consultation_end|date:"M j, Y" }} &middot; Asia/Manila. Status
+                        updates count from Monday up to now. Completion uses appointments
+                        this week; approval time uses requests approved this week.
+                    </p>
+                    <p class="chart-note">
+                        Updates/day uses the time elapsed this week. Upcoming appointments
+                        are not completed yet.
+                    </p>
+                    <div class="table-scroll" tabindex="0" role="region"
+                        aria-label="Faculty activity and consultation details">
+                        <table class="faculty-detail-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col" rowspan="2">Faculty</th>
+                                    <th scope="colgroup" colspan="2">Status activity &middot; This week</th>
+                                    <th scope="colgroup" colspan="2" class="consultation-column consultation-divider">Consultations &middot; This week</th>
+                                </tr>
+                                <tr>
+                                    <th scope="col">Last recorded update</th>
+                                    <th scope="col">Updates/day</th>
+                                    <th scope="col" class="consultation-column consultation-divider">Completion rate</th>
+                                    <th scope="col" class="consultation-column">Avg. time to approval</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for t in trends %}
+                                <tr>
+                                    <th scope="row">{{ t.name }}</th>
+                                    <td>{{ t.last_update_display }}</td>
+                                    <td class="numeric">{{ t.updates_per_day }}</td>
+                                    <td class="numeric consultation-column consultation-divider">{% if t.completion_rate is not None %}{{ t.completion_rate }}%{% else %}No data{% endif %}</td>
+                                    <td class="numeric consultation-column">{% if t.avg_response_hours is not None %}{{ t.avg_response_hours }}h{% else %}No data{% endif %}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="5" class="empty-state">No faculty data yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    </div>
+                </details>
+
+                <div class="trends-chart-pair">
                     <section class="chart-card" aria-labelledby="history-chart-title">
                         <h2 id="history-chart-title">Status availability by faculty</h2>
                         <p class="chart-caption">
@@ -44,7 +94,7 @@
                                 {% for bar in chart_bars %}
                                 <li class="bar-row">
                                     <div class="bar-heading">
-                                        <span>{{ bar.label }}</span><strong>{% if bar.has_data %}{{ bar.rate }}%{% else %}No status history{% endif %}</strong>
+                                        <span>{{ bar.label }}</span><strong class="{% if not bar.has_data %}no-history{% endif %}">{% if bar.has_data %}{{ bar.rate }}%{% else %}No history{% endif %}</strong>
                                     </div>
                                     <div class="bar-track" aria-hidden="true">
                                         {% if bar.has_data %}<div class="bar-fill history-bar{% if bar.rate > 0 %} history-bar-positive{% endif %}" style="width: {{ bar.rate|unlocalize }}%;"></div>{% endif %}
@@ -60,14 +110,15 @@
                         </div>
                     </section>
                 </div>
-                <div class="table-card">
-                    <div class="daily-winners-heading">
+                <details class="table-card daily-winners-card" open>
+                    <summary class="daily-winners-heading">
                         <h2>Most available faculty per day</h2>
                         <p class="period-label">
                             {{ schedule_availability.week_start|date:"M j" }}&ndash;{{ schedule_availability.week_end|date:"M j, Y" }} &middot;
                             8am&ndash;5pm ({{ schedule_availability.timezone }}).
                         </p>
-                    </div>
+                    </summary>
+                    <div class="daily-winners-content">
                     <p class="chart-note">
                         Ranked by total unscheduled time. Faculty without recorded
                         schedules are excluded. All ties are shown.
@@ -112,69 +163,9 @@
                         {% endfor %}
                     </div>
                     <p class="chart-note">Free time does not guarantee availability.</p>
-                </div>
-
-                <section class="table-card" aria-labelledby="faculty-detail-title">
-                    <h2 id="faculty-detail-title">
-                        Faculty activity and consultations
-                    </h2>
-                    <p class="chart-caption">
-                        This week: {{ consultation_start|date:"M j" }} &ndash; {{ consultation_end|date:"M j, Y" }} &middot; Asia/Manila. Status
-                        updates count from Monday up to now. Completion uses appointments
-                        this week; approval time uses requests approved this week.
-                    </p>
-                    <p class="chart-note">
-                        Updates/day uses the time elapsed this week. Upcoming appointments
-                        are not completed yet.
-                    </p>
-                    <div class="table-scroll" tabindex="0" role="region"
-                        aria-label="Faculty activity and consultation details">
-                        <table class="faculty-detail-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col" rowspan="2">Faculty</th>
-                                    <th scope="colgroup" colspan="2">
-                                        Status activity &middot; This week
-                                    </th>
-                                    <th scope="colgroup" colspan="2" class="consultation-column consultation-divider">
-                                        Consultations &middot; This week
-                                    </th>
-                                </tr>
-                                <tr>
-                                    <th scope="col">Last recorded update</th>
-                                    <th scope="col">Updates/day</th>
-                                    <th scope="col" class="consultation-column consultation-divider">
-                                        Completion rate
-                                    </th>
-                                    <th scope="col" class="consultation-column">
-                                        Avg. time to approval
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for t in trends %}
-                                <tr>
-                                    <th scope="row">{{ t.name }}</th>
-                                    <td>{{ t.last_update_display }}</td>
-                                    <td class="numeric">{{ t.updates_per_day }}</td>
-                                    <td class="numeric consultation-column consultation-divider">
-                                        {% if t.completion_rate is not None %}{{ t.completion_rate }}%{% else %}No data{% endif %}
-                                    </td>
-                                    <td class="numeric consultation-column">
-                                        {% if t.avg_response_hours is not None %}{{ t.avg_response_hours }}h{% else %}No data{% endif %}
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="5" class="empty-state">
-                                        No faculty data yet.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
                     </div>
-                </section>
+                </details>
+
             </div>
         </main>
     </div>

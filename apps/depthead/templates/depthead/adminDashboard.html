@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261129-unified-feedback">
     <link rel="stylesheet" href="{% static 'css/admin_shared.css' %}">
     <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}?v=20261128-department-view">
-    <link rel="stylesheet" href="{% static 'depthead/css/admin_dashboard.css' %}?v=20260905-overview">
+                    <link rel="stylesheet" href="{% static 'depthead/css/admin_dashboard.css' %}?v=20261205-overview-cleanup">
     <link rel="stylesheet" href="{% static 'depthead/css/analytics_browser.css' %}?v=20261014-modal">
     {% include 'components/_admin_navigation_loading.html' %}
 </head>
@@ -23,17 +23,13 @@
                 <header class="overview-hero">
                     <div class="overview-hero-copy">
                         <span class="overview-eyebrow">{% if request.user.role == 'officeadmin' %}Office{% else %}Department{% endif %} administration</span>
-                        <h1>{% if request.user.role == 'officeadmin' %}Office{% else %}Department{% endif %} Overview</h1>
+                        <h1 style="color: #fff;">{% if request.user.role == 'officeadmin' %}Office{% else %}Department{% endif %} Overview</h1>
                         <p>{{ college.name|default:"No departments assigned" }}</p>
                     </div>
                     <div class="overview-context" aria-label="Analytics context">
                         <div class="context-chip">
                             <span class="context-label">Reporting period</span>
                             <strong>{{ analysis_period.start_date }} &ndash; {{ analysis_period.end_date }}</strong>
-                        </div>
-                        <div class="context-chip confidence-{{ data_quality.confidence }}">
-                            <span class="context-label">Data confidence</span>
-                            <strong>{{ data_quality.confidence|title }}</strong>
                         </div>
                     </div>
                 </header>
