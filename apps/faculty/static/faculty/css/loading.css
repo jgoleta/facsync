@@ -57,8 +57,8 @@
 .faculty-transition .faculty-skeleton-activities-actions .faculty-skeleton-shape { height: 31px; border: 1px solid #dbe5f2; border-radius: 8px; background: #fff; }
 .faculty-transition .faculty-skeleton-activities-actions .link { width: 62%; height: 8px; justify-self: center; border: 0; }
 
-.faculty-transition .dashboard-page { width: 100%; max-width: 90%; margin: 24px auto; grid-template-columns: minmax(0, 7fr) minmax(280px, 3fr); gap: 20px; padding: 0 20px 32px; }
-.faculty-transition .faculty-skeleton-dashboard-main { display: grid; min-width: 0; align-content: start; gap: 16px; }
+.faculty-transition .dashboard-page { width: 90%; max-width: 90%; margin: 32px auto 48px; grid-template-columns: minmax(0, 1.8fr) minmax(0, .8fr); gap: 24px; padding: 0; }
+.faculty-transition .faculty-skeleton-dashboard-main { display: grid; min-width: 0; align-content: start; gap: 20px; }
 .faculty-transition .faculty-skeleton-welcome { display: grid; gap: 8px; padding: 25px; background: linear-gradient(125deg, #eef6ff, #fff 65%); }
 .faculty-transition .welcome-title { width: min(440px, 75%); height: 27px; }
 .faculty-transition .faculty-skeleton-status-panel, .faculty-transition .faculty-skeleton-requests-panel { padding: 18px 20px; }
@@ -74,10 +74,17 @@
 .faculty-transition .faculty-skeleton-inputs { display: grid; gap: 9px; }
 .faculty-transition .faculty-skeleton-inputs .faculty-skeleton-shape { height: 34px; border: 1px solid #dce5ef; border-radius: 7px; background: #fff; }
 .faculty-transition .faculty-skeleton-status-mode { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 9px; border: 1px dashed #dce5ef; border-radius: 8px; }
+.faculty-transition .faculty-skeleton-status-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 12px; }
+.faculty-transition .faculty-skeleton-status-actions .faculty-skeleton-status-mode { flex: 1 1 auto; margin: 0; }
+.faculty-transition .faculty-skeleton-status-actions .update-button { flex: 0 0 125px; margin: 0; }
 .faculty-transition .faculty-skeleton-status-mode .faculty-skeleton-shape:first-child { width: 43%; height: 8px; }
 .faculty-transition .faculty-skeleton-status-mode .mode-button { width: 120px; height: 24px; border-radius: 999px; }
 .faculty-transition .update-button { width: 125px; height: 32px; justify-self: end; margin-top: 9px; border-radius: 7px; }
 .faculty-transition .requests-heading { display: flex; align-items: center; justify-content: space-between; }
+.faculty-transition .requests-title-copy { display: grid; gap: 7px; }
+.faculty-transition .requests-title-copy .subtitle { width: 260px; }
+.faculty-transition .request-heading-actions { display: flex; align-items: center; gap: 8px; }
+.faculty-transition .request-heading-actions .small-action { width: 72px; height: 29px; border: 1px solid #dbe5f2; border-radius: 8px; background: #fff; }
 .faculty-transition .count-pill { width: 75px; height: 21px; border-radius: 999px; }
 .faculty-transition .request-filters { display: flex; gap: 7px; margin: 12px 0; }
 .faculty-transition .request-filters .faculty-skeleton-shape { width: 72px; height: 22px; border-radius: 7px; }

@@ -2,6 +2,7 @@ const calendarGrid = document.getElementById("calendarGrid");
 const legendList = document.getElementById("legendList");
 const selectedFacultyName = document.getElementById("selectedFacultyName");
 const facultyStatusNotify = document.getElementById("facultyStatusNotify");
+const facultyFavorite = document.getElementById("facultyFavorite");
 const dayLabels = document.querySelector(".day-labels");
 const viewControls = document.querySelector(".view-controls");
 
@@ -128,6 +129,38 @@ if (facultyStatusNotify) {
     } finally {
       studentFeedback?.hideLoading();
       facultyStatusNotify.disabled = false;
+    }
+  });
+}
+
+function updateFacultyFavoriteButton(favorited) {
+  if (!facultyFavorite) return;
+  facultyFavorite.dataset.favorited = String(favorited);
+  facultyFavorite.classList.toggle("favorited", favorited);
+  facultyFavorite.setAttribute("aria-label", favorited ? "Remove faculty member from favorites" : "Add faculty member to favorites");
+  const label = facultyFavorite.querySelector("span");
+  if (label) label.textContent = favorited ? "Favorited" : "Favorite";
+}
+
+if (facultyFavorite) {
+  facultyFavorite.addEventListener("click", async () => {
+    const favorited = facultyFavorite.dataset.favorited === "true";
+    facultyFavorite.disabled = true;
+    studentFeedback?.showLoading(favorited ? "Removing favorite..." : "Saving favorite...");
+    try {
+      const response = await fetch(`/student/api/faculty/${encodeURIComponent(facultyId)}/favorite/`, {
+        method: favorited ? "DELETE" : "POST",
+        headers: { "X-CSRFToken": getCsrfToken() },
+      });
+      const data = await readApiResponse(response, "Unable to update favorite faculty.");
+      if (!response.ok) throw new Error(data.error || "Unable to update favorite faculty.");
+      updateFacultyFavoriteButton(Boolean(data.favorited));
+      studentFeedback?.showToast(data.favorited ? "Faculty member added to favorites." : "Faculty member removed from favorites.");
+    } catch (error) {
+      studentFeedback?.showToast(error.message, true);
+    } finally {
+      facultyFavorite.disabled = false;
+      studentFeedback?.hideLoading();
     }
   });
 }
@@ -747,7 +780,8 @@ if (consultationForm) {
         body: JSON.stringify({
           faculty_id: facultyId,
           date: document.getElementById("dateSelect").value,
-          start_time: document.getElementById("timeSelect").value,
+          start_time: document.getElementById("startTimeSelect").value,
+          end_time: document.getElementById("endTimeSelect").value,
           consultation_type: document.getElementById("consultationTypeSelect").value,
           agenda: document.getElementById("agendaSelect").value,
           message: document.getElementById("message").value,

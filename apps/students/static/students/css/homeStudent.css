@@ -43,7 +43,10 @@ body {
 
 .page-intro {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "copy announcements"
+    "visual announcements";
   gap: 24px;
   padding: 36px;
   margin-bottom: 22px;
@@ -51,42 +54,50 @@ body {
 }
 
 .page-intro .intro-copy {
+  grid-area: copy;
   max-width: 52ch;
 }
 
 .intro-visual {
+  grid-area: visual;
   display: grid;
   align-items: stretch;
+  justify-self: start;
+  width: min(100%, 390px);
 }
+
+.page-intro .announcement-banner { grid-area: announcements; }
 
 .visual-card {
   width: 100%;
-  height: 100%;
+  height: auto;
   box-sizing: border-box;
-  min-height: 220px;
-  padding: 24px;
-  border-radius: 24px;
-  background: linear-gradient(180deg, rgba(11, 116, 222, 0.14), rgba(11, 116, 222, 0.06));
-  border: 1px solid rgba(11, 116, 222, 0.12);
+  min-height: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #eff6ff, #f8fbff 70%);
+  border: 1px solid #dbeafe;
+  box-shadow: 0 5px 14px rgba(37, 99, 235, .06);
 }
 
+.visual-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
 .visual-chip {
   display: inline-flex;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--primary-dark);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
+  color: #1d4ed8;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .07em;
   text-transform: uppercase;
-  margin-bottom: 20px;
 }
+.visual-card-scope { overflow: hidden; color: #64748b; font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
 
 .visual-stat {
-  display: grid;
-  gap: 6px;
-  padding: 18px 0;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e2eaf5;
 }
 
 .visual-stat:last-child {
@@ -95,19 +106,24 @@ body {
 
 .visual-stat span {
   display: block;
-  font-size: 2.25rem;
-  font-weight: 700;
-  color: var(--primary-dark);
+  order: 1;
+  min-width: 2ch;
+  color: #1d4ed8;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: right;
 }
 
 .visual-stat small {
-  color: var(--text);
-  font-size: 0.95rem;
+  color: #475569;
+  font-size: .78rem;
+  line-height: 1.3;
 }
 
 .summary-college {
   display: block;
-  margin-top: 14px;
+  margin-top: 9px;
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 600;
@@ -189,12 +205,40 @@ body {
 }
 
 .announcement-banner .student-announcements-list { grid-column: 1 / -1; }
-.announcement-empty-text {
-  grid-column: 1 / -1;
-  align-self: center;
-  justify-self: center;
+.announcement-empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(430px, calc(100% - 48px));
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border: 1px dashed #bfdbfe;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eff6ff, #f8fbff);
+  color: var(--text);
   text-align: center;
 }
+
+.announcement-empty-icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.announcement-empty-icon svg { width: 22px; height: 22px; }
+.announcement-empty-state strong { display: block; font-size: .96rem; }
+.announcement-empty-state p { margin: 3px 0 0; color: var(--muted); font-size: .84rem; line-height: 1.5; }
 
 .announcement-title,
 .page-intro .eyebrow {
@@ -289,7 +333,7 @@ body {
 
 .student-home-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   padding: 24px;
 }
@@ -334,21 +378,6 @@ body {
   background: #ffffff;
 }
 
-.nav-card.quick-action-disabled {
-  width: 100%;
-  font: inherit;
-  text-align: left;
-  cursor: not-allowed;
-  opacity: .68;
-}
-
-.nav-card.quick-action-disabled:hover,
-.nav-card.quick-action-disabled:focus-visible {
-  transform: none;
-  box-shadow: none;
-  border-color: rgba(15, 23, 42, 0.08);
-  background: var(--surface-strong);
-}
 
 .nav-card-top {
   display: flex;
@@ -405,17 +434,6 @@ body {
   color: var(--accent);
 }
 
-.quick-action-badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 22px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #eaf3ff;
-  color: #175fbb;
-  font-size: .72rem;
-  font-weight: 800;
-}
 
 .nav-card .nav-card-footer svg {
   width: 16px;
@@ -424,11 +442,90 @@ body {
 }
 
 .student-home-content {
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(300px, .9fr) minmax(0, 1.1fr);
+  gap: 18px;
+  align-items: stretch;
 }
+
+.student-home-overview {
+  display: block;
+  margin-top: 0;
+}
+
+.available-faculty-panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ffffff, #f8fbff);
+  box-shadow: 0 10px 26px rgba(15, 38, 71, 0.06);
+}
+
+.overview-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.overview-panel-heading h2 { margin: 0; font-size: 1.05rem; }
+.overview-panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: .8rem; }
+.available-faculty-list { display: grid; gap: 8px; }
+.available-faculty-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid #e6eef7;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .78);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.available-faculty-item:hover { border-color: #93c5fd; background: #fff; transform: translateY(-1px); box-shadow: 0 6px 14px rgba(37, 99, 235, .08); }
+.available-faculty-item:hover .available-faculty-name strong { color: var(--accent); }
+.available-faculty-avatar { width: 36px; height: 36px; flex: 0 0 36px; }
+.available-faculty-name { min-width: 0; flex: 1 1 auto; }
+.available-faculty-name strong,
+.available-faculty-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.available-faculty-name strong { font-size: .86rem; }
+.available-faculty-name small { margin-top: 2px; color: var(--muted); font-size: .78rem; }
+.available-faculty-status { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 5px 8px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: .72rem; font-weight: 700; }
+.available-faculty-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.available-faculty-status.status-available { background: #e8f5eb; color: #218838; }
+.available-faculty-status.status-busy { background: #fff0e1; color: #fd7e14; }
+.available-faculty-status.status-virtual_only { background: #e8f2fa; color: #286ea7; }
+.available-faculty-status.status-on_leave,
+.available-faculty-status.status-not_set { background: #edf0f2; color: #5f6870; }
+.available-faculty-status.status-unavailable { background: #fde8e8; color: #c92f2f; }
+.selected-faculty-arrow { flex: 0 0 auto; margin-left: 2px; color: #94a3b8; font-size: 1.05rem; transition: color .18s ease, transform .18s ease; }
+.available-faculty-item:hover .selected-faculty-arrow { color: var(--accent); transform: translateX(2px); }
+.overview-empty-state { padding: 20px 12px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: .84rem; line-height: 1.5; text-align: center; }
 
 .student-home-content .student-home-grid {
   grid-area: auto;
+  order: 2;
+  height: auto;
+  min-height: 100%;
+  box-sizing: border-box;
+  align-content: space-between;
+}
+
+.student-home-overview,
+.available-faculty-panel { height: 100%; box-sizing: border-box; }
+.student-home-overview { order: 1; }
+
+.student-home-content .student-home-grid .nav-card { min-height: 0; }
+.student-home-content .student-home-grid .nav-card {
+  min-height: 132px;
+  padding: 16px 18px;
 }
 
 .student-services {
@@ -588,6 +685,10 @@ body {
 
   .page-intro {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      "copy"
+      "announcements"
+      "visual";
     padding: 24px;
   }
 
@@ -599,6 +700,7 @@ body {
   .announcement-banner {
     min-height: 0;
     height: auto;
+    grid-template-columns: 1fr;
   }
 
   .student-announcements-list {
@@ -606,7 +708,15 @@ body {
     flex: initial;
   }
 
-  .announcement-empty-text { grid-column: 1; }
+  .announcement-empty-state {
+    position: static;
+    grid-column: 1;
+    justify-self: stretch;
+    align-self: center;
+    width: 100%;
+    min-width: 0;
+    transform: none;
+  }
 
   .intro-actions {
     justify-content: flex-start;
@@ -672,7 +782,7 @@ body {
 
 .visual-card {
   min-height: 0;
-  padding: 20px;
+  padding: 12px 16px;
   border-radius: 12px;
   background: var(--accent-soft);
   border-color: #d5e8fb;

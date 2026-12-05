@@ -79,3 +79,27 @@ class FacultyStatusSubscription(SchoolScopedModel):
 
     def __str__(self):
         return f'{self.student} follows {self.faculty}'
+
+
+class FacultyFavorite(SchoolScopedModel):
+    """A student's explicitly selected faculty member for quick access."""
+
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='faculty_favorites',
+    )
+    faculty = models.ForeignKey(
+        'faculty.FacultyProfile',
+        on_delete=models.CASCADE,
+        related_name='student_favorites',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=['student', 'faculty'], name='unique_student_faculty_favorite',
+        )]
+
+    def __str__(self):
+        return f'{self.student} favorites {self.faculty}'

@@ -247,6 +247,34 @@ function attachCardHandlers() {
       }
     });
   });
+  facultyGrid.querySelectorAll(".card-favorite").forEach((button) => {
+    button.addEventListener("click", async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const facultyId = button.dataset.id;
+      const favorited = button.dataset.favorited === "true";
+      button.disabled = true;
+      studentFeedback?.showLoading(favorited ? "Removing favorite..." : "Saving favorite...");
+      try {
+        const response = await fetch(
+          `/student/api/faculty/${encodeURIComponent(facultyId)}/favorite/`,
+          { method: favorited ? "DELETE" : "POST", headers: { "X-CSRFToken": getCsrfToken() } },
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Unable to update favorite faculty.");
+        button.dataset.favorited = String(data.favorited);
+        button.classList.toggle("favorited", data.favorited);
+        button.setAttribute("aria-label", data.favorited ? "Remove faculty member from favorites" : "Add faculty member to favorites");
+        button.title = data.favorited ? "Remove from favorites" : "Add to favorites";
+        studentFeedback?.showToast(data.favorited ? "Faculty member added to favorites." : "Faculty member removed from favorites.");
+      } catch (error) {
+        studentFeedback?.showToast(error.message, true);
+      } finally {
+        button.disabled = false;
+        studentFeedback?.hideLoading();
+      }
+    });
+  });
 }
 
 function getCsrfToken() {
@@ -293,6 +321,9 @@ function renderFacultyDirectory(hasLoaded = false) {
         <div class="avatar fs-avatar" aria-hidden="true"><span class="fs-avatar-fallback">${escapeHtml(getInitials(faculty.name))}</span>${faculty.photo_url ? `<img src="${escapeHtml(faculty.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-avatar-image>` : ''}</div>
       </div>
       <div class="card-body">
+        <button type="button" class="card-favorite${faculty.is_favorite ? " favorited" : ""}" data-id="${escapeHtml(faculty.faculty_id)}" data-favorited="${faculty.is_favorite ? "true" : "false"}" aria-label="${faculty.is_favorite ? "Remove faculty member from favorites" : "Add faculty member to favorites"}" title="${faculty.is_favorite ? "Remove from favorites" : "Add to favorites"}">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>
+        </button>
         <div class="card-title">${escapeHtml(faculty.name)}</div>
         <div class="card-sub">${escapeHtml(faculty.college)}</div>
         ${faculty.college_label ? `<div class="card-sub">${escapeHtml(faculty.college_label)}</div>` : ''}

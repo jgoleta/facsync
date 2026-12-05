@@ -8,7 +8,7 @@
 .main-content:has(.analytics-grid) .main-header,
 .main-content.faculty-trends .main-header { margin-bottom: 18px; padding-bottom: 12px; }
 .main-content:has(.analytics-grid) .main-header h1,
-.main-content.faculty-trends .main-header h1 { font-size: clamp(1.35rem, 2vw, 1.65rem); letter-spacing: -.025em; }
+.main-content.faculty-trends .main-header h1 { font-size: var(--type-page-title); font-weight: 800; letter-spacing: -.025em; }
 .main-content:has(.analytics-grid) .main-header p,
 .main-content.faculty-trends .main-header p { font-size: .92rem; }
 .main-content:has(.analytics-grid) .chart-card,

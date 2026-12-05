@@ -629,8 +629,7 @@
 }
 
 .student-request-status,
-.student-request-info,
-.student-request-card .request-id {
+.student-request-info {
   max-width: 100%;
 }
 
@@ -672,12 +671,6 @@
   width: 90%;
   height: 8px;
   margin-top: 4px;
-}
-
-.student-request-card .request-id {
-  width: 60px;
-  height: 8px;
-  flex: 0 0 60px;
 }
 
 /* Student schedule skeleton mirrors the student-facing schedule page rather
@@ -919,7 +912,7 @@
 
 @media (min-width: 768px) {
   .student-requests-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -934,6 +927,248 @@
   }
 
   .student-requests-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Match the current student home composition. */
+.faculty-transition.student-transition > p[role="status"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.faculty-transition.student-transition .student-home-layout {
+  width: min(1200px, calc(100% - 32px));
+  gap: 22px;
+  margin: 0 auto;
+  padding: 24px 0 40px;
+}
+
+.faculty-transition.student-transition .student-home-intro {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "copy announcements" "visual announcements";
+  align-items: stretch;
+  gap: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+}
+
+.faculty-transition.student-transition .student-home-intro-copy {
+  grid-area: copy;
+  align-content: start;
+  gap: 14px;
+  max-width: none;
+  padding: 4px 0;
+}
+
+.faculty-transition.student-transition .student-home-visual { grid-area: visual; align-self: start; }
+.student-home-intro-copy .welcome-title { width: min(450px, 85%); height: 30px; }
+.student-home-intro-copy .intro-text { width: 95%; height: 10px; }
+.student-home-intro-copy .intro-text.medium { width: 74%; }
+.student-home-visual { display: grid; gap: 8px; width: min(100%, 390px); margin-top: 0; padding: 12px 16px; border: 1px solid #d5e8fb; border-radius: 12px; background: var(--accent-soft); }
+.student-home-visual .visual-chip { width: 100px; height: 8px; }
+.student-home-visual .visual-stat { height: 26px; border-bottom: 1px solid #dce7f2; }
+.student-home-visual .visual-stat:last-child { border-bottom: 0; }
+.student-home-visual .visual-stat::before,
+.student-home-visual .visual-stat::after { content: ""; display: block; height: 8px; border-radius: 5px; background: #e5edf6; }
+.student-home-visual .visual-stat::before { width: 28px; }
+.student-home-visual .visual-stat::after { width: 54%; }
+
+.faculty-transition.student-transition .student-home-announcement {
+  grid-area: announcements;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 18px;
+  min-height: 220px;
+  padding: 22px;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.student-home-announcement .announcement-title { width: 160px; height: 14px; }
+.student-home-announcement-copy { display: grid; gap: 10px; }
+.student-home-announcement-copy .announcement-icon { width: 36px; height: 36px; border-radius: 12px; }
+.student-home-announcement-copy .announcement-text { width: 96%; height: 10px; }
+.student-home-announcement-copy .announcement-text.medium { width: 76%; }
+.student-home-announcement-copy .announcement-meta { width: 58%; height: 8px; }
+
+.faculty-transition.student-transition .student-home-content {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  grid-template-areas: none;
+  align-items: stretch;
+  gap: 18px;
+}
+
+.faculty-transition.student-transition .student-home-actions,
+.faculty-transition.student-transition .student-home-selected {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.student-home-actions-heading,
+.student-home-selected-heading { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.student-home-actions-heading .section-title,
+.student-home-selected-heading .section-title { width: 145px; height: 15px; }
+.student-home-actions-heading .section-copy,
+.student-home-selected-heading .section-copy { width: 88%; height: 9px; }
+.student-home-action-card { min-height: 132px; gap: 12px; padding: 16px 18px; border-radius: 12px; }
+.student-home-action-heading .action-icon { width: 32px; height: 32px; border-radius: 10px; }
+.student-home-action-heading .action-title { width: min(180px, 70%); height: 12px; }
+.student-home-action-card .action-copy { width: 94%; height: 8px; }
+.student-home-action-card .action-copy.medium { width: 72%; }
+.student-home-action-footer .action-link { width: 96px; height: 8px; }
+.student-home-action-footer .action-arrow { width: 10px; height: 10px; }
+.student-home-selected-row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px; border: 1px solid #e6eef7; border-radius: 12px; background: #fbfdff; }
+.student-home-selected-row .faculty-avatar { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%; }
+.student-home-selected-row .faculty-name-copy { display: grid; flex: 1; gap: 6px; min-width: 0; }
+.student-home-selected-row .faculty-name { width: 74%; height: 9px; }
+.student-home-selected-row .faculty-college { width: 88%; height: 7px; }
+.student-home-selected-row .faculty-status { width: 70px; height: 18px; border-radius: 999px; }
+
+@media (max-width: 900px) {
+  .faculty-transition.student-transition .student-home-content { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 720px) {
+  .faculty-transition.student-transition .student-home-intro { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "announcements" "visual"; padding: 24px; }
+  .faculty-transition.student-transition .student-home-announcement { min-height: 160px; }
+  .student-home-visual { width: 100%; box-sizing: border-box; }
+}
+
+/* Student profile and walk-in transition layouts mirror their page shells. */
+.faculty-transition.student-transition .student-profile-layout,
+.faculty-transition.student-transition .student-walkin-layout {
+  width: min(1180px, calc(100% - 40px));
+  margin: 24px auto 40px;
+}
+.student-profile-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 24px; padding: 28px 30px; border: 1px solid #dbe5f1; border-radius: 20px; background: #fff; }
+.student-profile-heading { display: grid; gap: 9px; }
+.student-profile-heading .profile-title { width: 180px; height: 28px; }
+.student-profile-heading .profile-copy { width: 250px; max-width: 90%; height: 10px; }
+.student-profile-header > .account-badge { width: 100px; height: 26px; border-radius: 999px; }
+.student-profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; align-items: start; gap: 20px; }
+.student-profile-card { min-width: 0; padding: 26px; border: 1px solid #dbe5f1; border-radius: 20px; background: #fff; }
+.student-profile-identity { display: flex; align-items: center; gap: 18px; margin: -26px -26px 26px; padding: 26px; border-bottom: 1px solid #dbe5f1; background: #f8fafc; }
+.student-profile-identity .profile-avatar { width: 78px; height: 78px; flex: 0 0 78px; border-radius: 50%; }
+.student-profile-identity .identity-copy { display: grid; gap: 8px; }
+.student-profile-identity .identity-label { width: 80px; height: 8px; }
+.student-profile-identity .identity-name { width: min(240px, 70vw); height: 16px; }
+.student-profile-identity .identity-school { width: 180px; max-width: 70vw; height: 10px; }
+.student-profile-card-heading { display: grid; gap: 10px; margin-bottom: 22px; }
+.student-profile-card-heading .section-title { width: 190px; height: 18px; }
+.student-profile-card-heading .section-copy { width: 88%; height: 9px; }
+.student-profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.student-profile-field { display: grid; align-content: start; gap: 10px; min-height: 92px; padding: 15px 16px; border: 1px solid #e2e8f0; border-radius: 13px; background: #fbfdff; }
+.student-profile-field .field-label { width: 76px; height: 8px; }
+.student-profile-field .field-value { width: 82%; height: 11px; }
+.student-profile-field .field-value.short { width: 60%; }
+.student-profile-aside { display: grid; gap: 20px; }
+.student-profile-aside .student-profile-card { display: grid; gap: 15px; }
+.student-profile-aside .section-title { width: 170px; height: 17px; }
+.student-profile-aside .section-copy { width: 90%; height: 9px; }
+.student-profile-aside .profile-link { width: 100%; height: 42px; border: 1px solid #e2e8f0; border-radius: 10px; }
+.student-profile-aside .profile-setup .profile-link { width: 70%; }
+
+.faculty-transition.student-transition .student-walkin-layout { width: min(850px, calc(100% - 40px)); padding-top: 32px; }
+.student-walkin-layout > .eyebrow { width: 110px; height: 8px; margin-bottom: 12px; }
+.student-walkin-layout > .walkin-title { width: min(350px, 80%); height: 30px; margin-bottom: 22px; }
+.student-walkin-card { padding: 24px; border: 1px solid #dbe4f0; border-radius: 16px; background: #fff; }
+.walkin-card-heading { display: flex; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.walkin-card-title { width: 190px; height: 18px; }
+.walkin-status { width: 90px; height: 26px; border-radius: 999px; }
+.student-walkin-card .walkin-copy { width: 84%; height: 10px; margin-bottom: 18px; }
+.walkin-details { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 20px 0; }
+.walkin-detail { width: 140px; height: 34px; }
+.walkin-actions { display: flex; gap: 12px; margin-top: 20px; }
+.walkin-button { width: 150px; height: 42px; border-radius: 8px; }
+.student-walkin-layout > .walkin-return { width: 160px; height: 10px; margin-top: 16px; }
+
+@media (max-width: 900px) {
+  .student-profile-grid { grid-template-columns: minmax(0, 1fr) 280px; }
+}
+@media (max-width: 767px) {
+  .student-profile-header { align-items: stretch; flex-direction: column; }
+  .student-profile-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .student-profile-fields { grid-template-columns: minmax(0, 1fr); }
+  .student-profile-header,
+  .student-profile-card { padding: 18px; }
+  .student-profile-identity { margin: -18px -18px 20px; padding: 18px; }
+  .student-walkin-card { padding: 18px; }
+}
+
+/* Consultation request page summary, status filters, and compact cards. */
+.student-requests-intro {
+  min-height: 112px;
+  padding: 26px 30px;
+  border: 1px solid #dce8f6;
+  border-radius: 20px;
+  background: #fff;
+}
+.student-requests-intro-copy { display: grid; gap: 8px; }
+.student-requests-intro-copy .requests-title { width: min(380px, 88%); height: 28px; }
+.student-requests-intro-copy .requests-description { width: min(460px, 90%); height: 10px; }
+.student-requests-intro .return-button { width: 170px; height: 44px; border-radius: 11px; }
+.student-requests-panel { gap: 16px; padding: 26px; border-radius: 20px; }
+.student-requests-toolbar { margin: 0; padding-bottom: 0; }
+.student-requests-heading .section-title { width: 120px; height: 20px; }
+.student-requests-heading .request-count { width: 86px; height: 9px; }
+.student-request-summaries { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.student-request-summary { display: grid; gap: 10px; padding: 15px 17px; border: 1px solid #e2eaf4; border-radius: 13px; background: #fbfdff; }
+.student-request-summary .summary-label { width: 100px; height: 8px; }
+.student-request-summary .summary-value { width: 32px; height: 23px; }
+.student-request-summary:nth-child(2) { background: #fffcf3; border-color: #f3dfaa; }
+.student-request-summary:nth-child(3) { background: #f5fbf7; border-color: #bfdfcb; }
+.student-request-filters { display: flex; gap: 8px; padding-bottom: 15px; border-bottom: 1px solid #e5ebf3; overflow: hidden; }
+.student-request-filters .filter-button { width: 100px; height: 38px; flex: 0 0 auto; border-radius: 10px; }
+.student-request-filters .filter-button:first-child { width: 70px; background: #d9eaff; }
+.student-requests-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.student-request-card { display: grid; align-content: start; gap: 12px; min-height: 230px; padding: 16px; border: 1px solid #e2eaf4; border-radius: 15px; background: #fff; }
+.student-request-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; }
+.student-request-top .request-status-badge { width: 86px; height: 25px; border-radius: 999px; }
+.student-request-top .request-status-action { width: 36px; height: 36px; border-radius: 8px; }
+.student-request-info { display: grid; gap: 9px; }
+.student-request-faculty { align-items: center; gap: 11px; }
+.student-request-faculty .request-avatar { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; }
+.student-request-faculty-copy { display: grid; gap: 6px; }
+.student-request-faculty-copy .faculty-label { width: 82px; height: 7px; }
+.student-request-faculty-copy .faculty-name { width: 150px; max-width: 70%; height: 11px; }
+.student-request-appointment { display: grid; gap: 7px; min-height: 62px; padding: 9px 10px; border: 1px solid #dce8f6; border-radius: 11px; background: #f3f8ff; }
+.student-request-appointment .appointment-label { width: 70px; height: 7px; }
+.student-request-appointment .appointment-value { width: 88%; height: 9px; }
+.student-request-info .request-type { width: 52%; height: 9px; }
+.student-request-details { display: grid; gap: 9px; margin-top: 4px; padding-top: 10px; border-top: 1px solid #e8edf4; }
+.student-request-details .details-toggle { width: 160px; height: 8px; }
+
+@media (max-width: 1050px) {
+  .student-requests-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .student-requests-intro { align-items: stretch; flex-direction: column; padding: 22px 20px; }
+  .student-requests-intro .return-button { width: 100%; }
+  .student-requests-panel { padding: 18px; }
+  .student-request-summaries { gap: 9px; }
+  .student-request-summary { padding: 13px; }
+  .student-request-filters { overflow-x: auto; }
+  .student-requests-grid { grid-template-columns: minmax(0, 1fr); }
 }

@@ -21,6 +21,7 @@ urlpatterns = [
     path('api/walk-ins/join/', views.api_join_walk_in_queue, name='api_join_walk_in_queue'),
     path('api/faculty-statuses/', views.api_faculty_statuses, name='api_faculty_statuses'),
     path('api/faculty/<str:faculty_id>/notification-subscription/', views.api_faculty_status_subscription, name='api_faculty_status_subscription'),
+    path('api/faculty/<str:faculty_id>/favorite/', views.api_faculty_favorite, name='api_faculty_favorite'),
     path('announcements/active/', views.active_announcements, name='active_announcements'),
     path('announcements/dismiss/', views.dismiss_announcements, name='dismiss_announcements'),
 ]

@@ -1,13 +1,14 @@
 {% load static %}
 <link rel="stylesheet" href="{% static 'css/loading_scroll_lock.css' %}?v=20261130-2">
 <link rel="stylesheet" href="{% static 'faculty/css/loading.css' %}?v=20261127-no-skeleton-scroll">
-<link rel="stylesheet" href="{% static 'students/css/studentLoading.css' %}?v=20261127-content-matching">
+<link rel="stylesheet" href="{% static 'students/css/studentLoading.css' %}?v=20261205-all-student-pages">
 <script id="student-navigation-destinations" type="application/json">
 {
   "{% url 'students:home' %}": ["Home", "student-home"],
   "{% url 'students:dashboard' %}": ["Faculty directory", "student-dashboard"],
   "{% url 'students:view_schedule' %}": ["Faculty schedule", "calendar"],
-  "{% url 'students:consultation_requests' %}": ["Consultation requests", "student-requests"]
+  "{% url 'students:consultation_requests' %}": ["Consultation requests", "student-requests"],
+  "{% url 'students:profile' %}": ["Profile", "student-profile"]
 }
 </script>
-<script src="{% static 'faculty/js/loading.js' %}?v=20261127-student-content-matching"></script>
+<script src="{% static 'faculty/js/loading.js' %}?v=20261205-all-student-pages"></script>
