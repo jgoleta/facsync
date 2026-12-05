@@ -921,7 +921,7 @@ def peak_analytics(request):
     load_distribution_list = faculty_load_display(analytics)
     max_count = max(hourly_data.values()) if any(hourly_data.values()) else 1
     chart_bars = []
-    gap = 20
+    gap = 24
     start_x = 42
     max_bar_height = 110
     baseline_y = 160

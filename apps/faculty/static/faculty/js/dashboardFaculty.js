@@ -515,15 +515,13 @@ document.addEventListener('DOMContentLoaded', () => {
 // Keep the announcement history hidden until the faculty member expands it.
 (() => {
   const toggle = document.getElementById('togglePastAnnouncements');
-  const list = document.getElementById('pastAnnouncementsList');
   const modal = document.getElementById('pastAnnouncementsModal');
   const closeButton = document.getElementById('closePastAnnouncements');
-  if (!toggle || !list || !modal) return;
+  if (!toggle || !modal) return;
 
   const closeModal = () => {
     modal.classList.add('hidden');
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.textContent = 'Show all past announcements';
   };
 
   closeButton?.addEventListener('click', closeModal);
@@ -536,14 +534,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   toggle.addEventListener('click', () => {
     modal.classList.remove('hidden');
-    const expanded = toggle.getAttribute('aria-expanded') !== 'true';
-    toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.textContent = expanded ? 'Minimize — show latest 3' : 'Show all past announcements';
-    list.querySelectorAll('[data-past-announcement]').forEach(item => {
-      item.hidden = !expanded;
-    });
-    toggle.textContent = 'Show all past announcements';
+    toggle.setAttribute('aria-expanded', 'true');
     closeButton?.focus();
-    if (!expanded) list.scrollTop = 0;
   });
 })();

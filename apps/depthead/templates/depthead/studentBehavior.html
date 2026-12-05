@@ -1,5 +1,5 @@
 <!doctype html>
-{% load static %}
+{% load static l10n %}
 <html lang="en">
 
 <head>
@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FacSync | Student Behavior</title>
     <link rel="stylesheet" href="{% static 'depthead/css/admin_main.css' %}?v=20261128-department-view">
-    <link rel="stylesheet" href="{% static 'depthead/css/admin_analytics.css' %}?v=20261116-summary-row">
+    <link rel="stylesheet" href="{% static 'depthead/css/admin_analytics.css' %}?v=20261205-student-topic-bars">
     {% include 'components/_admin_navigation_loading.html' %}
 </head>
 
@@ -21,6 +21,7 @@
             <header class="main-header">
                 <h1>Student Consultation Behavior ({{ request.managed_scope.name|default:request.user.college_name }})</h1>
                 <p>Understand how and when students seek consultations.</p>
+                <p class="analytics-scope-note">Topics and satisfaction · {{ topics_period_start|date:"M j, Y" }}–{{ topics_period_end|date:"M j, Y" }}</p>
             </header>
 
             <div class="analytics-grid student-behavior-grid">
@@ -50,8 +51,7 @@
             
                 <div class="table-card">
                     <h3>Frequently Discussed Consultation Topics</h3>
-                    <p class="chart-caption">Topics selected when booking &middot; All request statuses<br>
-                        Scheduled dates: {{ topics_period_start|date:"M j, Y" }} &ndash; {{ topics_period_end|date:"M j, Y" }}</p>
+                    <p class="chart-caption">Topics selected when booking · all request statuses</p>
                     <table>
                         <thead>
                             <tr>
@@ -65,7 +65,12 @@
                             <tr>
                                 <td>{{ topic.label }}</td>
                                 <td>{{ topic.count }}</td>
-                                <td>{{ topic.percentage|floatformat:2 }}%</td>
+                                <td>
+                                    <div class="topic-share-value">{{ topic.percentage|floatformat:2 }}%</div>
+                                    <div class="topic-share-track" role="img" aria-label="{{ topic.percentage|floatformat:2 }} percent of requests">
+                                        <span style="width: {{ topic.percentage|unlocalize }}%"></span>
+                                    </div>
+                                </td>
                             </tr>
                             {% empty %}
                             <tr><td colspan="3" class="empty-state">No consultation requests in this period.</td></tr>
@@ -75,22 +80,23 @@
                 </div>
 
                 <div class="student-behavior-summary-row">
-                <div class="table-card peak-submission-card">
-                    <h3>Peak Request Submission Month</h3>
-                    <p class="peak-period-display">{{ peak_period_label }}</p>
-                    <p class="chart-caption">{{ peak_period_count }} requests</p>
-                </div>
-
-                <div class="table-card">
-                    <h3>Consultation Satisfaction</h3>
-                    <p class="chart-caption">Completed consultations scheduled {{ topics_period_start|date:"M j, Y" }} &ndash; {{ topics_period_end|date:"M j, Y" }} &middot; Your assigned departments or office</p>
-                    {% include 'components/_satisfaction_summary.html' %}
+                <div class="table-card student-outcomes-card">
+                    <div class="student-outcome-block peak-submission-card">
+                        <h3>Peak Request Submission Month</h3>
+                        <p class="peak-period-display">{{ peak_period_label }}</p>
+                        <p class="chart-caption">{{ peak_period_count }} requests</p>
+                    </div>
+                    <div class="student-outcome-block">
+                        <h3>Consultation Satisfaction</h3>
+                        <p class="chart-caption">Completed consultations · same period shown above</p>
+                        {% include 'components/_satisfaction_summary.html' %}
+                    </div>
                 </div>
             
                 <div class="table-card student-frequency-card" id="student-frequency">
                     <h3 id="student-frequency-heading">Student Request Frequency</h3>
                     {% include 'depthead/partials/analytics_date_range.html' with form=frequency_form frequency=True selected_start=frequency_start selected_end=frequency_end %}
-                    <p class="chart-caption">Requests submitted {{ frequency_start|date:"M j, Y" }} &ndash; {{ frequency_end|date:"M j, Y" }} &middot; All statuses</p>
+                    <p class="chart-caption">Submitted {{ frequency_start|date:"M j, Y" }} &ndash; {{ frequency_end|date:"M j, Y" }} · all statuses · independent date range</p>
                     <div class="student-frequency-scroll" role="region" aria-labelledby="student-frequency-heading" tabindex="0">
                     <table>
                         <thead>

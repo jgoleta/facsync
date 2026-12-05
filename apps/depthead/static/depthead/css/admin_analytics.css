@@ -4,6 +4,26 @@
     gap: 24px;
 }
 
+/* Shared visual cleanup for depthead analytics pages. */
+.main-content:has(.analytics-grid) .main-header,
+.main-content.faculty-trends .main-header { margin-bottom: 18px; padding-bottom: 12px; }
+.main-content:has(.analytics-grid) .main-header h1,
+.main-content.faculty-trends .main-header h1 { font-size: clamp(1.35rem, 2vw, 1.65rem); letter-spacing: -.025em; }
+.main-content:has(.analytics-grid) .main-header p,
+.main-content.faculty-trends .main-header p { font-size: .92rem; }
+.main-content:has(.analytics-grid) .chart-card,
+.main-content:has(.analytics-grid) .table-card,
+.main-content.faculty-trends .chart-card,
+.main-content.faculty-trends .table-card { border-radius: 12px; box-shadow: none; }
+.main-content:has(.analytics-grid) .chart-caption { line-height: 1.45; }
+.main-content:has(.student-behavior-grid) .analytics-scope-note { margin-top: 8px; font-size: .84rem; }
+.analytics-advanced { border-top: 1px solid var(--border-color); padding: 14px 0; }
+.analytics-advanced > summary { color: var(--text-primary); cursor: pointer; font-weight: 650; list-style-position: inside; }
+.analytics-advanced > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.analytics-advanced .advanced-content { padding-top: 14px; }
+.analytics-advanced .chart-card,
+.analytics-advanced .table-card { margin-top: 12px; }
+
 .analytics-date-filter { margin: 0 0 24px; }
 .analytics-date-launcher { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .analytics-date-filter [hidden], .analytics-date-dialog [hidden] { display: none !important; }
@@ -230,6 +250,10 @@ table td:first-child {
 .student-behavior-grid .chart-caption {
     line-height: 1.5;
 }
+.student-behavior-grid .topic-share-value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.student-behavior-grid .topic-share-track { width: 100%; height: 5px; margin-top: 5px; overflow: hidden; border-radius: 99px; background: var(--primary-light); }
+.student-behavior-grid .topic-share-track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.student-behavior-grid td:last-child { min-width: 74px; }
 
 .student-behavior-summary-row {
     grid-column: 1 / -1;
@@ -239,6 +263,13 @@ table td:first-child {
     align-items: stretch;
     min-width: 0;
 }
+.student-behavior-summary-row > .table-card { padding: 16px; }
+.student-behavior-summary-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.student-behavior-summary-row h3 { font-size: 1rem; margin-bottom: 10px; }
+.student-behavior-summary-row > .student-outcomes-card { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 20px; }
+.student-outcome-block { min-width: 0; }
+.student-outcome-block + .student-outcome-block { border-left: 1px solid var(--border-color); padding-left: 20px; }
+.student-outcomes-card .chart-caption { line-height: 1.45; }
 
 .student-frequency-scroll {
     max-height: 260px;
@@ -270,6 +301,11 @@ table td:first-child {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+@media (max-width: 700px) {
+    .student-behavior-summary-row { grid-template-columns: minmax(0, 1fr); }
+    .student-behavior-summary-row > .student-outcomes-card { grid-template-columns: minmax(0, 1fr); }
+    .student-outcome-block + .student-outcome-block { border-left: 0; border-top: 1px solid var(--border-color); padding: 16px 0 0; }
+}
 
 /* Peak analytics: a wider hourly chart beside the faculty load table. */
 .peak-analytics-grid > .chart-card,
@@ -280,6 +316,48 @@ table td:first-child {
 .peak-analytics-grid table td {
     padding: 10px 8px;
     overflow-wrap: anywhere;
+}
+.peak-analytics-grid .chart-card,
+.peak-analytics-grid .table-card { padding: 18px; }
+.peak-analytics-grid h3 { font-size: 1rem; margin-bottom: 10px; }
+.peak-analytics-grid .hourly-chart-wrap { margin: 14px 0 8px; overflow-x: auto; }
+.peak-analytics-grid .hourly-chart { display: block; width: 100%; min-width: 520px; max-height: 230px; background: transparent; }
+.peak-analytics-grid .hourly-gridlines line { stroke: #e8edf5; }
+.peak-analytics-grid .hourly-gridlines line:first-child { stroke: #cbd5e1; }
+.peak-analytics-grid .hourly-bar { fill: #7aa7f7; transition: fill .15s ease; }
+.peak-analytics-grid .hourly-bar:hover { fill: #2563eb; }
+.peak-analytics-grid .hourly-value { fill: #334155; font-size: 10px; font-weight: 650; }
+.peak-analytics-grid .hourly-axis-labels { fill: #64748b; font-size: 10px; }
+.peak-analytics-grid .hourly-peak-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 8px 0 0; color: var(--text-secondary); font-size: .82rem; }
+.peak-analytics-grid .hourly-peak-note strong { color: var(--text-primary); font-size: 1rem; }
+.peak-analytics-grid .weekday-bars { display: grid; gap: 9px; margin: 14px 0; }
+.peak-analytics-grid .weekday-bar-row { display: grid; grid-template-columns: 78px minmax(50px, 1fr) auto; align-items: center; gap: 10px; font-size: .82rem; }
+.peak-analytics-grid .weekday-bar-label { color: var(--text-secondary); }
+.peak-analytics-grid .weekday-bar-track { height: 8px; overflow: hidden; border-radius: 99px; background: var(--primary-light); }
+.peak-analytics-grid .weekday-bar-track > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.peak-analytics-grid .weekday-bar-value { min-width: 58px; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+.peak-analytics-grid .weekday-bar-value span { color: var(--text-secondary); font-weight: 500; }
+.peak-analytics-grid .pie-chart-wrapper { display: none; }
+.peak-analytics-grid > section#hourly-availability ul { margin: 10px 0; padding-left: 18px; line-height: 1.55; }
+.peak-analytics-grid > .chart-card:nth-of-type(3) .pie-chart-wrapper { align-items: center; }
+.peak-analytics-grid .pie-svg { width: 168px; height: 168px; }
+.peak-analytics-grid .chart-card:has(.pie-chart-wrapper) .pie-svg { width: 220px; height: 220px; }
+.peak-analytics-grid .chart-card:has(.pie-chart-wrapper) .pie-chart-wrapper { gap: 16px; justify-content: center; }
+@media (max-width: 600px) {
+    .peak-analytics-grid .chart-card:has(.pie-chart-wrapper) .pie-chart-wrapper { flex-wrap: wrap; }
+    .peak-analytics-grid .chart-card:has(.pie-chart-wrapper) .pie-legend { flex-direction: row; flex-wrap: wrap; }
+}
+@media (min-width: 1024px) {
+    .analytics-grid.peak-analytics-grid { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; }
+    .analytics-grid.peak-analytics-grid > .chart-card:first-child { grid-column: 1 / -1; }
+    .analytics-grid.peak-analytics-grid > .table-card { order: 1; }
+    .analytics-grid.peak-analytics-grid > .chart-card:not(:first-child) { order: 2; }
+}
+@media (max-width: 700px) {
+    .main-content:has(.analytics-grid) { padding: 18px 14px; }
+    .analytics-grid { gap: 14px; }
+    .main-content:has(.analytics-grid) .chart-card,
+    .main-content:has(.analytics-grid) .table-card { padding: 16px; }
 }
 @media (min-width: 1024px) {
     .analytics-grid.peak-analytics-grid {
