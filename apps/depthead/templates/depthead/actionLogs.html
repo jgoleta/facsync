@@ -17,6 +17,7 @@
       href="{% static 'depthead/css/department_settings.css' %}"
     />
     <link rel="stylesheet" href="{% static 'depthead/css/action_logs.css' %}" />
+    {% include 'components/_admin_navigation_loading.html' %}
   </head>
   <body>
     <div class="admin-shell">
@@ -34,8 +35,7 @@
           <div class="settings-header-meta">
             <span class="settings-college-label"
               ><span class="selected-department-dot" aria-hidden="true"></span
-              >{{ request.managed_scope.name|default:request.user.college_name
-              }}</span
+              >{{ request.managed_scope.name|default:request.user.college_name }}</span
             ><span class="settings-save-note">Audit history</span>
           </div>
         </header>

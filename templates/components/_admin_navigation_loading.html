@@ -1,6 +1,6 @@
 {% load static %}
 <link rel="stylesheet" href="{% static 'css/loading_scroll_lock.css' %}?v=20261130-2">
-<link rel="stylesheet" href="{% static 'css/admin_navigation_loading.css' %}?v=20261130-schedule-matching">
+<link rel="stylesheet" href="{% static 'css/admin_navigation_loading.css' %}?v=20261207-action-logs">
 <script id="admin-navigation-destinations" type="application/json">
 {
   "{% url 'depthead:admin_dashboard' %}": ["{% if request.user.role == 'officeadmin' %}Office Overview{% else %}Department Overview{% endif %}", "dashboard"],
@@ -10,10 +10,12 @@
   "{% url 'depthead:faculty_monitoring' %}": ["Faculty Monitoring", "cards"],
   "{% url 'depthead:admin_faculty' %}": ["Manage Faculty", "table"],
   "{% url 'depthead:college_settings' %}": ["{% if request.user.role == 'officeadmin' %}Office Settings{% else %}Department Settings{% endif %}", "form"],
+  "{% url 'depthead:action_logs' %}": ["Action Logs", "action-logs"],
   "{% url 'superadmin:superadmin_dashboard' %}": ["School Overview", "dashboard"],
   "{% url 'superadmin:manage_colleges' %}": ["{% if request.user.school_admin_access.colleges and request.user.school.offers_college %}{% if request.user.school_admin_access.departments %}Manage Colleges & Departments{% else %}Manage Colleges{% endif %}{% else %}Manage Departments{% endif %}", "departments"],
   "{% url 'superadmin:manage_departments' %}": ["Manage Departments", "departments"],
   "{% url 'superadmin:school_settings' %}": ["School Settings", "school-settings"],
+  "{% url 'superadmin:account_action_logs' %}": ["Action Logs", "action-logs"],
   "{% url 'superadmin:manage_offices' %}": ["Manage Offices", "table"],
   "{% url 'superadmin:manage_admins' %}": ["Manage Admins", "table"],
   "{% url 'superadmin:manage_superadmins' %}": ["Manage School Admins", "superadmins"],
@@ -22,4 +24,4 @@
   "{% url 'superadmin:faculty_schedule_matching' %}": ["Faculty Schedule Matching", "schedule-matching"]
 }
 </script>
-<script src="{% static 'js/admin_navigation_loading.js' %}?v=20261130-schedule-matching" defer></script>
+<script src="{% static 'js/admin_navigation_loading.js' %}?v=20261207-action-logs" defer></script>
