@@ -60,7 +60,19 @@
     const shapes = document.createElement('div');
     shapes.setAttribute('aria-hidden', 'true');
     overlay.append(shapes);
-    if (type === 'schedule-matching') {
+    if (type === 'action-logs') {
+      placeholder(shapes, 'admin-navigation-title');
+      placeholder(shapes);
+      const table = document.createElement('div');
+      table.className = 'admin-navigation-block'; shapes.append(table);
+      placeholder(table, 'admin-navigation-title');
+      placeholder(table);
+      for (let i = 0; i < 6; i++) {
+        const row = document.createElement('div');
+        row.className = 'admin-navigation-log-row'; table.append(row);
+        for (let cell = 0; cell < 4; cell++) placeholder(row);
+      }
+    } else if (type === 'schedule-matching') {
       shapes.className = 'admin-navigation-schedule-matching';
       placeholder(shapes, 'admin-navigation-title');
       placeholder(shapes);

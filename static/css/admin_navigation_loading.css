@@ -45,6 +45,8 @@
 .admin-navigation-department-row .admin-navigation-placeholder { width:100%; height:22px; margin:22px 0; }
 .admin-navigation-superadmin-row { display: grid; gap: 18px; border-top: 1px solid var(--border-color); }
 .admin-navigation-superadmin-row .admin-navigation-placeholder { width: 100%; height: 22px; margin: 22px 0; }
+.admin-navigation-log-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 2vw, 24px); border-top: 1px solid var(--border); }
+.admin-navigation-log-row .admin-navigation-placeholder { width: 100%; height: 22px; margin: 20px 0; }
 @media(max-width:1050px) { .admin-navigation-school-settings .admin-navigation-grid { grid-template-columns:minmax(0,1fr); } }
 main.admin-navigation-pending { visibility: hidden; }
 @keyframes admin-navigation-pulse { from { opacity: .5; } to { opacity: 1; } }
