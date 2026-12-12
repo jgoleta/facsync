@@ -286,6 +286,7 @@ def invite_faculty(request):
                 record_account_action(actor=request.user, target=existing_user, action='role_added',
                     before={'roles': [role for role, _ in available_roles(existing_user)]},
                     after={'roles': [role for role, _ in available_roles(existing_user)] + ['faculty']},
+                    department=form.cleaned_data.get('department'),
                     details={'role': 'faculty', 'department': label})
                 needs_setup = not FacultyProfile.objects.filter(user=existing_user).exists()
                 message = f"{existing_user.get_full_name() or existing_user.email} was added as Faculty."
@@ -1148,7 +1149,8 @@ def save_schedule_template(request):
 @role_required('depthead')
 def action_logs(request):
     logs = AccountActionLog.objects.filter(
-        school_id=request.user.school_id, actor_id=request.user.pk,
+        school_id=request.user.school_id,
+        department_id__in=managed_departments(request.user).values('pk'),
         action__in=['remove', 'deactivate', 'reactivate', 'role_added', 'role_deactivated',
                     'role_reactivated', 'invite_created', 'schedule_template_updated'],
     ).order_by('-created_at', '-pk')[:100]
