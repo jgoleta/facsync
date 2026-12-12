@@ -31,6 +31,8 @@ class ImmutableAccountActionLogQuerySet(models.QuerySet):
 class AccountActionLog(models.Model):
     """Append-only record of account, role and invitation decisions."""
     school = models.ForeignKey(School, on_delete=models.PROTECT, null=True, blank=True, related_name='account_action_logs')
+    department = models.ForeignKey('core.Department', on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='account_action_logs')
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='account_action_logs')
     actor_label = models.CharField(max_length=150)
     action = models.CharField(max_length=40)
@@ -47,6 +49,7 @@ class AccountActionLog(models.Model):
         ordering = ['-created_at', '-pk']
         indexes = [
             models.Index(fields=['school', '-created_at']),
+            models.Index(fields=['department', '-created_at']),
             models.Index(fields=['target_type', 'target_id']),
         ]
 
